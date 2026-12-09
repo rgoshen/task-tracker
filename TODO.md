@@ -729,10 +729,12 @@ Branch `bugfix/concurrent-write-lock` (from `develop`, after M8 merged as PR #34
 
 Decided (owner, 2026-12-08):
 
-- Mechanism: a blocking exclusive lock on a hidden sibling lock file, `.tasks.json.lock`, next to the resolved list file. POSIX takes `fcntl.flock(LOCK_EX)`; Windows takes `msvcrt.locking(LK_NBLCK)` in a retry loop that waits about 50 ms between attempts and does not cap. `msvcrt.locking(LK_LOCK)` alone was rejected: it gives up after 10 attempts of 1 s (CPython docs, checked with Context7), which would fail a burst of 20 adds on Windows.
+- Mechanism: a blocking exclusive lock on a hidden sibling lock file, `.tasks.json.lock`, next to the resolved list file. POSIX takes `fcntl.flock(LOCK_EX)`; Windows takes `msvcrt.locking(LK_NBLCK)` in a retry loop that waits about 50 ms between attempts and does not cap. `msvcrt.locking(LK_LOCK)` alone was rejected: it gives up after 10 attempts of 1 s (CPython docs, checked with
+  Context7), which would fail a burst of 20 adds on Windows.
 - Scope: `add`, `update` and `delete`. `delete` locks only the re-read-to-save after the prompt; M6 already rejected holding a lock across the prompt, which waits on a person. `list` stays lock-free: `os.replace` is atomic, so a reader always sees a complete file.
 - Platforms: Linux and macOS on flock, Windows on the msvcrt loop (owner: the tool should handle Windows, macOS and Linux). The Windows path cannot run in CI (ubuntu-latest only); the owner accepted shipping it with its logic pinned by fake-msvcrt injection tests.
-- Shape: `locked(path)`, a context manager in `infrastructure`, the choice the M8 decided block left to #27. It resolves the path as `load` and `save` do, creates a missing parent directory with mode 0o700, opens the lock file `O_RDWR | O_CREAT` with mode 0o600, and closes the descriptor on release. The lock file is never deleted: unlinking it could let two processes lock different inodes of one name.
+- Shape: `locked(path)`, a context manager in `infrastructure`, the choice the M8 decided block left to #27. It resolves the path as `load` and `save` do, creates a missing parent directory with mode 0o700, opens the lock file `O_RDWR | O_CREAT` with mode 0o600, and closes the descriptor on release. The lock file is never deleted: unlinking it could let two processes lock different
+  inodes of one name.
 
 Steps:
 
@@ -758,7 +760,8 @@ Steps:
 
 **Risks & Trade-offs:**
 
-- **A failed write leaves the lock file behind.** `locked` creates `.tasks.json.lock` before the command can fail (a blank name, a missing task), and `add ""` on a missing `--dir` now creates the directory before the name is refused; before the fix, those runs created nothing. Every "creates nothing" assertion is checked in steps 2 and 4, and the README says so. Rejected: validating the name before the lock, which would copy `Task`'s rules into `cli.py`.
+- **A failed write leaves the lock file behind.** `locked` creates `.tasks.json.lock` before the command can fail (a blank name, a missing task), and `add ""` on a missing `--dir` now creates the directory before the name is refused; before the fix, those runs created nothing. Every "creates nothing" assertion is checked in steps 2 and 4, and the README says so. Rejected: validating the
+  name before the lock, which would copy `Task`'s rules into `cli.py`.
 - **A hung holder blocks writers forever.** A process that is alive but stuck holds the lock on every platform, as `flock(2)` does. AC#2 covers the dead holder, which the kernel releases. A timeout was rejected: it would turn a slow neighbour into an error, and the wait is bounded by the shortest command the tool has.
 - **The Windows path cannot run in CI.** ubuntu-latest only. The injection tests pin our retry and unlock logic, not the real CRT, and the release of a lock when a Windows process dies is assumed from handle semantics, not measured. The owner accepted this on 2026-12-08. Rejected: refusing writes on Windows, which would make the tool write-useless there.
 - **The lock file is permanent noise.** One hidden `.tasks.json.lock` per list, never removed; the README's `.gitignore` note grows to cover it. Rejected: deleting it on release (the inode race above) and putting it in the system temp directory (it must sit beside the list, and `--dir` lists live where the user puts them).
