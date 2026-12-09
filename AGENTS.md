@@ -26,7 +26,7 @@ uv run pre-commit run --all-files
 - All commands intentionally live in `cli.py` — tests patch `task_tracker.cli.load` / `save` / `locked`, so keep that seam.
 - `main()` returns the exit code (0 success, 2 bad option value, 1 everything else); errors print one
   `task-tracker: error:` line, never a traceback. Preserve this contract.
-- `--global`/`--dir` are top-level options that go *before* the subcommand; do not move them onto subcommands.
+- `--global`/`--dir` are top-level options that go _before_ the subcommand; do not move them onto subcommands.
 
 ## Testing
 

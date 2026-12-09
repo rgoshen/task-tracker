@@ -72,7 +72,7 @@ Every option has a long and a short form.
 - Global task list: `tasks.json` in `~/.task-tracker/`
 - Dates and times: naive local time, stored as ISO 8601 strings
 - Interrupted saves: a save writes a temporary file next to the list and renames it over the list. If the process is killed at that moment, a hidden `.tasks.json.*.tmp` file is left behind. It is safe to delete, and `.tasks.json.*.tmp` belongs in `.gitignore` when the list lives in a Git repository
-- Concurrent writes: `add`, `update` and `delete` hold an exclusive lock — a hidden, owner-only `.tasks.json.lock` beside the list — from reading the list to writing it back, so commands running at the same moment serialise instead of replacing one another. The lock file stays; it is safe to delete only when no command is running, and it belongs in `.gitignore` beside
+- Concurrent writes: `add`, `update` and `delete` hold an exclusive lock — a hidden, owner-only `.tasks.json.lock` beside the list — from reading the list to writing it back, so commands running at the same moment serialise instead of replacing one another. The lockfile stays; it is safe to delete only when no command is running, and it belongs in `.gitignore` beside
   `.tasks.json.*.tmp`. On Linux and macOS the lock is `fcntl.flock`; on Windows it is `msvcrt` locking, retried until it can be taken
 
 ### Developer requirements
