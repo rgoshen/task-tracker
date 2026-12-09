@@ -23,7 +23,7 @@ uv run pre-commit run --all-files
 - Three layers under `src/task_tracker/`, depending only downward: `domain/` → `infrastructure/` → `cli.py`.
 - `domain/` is pure: no `os`, `sys`, `pathlib`, `json`, `tempfile`, `shutil`, `argparse`, and no `print`/`open`/`input`.
 - `infrastructure/` may import `domain` but not `argparse`. No relative imports; no bare `task_tracker` imports.
-- All commands intentionally live in `cli.py` — tests patch `task_tracker.cli.load` / `save`, so keep that seam.
+- All commands intentionally live in `cli.py` — tests patch `task_tracker.cli.load` / `save` / `locked`, so keep that seam.
 - `main()` returns the exit code (0 success, 2 bad option value, 1 everything else); errors print one
   `task-tracker: error:` line, never a traceback. Preserve this contract.
 - `--global`/`--dir` are top-level options that go *before* the subcommand; do not move them onto subcommands.

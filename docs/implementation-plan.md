@@ -442,15 +442,15 @@ Branch `release/0.2.0` from `develop`. Covers feature 1.
 
 Branch `bugfix/concurrent-write-lock` (from `develop`). Covers issue #27. The fix lands in `develop` before M9's `release/0.2.0` is cut, so v0.2.0 carries it.
 
-- [ ] Given 20 `add` commands started at once in an empty directory, when they have all finished, then the file holds 20 tasks with 20 different IDs. (issue #27)
-- [ ] Given a process that died while holding the lock, when the next command runs, then it does not wait forever. (issue #27)
-- [ ] The choice is recorded in this plan with the platforms it supports. (issue #27; the "Decided" block below is that record.)
-- [ ] Given two `update` commands on different tasks at the same moment, when both have finished, then both changes are stored.
-- [ ] Given a task added while a `delete` prompt is open, when the answer is "y", then the deleted task is gone and the added task is stored.
-- [ ] Given `list`, then no lock is taken and no lock file is created.
-- [ ] Given a `locked(path)` block that raises, then the lock is released and the next `locked(path)` proceeds.
-- [ ] Given a missing directory above the list, then the lock creates it with mode `0o700`, like `save`.
-- [ ] Given the Windows path, its wait-and-retry logic is pinned by a fake `msvcrt` in the tests, because CI cannot run the real one.
+- [x] Given 20 `add` commands started at once in an empty directory, when they have all finished, then the file holds 20 tasks with 20 different IDs. (issue #27)
+- [x] Given a process that died while holding the lock, when the next command runs, then it does not wait forever. (issue #27)
+- [x] The choice is recorded in this plan with the platforms it supports. (issue #27; the "Decided" block below is that record.)
+- [x] Given two `update` commands on different tasks at the same moment, when both have finished, then both changes are stored.
+- [x] Given a task added while a `delete` prompt is open, when the answer is "y", then the deleted task is gone and the added task is stored.
+- [x] Given `list`, then no lock is taken and no lock file is created.
+- [x] Given a `locked(path)` block that raises, then the lock is released and the next `locked(path)` proceeds.
+- [x] Given a missing directory above the list, then the lock creates it with mode `0o700`, like `save`.
+- [x] Given the Windows path, its wait-and-retry logic is pinned by a fake `msvcrt` in the tests, because CI cannot run the real one.
 
 **Think about:**
 

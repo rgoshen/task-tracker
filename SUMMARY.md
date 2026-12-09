@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-08 22:48] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `AGENTS.md`, `pyproject.toml`
+
+**Summary:**
+Step 7 of #27, the docs half of it, with the code steps already on this branch. The M10 section's nine acceptance boxes are ticked, each backed by a passing test or by the "Decided (2026-12-08)" record. `README.md` replaces the "a task can be lost" limit line with what the commands now do: `add`, `update` and `delete` serialise on the list's lock, a stuck-but-alive holder is waited on and a dead one is not, `list` takes no lock and `delete` holds none across its prompt. A new "Concurrent writes" bullet in App requirements names the hidden owner-only `.tasks.json.lock`, says it stays and is safe to delete only when no command runs, puts it in `.gitignore` beside the temporary-file pattern, and names the two mechanisms per platform. `CLAUDE.md` and `AGENTS.md` list `locking.py` and the `cli.locked` patch seam. The `pyproject.toml` classifiers gain Windows and Linux beside macOS, which is the platform decision the owner made on 2026-12-08 recorded in package metadata.
+
+**Rationale:**
+The project rule is that the plan, the matching issue and `README.md` change together, and the README's limit line was the user-facing half of #27; leaving it would now be false. The classifiers are metadata only, so `uv.lock` does not change. The lock file gets the same `.gitignore` treatment as the `.tasks.json.*.tmp` pattern because it is the same kind of artifact: hidden, beside the list, and never needed in a repository.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 7
+- Issue: #27
+
 ## [2026-12-08 22:47] Commit Summary
 
 **Change Type:** Test

@@ -72,6 +72,7 @@ Every option has a long and a short form.
 - Global task list: `tasks.json` in `~/.task-tracker/`
 - Dates and times: naive local time, stored as ISO 8601 strings
 - Interrupted saves: a save writes a temporary file next to the list and renames it over the list. If the process is killed at that moment, a hidden `.tasks.json.*.tmp` file is left behind. It is safe to delete, and `.tasks.json.*.tmp` belongs in `.gitignore` when the list lives in a Git repository
+- Concurrent writes: `add`, `update` and `delete` hold an exclusive lock — a hidden, owner-only `.tasks.json.lock` beside the list — from reading the list to writing it back, so commands running at the same moment serialise instead of replacing one another. The lock file stays; it is safe to delete only when no command is running, and it belongs in `.gitignore` beside `.tasks.json.*.tmp`. On Linux and macOS the lock is `fcntl.flock`; on Windows it is `msvcrt` locking, retried until it can be taken
 
 ### Developer requirements
 
@@ -117,7 +118,7 @@ uv run task-tracker --dir ~/groceries list
   An error prints one line on standard error and never a traceback.
 - `add`, `update` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update` and `list` finish with exit code 0.
   `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
-- Two `add`, `update` or `delete` commands running at the same moment can lose a change: each reads and rewrites the whole list, and there is no lock yet ([#27](https://github.com/rgoshen/task-tracker/issues/27)).
+- Two `add`, `update` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` takes no lock, because a save replaces the file in one step, and `delete` holds no lock while its prompt waits on a person.
 
 ### Running GitHub Actions locally
 
