@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 22:01] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/infrastructure/locking.py`, `tests/test_locking.py`
+
+**Summary:**
+Step 1 of #27. `locked(path)` is a context manager that holds an exclusive lock on a hidden sibling `.tasks.json.lock` of the resolved list file, from before the command's `load` to after its `save`. It creates the directory above the list with mode 0o700 and the lock file with mode 0o600, and never deletes the lock file. POSIX takes `fcntl.flock(LOCK_EX)`, which blocks and which the kernel releases when the holder dies; Windows takes `msvcrt.locking(LK_NBLCK)` in a retry loop that waits 50 ms between attempts and does not cap. Seven tests in the new `tests/test_locking.py` pin the lock file's name, place and modes, the resolved path, exclusion within a process and across processes, and the release when the block raises. The commands do not use it yet; steps 2 to 5 wire `add`, `update` and `delete` to it.
+
+**Rationale:**
+The mechanism and the platforms are the owner's decisions of 2026-12-08 (the "Decided" block of the plan's M10 section): flock plus msvcrt over `O_EXCL`, whose stale lock fails the second acceptance criterion, and over compare-before-replace, whose race remains. The lock file is a hidden sibling that is never deleted, because unlinking it could let two processes hold locks on different inodes of one name, and it sits beside the list because `--dir` lists live where the user puts them. The dispatch reads `sys.platform` at call time and the Windows bodies sit behind `if sys.platform == "win32":` guards: pyright and mypy 2.1.0 both skip those branches off Windows (probed on 2026-12-08, `msvcrt` resolves to nothing there), so no suppression comment is needed, and one `sys.platform` patch drives the Windows path in the step 6 injection tests. The platform imports are inside their functions because `fcntl` does not exist on Windows and `msvcrt` nowhere else, while the module must import on both. Coverage is 97% with the Windows bodies uncovered until step 6; the CI gate is 95%.
+
+**Bug Fix Context:**
+Root cause of #27, reproduced on 2026-12-08 (13 of 20 tasks survived one run of the issue's script): `_add` loads the whole file, appends one task and saves the whole file, and nothing serialises two commands, so the second save replaces the first and both take the same ID. This commit adds the lock; the wiring comes next.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 1
+- Issue: #27
+
 ## [2026-12-08 21:42] Commit Summary
 
 **Change Type:** Docs
