@@ -2144,10 +2144,12 @@ def test_delete_removes_the_task_from_the_chosen_list_only(
 
 
 @contextmanager
-def _adds_at_once(folder: Path, count: int) -> Iterator[list[subprocess.Popen[bytes]]]:
-    """Start `count` `add` commands in `folder` at the same moment.
+def _commands_at_once(
+    folder: Path, commands: list[list[str]]
+) -> Iterator[list[subprocess.Popen[bytes]]]:
+    """Start one child process per command line in `folder`, at the same moment.
 
-    Their streams go to devnull: 20 children sharing one errors file would
+    Their streams go to devnull: children sharing one errors file would
     overwrite it, and none of them may block on a pipe nobody reads. The block
     ends with every child killed and reaped, so a command that never ends fails
     the test instead of hanging the run.
@@ -2158,14 +2160,14 @@ def _adds_at_once(folder: Path, count: int) -> Iterator[list[subprocess.Popen[by
         children = [
             stack.enter_context(
                 subprocess.Popen(
-                    [sys.executable, "-c", code, "add", f"task {number}"],
+                    [sys.executable, "-c", code, *command],
                     cwd=folder,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
             )
-            for number in range(1, count + 1)
+            for command in commands
         ]
         try:
             yield children
@@ -2181,7 +2183,9 @@ def test_twenty_adds_at_once_store_twenty_tasks_with_twenty_ids(tmp_path: Path):
     # 13 of 20 tasks in one run of 2026-12-08, and 17, 16 and 14 in earlier
     # ones. Every ID must be its own too: two commands that read the same list
     # compute the same next ID.
-    with _adds_at_once(tmp_path, 20) as children:
+    with _commands_at_once(
+        tmp_path, [["add", f"task {number}"] for number in range(1, 21)]
+    ) as children:
         for child in children:
             child.wait(timeout=60)
 
@@ -2221,7 +2225,7 @@ def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
         child.kill()
         child.wait(timeout=30)
 
-    with _adds_at_once(tmp_path, 1) as children:
+    with _commands_at_once(tmp_path, [["add", "task 1"]]) as children:
         children[0].wait(timeout=30)
 
         assert children[0].returncode == 0
@@ -2231,3 +2235,32 @@ def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
     # The lock file outlives its holder; the lock itself did not.
     assert [task.name for task in tasks] == ["task 1"]
     assert (tmp_path / ".tasks.json.lock").exists()
+
+
+def test_two_updates_at_once_keep_both_changes(tmp_path: Path):
+    # #27 on `update`: the same read-modify-write window, so a concurrent update
+    # replaces the other's change while both commands still report success. The
+    # children start at the same moment, as in the `add` test above.
+    save(
+        [Task(1, "Buy milk"), Task(2, "File taxes")],
+        tmp_path / "tasks.json",
+    )
+
+    with _commands_at_once(
+        tmp_path,
+        [
+            ["update", "1", "--name", "Buy oat milk"],
+            ["update", "2", "--name", "File taxes early"],
+        ],
+    ) as children:
+        for child in children:
+            child.wait(timeout=60)
+
+        assert [child.returncode for child in children] == [0, 0]
+
+    tasks = load(tmp_path / "tasks.json")
+
+    assert {task.id: task.name for task in tasks} == {
+        1: "Buy oat milk",
+        2: "File taxes early",
+    }

@@ -55,14 +55,18 @@ def _update(args: argparse.Namespace, path: Path) -> list[str]:
     # forgotten or mistyped flag) cannot rewrite the file.
     if not changes:
         raise ValueError(_NOTHING_TO_UPDATE)
-    tasks = load(path)
-    task = find(tasks, args.id)
-    if not task.update(**changes):
-        # Nothing to write: the file keeps its layout, and a concurrent command has
-        # no window to lose (#27) for a command that changed nothing.
-        return [f"No change to task {task.id}: {task.name}"]
-    # Every other task is written back as it was read.
-    save(tasks, path)
+    # The lock covers the load-to-save window, as in `_add` (#27): two updates
+    # at the same moment would otherwise each write the whole list from the same
+    # read, and the second save would replace the first.
+    with locked(path):
+        tasks = load(path)
+        task = find(tasks, args.id)
+        if not task.update(**changes):
+            # Nothing to write: the file keeps its layout, so there is no save
+            # here for a concurrent command to lose to.
+            return [f"No change to task {task.id}: {task.name}"]
+        # Every other task is written back as it was read.
+        save(tasks, path)
     return [f"Updated task {task.id}: {task.name}"]
 
 

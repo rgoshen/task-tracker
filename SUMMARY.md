@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 22:14] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli.py`
+
+**Summary:**
+Step 4 of #27. `_update` now runs its load, find, Task.update and save inside `locked(path)`, so two updates at the same moment serialise instead of each writing the whole list from the same read. The new test starts `update 1 --name ...` and `update 2 --name ...` at once over a stored pair and requires both changes stored with both exit codes 0. The helper `_adds_at_once` became `_commands_at_once`, which takes the command lines; the `add` and dead-holder tests use it unchanged in behaviour.
+
+**Rationale:**
+The test was written first and watched failing against the unlocked command: 4 of 7 runs lost one of the two changes while both children still exited 0, the same silent loss as #27. After the lock it passed 8 of 8. The lock goes around the whole window again, and the no-change path returns from inside it, which releases the lock as any exit does. Its old comment, which named #27 as an open window for a command that changed nothing, now says what is true: nothing is written, so there is no save to lose to.
+
+**Bug Fix Context:**
+Issue #27 named `update` as carrying the same read-modify-write window as `add` ("The same read-modify-write applies to update (M5) and delete (M6) when they exist"); both exist now, and this closes the window for `update`. `delete` follows in the next step.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 4
+- Issue: #27
+
 ## [2026-12-08 22:09] Commit Summary
 
 **Change Type:** Test
