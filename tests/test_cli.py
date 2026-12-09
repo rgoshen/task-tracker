@@ -2191,3 +2191,43 @@ def test_twenty_adds_at_once_store_twenty_tasks_with_twenty_ids(tmp_path: Path):
 
     assert len(tasks) == 20
     assert {task.id for task in tasks} == set(range(1, 21))
+
+
+def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
+    # #27, its second acceptance criterion: a process that died while holding
+    # the lock must not make the next command wait forever. The child takes the
+    # lock through `locked` itself and is SIGKILLed while it holds it, the
+    # hardest death a process can have. The add waits with a timeout, so a lock
+    # the kernel never released fails the test instead of hanging the run.
+    path = tmp_path / "tasks.json"
+    code = (
+        "import sys, time\n"
+        "from pathlib import Path\n"
+        "from task_tracker.infrastructure.locking import locked\n"
+        "with locked(Path(sys.argv[1])):\n"
+        "    print('ready', flush=True)\n"
+        "    time.sleep(60)\n"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-c", code, str(path)],
+        cwd=tmp_path,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ) as child:
+        assert child.stdout is not None
+        assert child.stdout.readline().strip() == "ready"
+        child.kill()
+        child.wait(timeout=30)
+
+    with _adds_at_once(tmp_path, 1) as children:
+        children[0].wait(timeout=30)
+
+        assert children[0].returncode == 0
+
+    tasks = load(tmp_path / "tasks.json")
+
+    # The lock file outlives its holder; the lock itself did not.
+    assert [task.name for task in tasks] == ["task 1"]
+    assert (tmp_path / ".tasks.json.lock").exists()

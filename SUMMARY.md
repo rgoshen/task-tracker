@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 22:09] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli.py`
+
+**Summary:**
+Step 3 of #27, pinning its second acceptance criterion: a process that died while holding the lock must not make the next command wait forever. A child takes the lock through `locked` itself, prints `ready`, and is SIGKILLed while it holds it; the next `add` then finishes inside its 30 s wait, stores its task, and finds the lock file still beside the list. The test passes at once after step 2, which is the point: it pins the kernel release through a real crash and a real timeout.
+
+**Rationale:**
+SIGKILL is the hardest death a process can have: no cleanup handler runs, so only the operating system can release the lock, and that is the property the acceptance criterion is about. The add waits with a timeout, so a lock that never comes free fails the test with `TimeoutExpired` instead of hanging the run; the helper kills the stuck child when the block ends. This test is also why `O_EXCL` was rejected in the plan: a crash would leave a stale lock file here, and the next command would fail or wait on a holder that no longer exists.
+
+**Bug Fix Context:**
+Issue #27, acceptance criterion 2. The root fix landed in the previous two commits; this commit adds the guarantee's test only.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 3
+- Issue: #27
+
 ## [2026-12-08 22:07] Commit Summary
 
 **Change Type:** Fix
