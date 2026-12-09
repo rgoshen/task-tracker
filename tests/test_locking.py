@@ -7,11 +7,13 @@ file, and the second save replaces the first. `locked` is what serialises them.
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import os
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -169,3 +171,83 @@ def test_the_lock_is_released_when_the_block_raises(tmp_path: Path):
     second = _acquire_in_the_background(path)
 
     assert second.wait(timeout=_WAIT_SECONDS)
+
+
+# --- the Windows path, driven by a fake ---
+
+# The fake's own constant values: the real `msvcrt` never loads in these tests,
+# and `locking.py` takes its modes from whatever the name `msvcrt` resolves to.
+_LK_NBLCK = 1
+_LK_UNLCK = 2
+
+
+@pytest.fixture(name="windows")
+def _windows(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """Drive the Windows path of `locked` with a recording fake `msvcrt`.
+
+    CI runs on Linux, so the real `msvcrt` cannot be exercised anywhere in this
+    project; the owner accepted that on 2026-12-08. The fake pins our logic —
+    the retry loop, the wait between attempts, the seek and the unlock — and
+    not the operating system's. The position advances after every recorded call
+    on purpose, a pessimistic guess: a fake that never moved would not pin the
+    re-seek the loop does before each attempt.
+    """
+    recorder = SimpleNamespace(calls=[], positions=[], sleeps=[], refusals=0)
+
+    def locking(fd: int, mode: int, nbytes: int) -> None:
+        recorder.calls.append((mode, nbytes))
+        recorder.positions.append(os.lseek(fd, 0, os.SEEK_CUR))
+        os.lseek(fd, nbytes, os.SEEK_CUR)
+        if mode == _LK_NBLCK and recorder.refusals > 0:
+            recorder.refusals -= 1
+            raise OSError(13, "the byte is locked by another process")
+
+    # A namespace stands in for the module: `import msvcrt` takes whatever
+    # `sys.modules` holds, and the checkers type the attributes from the literal.
+    fake = SimpleNamespace(LK_NBLCK=_LK_NBLCK, LK_UNLCK=_LK_UNLCK, locking=locking)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setitem(sys.modules, "msvcrt", fake)
+    monkeypatch.setattr(
+        "task_tracker.infrastructure.locking.time",
+        SimpleNamespace(sleep=recorder.sleeps.append),
+    )
+    return recorder
+
+
+def test_the_windows_lock_retries_until_the_byte_is_free(
+    tmp_path: Path, windows: SimpleNamespace
+):
+    # The fake refuses the byte twice, as another process holding it would, and
+    # accepts the third try. The loop waits between the attempts and never gives
+    # up: `msvcrt.locking(LK_LOCK)` would, after ten tries of a second, and a
+    # burst of 20 adds must all get through. The unlock follows the acquisition,
+    # the release the `with` block ends.
+    windows.refusals = 2
+
+    with locked(tmp_path / "tasks.json"):
+        pass
+
+    assert windows.calls == [
+        (_LK_NBLCK, 1),
+        (_LK_NBLCK, 1),
+        (_LK_NBLCK, 1),
+        (_LK_UNLCK, 1),
+    ]
+    assert len(windows.sleeps) == 2
+    assert all(seconds > 0 for seconds in windows.sleeps)
+
+
+def test_the_windows_lock_seeks_to_the_start_before_every_attempt(
+    tmp_path: Path, windows: SimpleNamespace
+):
+    # The locked region starts at the current position, so the loop puts the
+    # descriptor back to the start before each try. The fake moves the position
+    # after every call, so a loop that skipped the seek would lock the wrong
+    # byte from the second attempt on.
+    windows.refusals = 1
+
+    with locked(tmp_path / "tasks.json"):
+        pass
+
+    # Two acquisition attempts and the unlock, each entered at the start.
+    assert windows.positions == [0, 0, 0]

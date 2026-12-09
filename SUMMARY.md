@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 22:41] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_locking.py`
+
+**Summary:**
+Step 6 of #27. Two tests drive the Windows path of `locked` with a fake `msvcrt`, and the total coverage returns to 100% with them. The first makes the fake refuse the byte twice, as another process holding it would, and accepts the third try: the calls must be two refused `LK_NBLCK` attempts, one accepted, then one `LK_UNLCK` when the block ends, with a positive wait recorded between the refusals. The second uses a fake that moves the file position after every call, a pessimistic guess about the real CRT, so a loop that skipped the re-seek before each attempt would record a nonzero position and fail.
+
+**Rationale:**
+CI runs on ubuntu-latest only, so the real `msvcrt` cannot be exercised anywhere in this project; the owner accepted that on 2026-12-08 and the fake is what stands in. It pins our logic — the retry, the wait, the seek, the unlock — and not the operating system's; whether the real CRT moves the position and whether Windows releases a lock when a process dies stay documented assumptions, not measured facts. A `SimpleNamespace` stands in for the module because `import msvcrt` takes whatever `sys.modules` holds (checked on 2026-12-08) and the type checkers then read its attributes from the literal; the `ModuleType` with assigned attributes failed pyright and mypy. The `time` stub records the sleeps so the test can require that the loop waits without pinning the 50 ms value, which is a tunable, not a behaviour.
+
+**Bug Fix Context:**
+Issue #27's Windows half: the platform decision (flock on POSIX, msvcrt with a retry loop on Windows) is the owner's of 2026-12-08, and this step is the acceptance box "its wait-and-retry logic is pinned by a fake msvcrt in the tests, because CI cannot run the real one".
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 6
+- Issue: #27
+
 ## [2026-12-08 22:33] Commit Summary
 
 **Change Type:** Fix
