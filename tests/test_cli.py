@@ -26,6 +26,7 @@ from task_tracker.cli import _discard_stdout, _printable
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
+from task_tracker.infrastructure.locking import locked
 from task_tracker.infrastructure.storage import load, save
 
 # D6 chose naive local time on purpose, so DTZ001 does not apply to these values.
@@ -2264,3 +2265,81 @@ def test_two_updates_at_once_keep_both_changes(tmp_path: Path):
         1: "Buy oat milk",
         2: "File taxes early",
     }
+
+
+def test_delete_locks_the_list_between_its_last_read_and_its_save(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # #27 wiring: the re-read after the prompt and the save that follows it must
+    # happen under one hold of the lock, or an `add` stored between the two
+    # reads is lost. The first read, which feeds the prompt, stays outside the
+    # lock: holding one across a person was rejected in M6.
+    _answer_with(monkeypatch, "y")
+    save([_stored(1, "Buy milk")], project)
+    events: list[str] = []
+
+    def recording_load(path: Path) -> list[Task]:
+        events.append("load")
+        return load(path)
+
+    def recording_save(tasks: list[Task], path: Path) -> None:
+        events.append("save")
+        save(tasks, path)
+
+    @contextmanager
+    def recording_locked(path: Path) -> Iterator[None]:
+        events.append("lock")
+        with locked(path):
+            yield
+        events.append("unlock")
+
+    monkeypatch.setattr("task_tracker.cli.load", recording_load)
+    monkeypatch.setattr("task_tracker.cli.save", recording_save)
+    monkeypatch.setattr("task_tracker.cli.locked", recording_locked)
+
+    exit_code = main(["delete", "1"])
+
+    assert exit_code == 0
+    assert events == ["load", "lock", "load", "save", "unlock"]
+    assert not load(project)
+
+
+def test_a_task_added_while_delete_asks_stays_when_the_answer_is_yes(
+    tmp_path: Path,
+):
+    # M6's promise as a process test, and #27's window closed for `delete`: the
+    # add below lands while the prompt waits, and the re-read under the lock
+    # then sees it, so the answer "y" removes only the task that was shown.
+    save([Task(1, "Buy milk")], tmp_path / "tasks.json")
+    # The console script does the same: it passes the return value to sys.exit.
+    # `-u` is what puts the prompt in the pipe at all: `input` writes it to a
+    # stdout the test cannot promise is flushed, and a block-buffered pipe
+    # would hold it until the process ends.
+    code = "import sys, task_tracker; sys.exit(task_tracker.main(sys.argv[1:]))"
+    with subprocess.Popen(
+        [sys.executable, "-u", "-c", code, "delete", "1"],
+        cwd=tmp_path,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    ) as deleter:
+        # `read1` on the raw pipe, not `readline`: the prompt ends in a space,
+        # not a newline, and readline waits for a line break that never comes.
+        # read1 returns as soon as any bytes are there, which is all the test
+        # needs to know the prompt is open.
+        assert isinstance(deleter.stdout, io.BufferedReader)
+        assert deleter.stdout.read1(256).startswith(b"Delete task 1: Buy milk?")
+
+        with _commands_at_once(tmp_path, [["add", "New task"]]) as children:
+            children[0].wait(timeout=60)
+
+            assert children[0].returncode == 0
+
+        if deleter.stdin is not None:
+            deleter.stdin.write(b"y\n")
+            deleter.stdin.close()
+        deleter.wait(timeout=30)
+
+    tasks = load(tmp_path / "tasks.json")
+
+    assert [task.name for task in tasks] == ["New task"]

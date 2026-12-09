@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 22:33] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli.py`
+
+**Summary:**
+Step 5 of #27. `_delete` now holds `locked(path)` around its re-read-to-save window: the list is read again after the answer, the shown-task check and the save happen under one hold of the lock, and the lock is released before the line is returned. The prompt itself stays outside the lock, as M6 decided: a lock held across a person waits on whoever is typing. Two tests: one records the event order of `load`, `locked` and `save` through the same patch seam the other command tests use and requires `["load", "lock", "load", "save", "unlock"]`; the other drives a real `delete` process and adds a task while its prompt is open, then answers "y".
+
+**Rationale:**
+The wiring test was written first and watched failing: the events were `["load", "load", "save"]` with no lock at all. The process test hung its first two runs, and `sample` on the stuck children showed why: the parent sat in `_textiowrapper_readline` and the child in `builtin_input → PyFile_GetLine → read`, a deadlock around the prompt. The prompt ends in a space, not a newline, so `readline` waits for a line break that never comes; `read1` on the raw pipe returns as soon as any bytes are there. The child also runs under `-u`, because `input` writes the prompt to a stdout the test cannot promise is flushed. The process test passes against the unlocked code too — M6's re-read already keeps an add that finished before the answer — so it is a pin of the end-to-end behaviour, and the wiring test is the red-first proof that the lock covers the window a concurrent command can hit. A process-level race between the re-read and a concurrent save cannot be forced deterministically, which is why the wiring test pins the order instead.
+
+**Bug Fix Context:**
+Issue #27 named `delete` as carrying the same window ("The same read-modify-write applies to update (M5) and delete (M6) when they exist"). With this commit all three write commands hold the lock, and the two remaining acceptance criteria of #27 are pinned by steps 2 and 3.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 5
+- Issue: #27
+
 ## [2026-12-08 22:14] Commit Summary
 
 **Change Type:** Fix

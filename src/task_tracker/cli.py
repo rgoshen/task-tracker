@@ -114,13 +114,16 @@ def _delete(args: argparse.Namespace, path: Path) -> list[str]:
         return [f"Kept task {task.id}: {task.name}"]
     # The prompt waits on a person, so the list read above may be stale. Read it
     # again, and delete only the task that was shown; the rest is saved as read now.
-    tasks = load(path)
-    if task not in tasks:
-        raise ValueError(
-            f"task {task.id} changed or was removed while the prompt was open: "
-            "nothing was deleted"
-        )
-    save([other for other in tasks if other.id != task.id], path)
+    # The lock covers that re-read-to-save window (#27) and never the prompt:
+    # holding a lock across a person was rejected in M6.
+    with locked(path):
+        tasks = load(path)
+        if task not in tasks:
+            raise ValueError(
+                f"task {task.id} changed or was removed while the prompt was open: "
+                "nothing was deleted"
+            )
+        save([other for other in tasks if other.id != task.id], path)
     return [f"Deleted task {task.id}: {task.name}"]
 
 
