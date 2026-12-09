@@ -2238,6 +2238,18 @@ def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
     assert (tmp_path / ".tasks.json.lock").exists()
 
 
+def test_list_takes_no_lock_and_creates_no_lock_file(tmp_path: Path):
+    # #27: readers need no lock — `save` replaces the file in one step, so a
+    # list is always read whole — and a read-only command should not leave a
+    # lock file behind. Wrapping `_list` in the lock would fail this test.
+    save([Task(1, "Buy milk")], tmp_path / "tasks.json")
+
+    exit_code = main(["list"])
+
+    assert exit_code == 0
+    assert not (tmp_path / ".tasks.json.lock").exists()
+
+
 def test_two_updates_at_once_keep_both_changes(tmp_path: Path):
     # #27 on `update`: the same read-modify-write window, so a concurrent update
     # replaces the other's change while both commands still report success. The

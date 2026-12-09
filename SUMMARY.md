@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-08 22:47] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli.py`
+
+**Summary:**
+The pin for M10's `list` acceptance box, ahead of the docs commit that ticks it: `list` reads without taking a lock and leaves no `.tasks.json.lock` behind. The test stores one task, runs `main(["list"])`, and requires exit code 0 with no lock file in the directory. It passes at once, which is the point: it catches the mutation of wrapping `_list` in `locked`, which would make every read take a write-lock and leave lock files behind in read-only workflows.
+
+**Rationale:**
+A save replaces the file in one step (`os.replace`), so a reader always sees a complete list and needs no lock; locking readers would tax every read for no gain, and the M10 "Decided" block records that. M7's "list on a missing directory creates nothing" already fails transitively if `list` locks, because the lock creates the directory, but the box asks for a direct pin and this is it.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 7
+- Issue: #27
+
 ## [2026-12-08 22:41] Commit Summary
 
 **Change Type:** Test
