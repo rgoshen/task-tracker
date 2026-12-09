@@ -12,7 +12,7 @@ import stat
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from itertools import takewhile
@@ -2138,3 +2138,56 @@ def test_delete_removes_the_task_from_the_chosen_list_only(
     assert exit_code == 0
     assert [task.name for task in load(chosen_list)] == ["Other"]
     assert [task.name for task in load(project)] == ["Project"]
+
+
+# --- #27: concurrent commands ---
+
+
+@contextmanager
+def _adds_at_once(folder: Path, count: int) -> Iterator[list[subprocess.Popen[bytes]]]:
+    """Start `count` `add` commands in `folder` at the same moment.
+
+    Their streams go to devnull: 20 children sharing one errors file would
+    overwrite it, and none of them may block on a pipe nobody reads. The block
+    ends with every child killed and reaped, so a command that never ends fails
+    the test instead of hanging the run.
+    """
+    # The console script does the same: it passes the return value to sys.exit.
+    code = "import sys, task_tracker; sys.exit(task_tracker.main(sys.argv[1:]))"
+    with ExitStack() as stack:
+        children = [
+            stack.enter_context(
+                subprocess.Popen(
+                    [sys.executable, "-c", code, "add", f"task {number}"],
+                    cwd=folder,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            )
+            for number in range(1, count + 1)
+        ]
+        try:
+            yield children
+        finally:
+            for child in children:
+                child.kill()
+                child.wait(timeout=30)
+
+
+def test_twenty_adds_at_once_store_twenty_tasks_with_twenty_ids(tmp_path: Path):
+    # #27, its first acceptance criterion. Without the lock each child reads the
+    # same list and the last save replaces the others: the issue's script kept
+    # 13 of 20 tasks in one run of 2026-12-08, and 17, 16 and 14 in earlier
+    # ones. Every ID must be its own too: two commands that read the same list
+    # compute the same next ID.
+    with _adds_at_once(tmp_path, 20) as children:
+        for child in children:
+            child.wait(timeout=60)
+
+        assert [child.returncode for child in children] == [0] * 20
+
+    tasks = load(tmp_path / "tasks.json")
+
+    assert len(tasks) == 20
+    assert {task.id for task in tasks} == set(range(1, 21))

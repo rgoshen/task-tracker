@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 22:07] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli.py`
+
+**Summary:**
+Step 2 of #27, its first acceptance criterion. `_add` now runs its load, Task construction and save inside `locked(path)`, so two `add` commands at the same moment serialise instead of each writing the whole file. The new test starts 20 `add` child processes at once in an empty directory and requires 20 tasks with the IDs 1 to 20 and 20 exit codes of 0; the helper kills and reaps every child when the block ends, so a hung command fails the test instead of hanging the run. The issue's own script, run by hand after the fix, kept 20 of 20 tasks with 20 distinct IDs in three runs; the new test passed 5 runs in a row.
+
+**Rationale:**
+The test was written first and watched failing against the unlocked code: 8 of 8 runs lost tasks (17 of 20 in the run checked; the assertion that failed was `len(tasks) == 20` while all 20 children still exited 0, the "nothing is reported" half of #27). The lock goes around the whole load-to-save window, not just the save, because two commands may both read the same stale list even when each write is atomic. The children's streams go to devnull: 20 of them sharing the `errors.txt` the other helper writes would overwrite it, and none may block on an unread pipe.
+
+**Bug Fix Context:**
+Root cause (issue #27, reproduced 2026-12-08): `add` reads the whole task file, appends one task and writes the whole file back, with nothing serialising two commands, so the second save replaces the first and both take the same ID. `save`'s atomic replace protects one write, not the read-modify-write window. Step 1 added the lock; this step wires `add` to it. `update` and `delete` follow in steps 4 and 5.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27), step 2
+- Issue: #27
+
 ## [2026-12-08 22:01] Commit Summary
 
 **Change Type:** Feature

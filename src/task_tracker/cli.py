@@ -13,14 +13,19 @@ from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task, as_naive_datetime
 from task_tracker.domain.task_list import current_tasks, done_tasks, find, next_id
 from task_tracker.infrastructure.location import HomeDirectoryError, list_path
+from task_tracker.infrastructure.locking import locked
 from task_tracker.infrastructure.storage import load, save
 
 
 def _add(args: argparse.Namespace, path: Path) -> list[str]:
     """Store the new task and return the lines to show."""
-    tasks = load(path)
-    task = Task(next_id(tasks), args.name, priority=args.priority, due=args.due)
-    save([*tasks, task], path)
+    # The lock covers the whole load-to-save window. Two `add` commands at the
+    # same moment would otherwise each read the same list, and the second save
+    # would replace the first: a task lost and two commands sharing one ID (#27).
+    with locked(path):
+        tasks = load(path)
+        task = Task(next_id(tasks), args.name, priority=args.priority, due=args.due)
+        save([*tasks, task], path)
     return [f"Added task {task.id}: {task.name}"]
 
 
