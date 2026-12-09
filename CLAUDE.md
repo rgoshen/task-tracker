@@ -20,7 +20,7 @@ or when `domain` imports a file or terminal module (`os`, `sys`, `pathlib`, `jso
 
 Labels are reconciled (Q1): users type and see the enum names (`TO_DO`, `IN_PROGRESS`, `DONE`; `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and `Priority.MED` was renamed `MEDIUM` to match `README.md` (M1).
 
-Work is tracked in `docs/implementation-plan.md` (milestones M0 to M9, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues #4 to #13, one per milestone. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
+Work is tracked in `docs/implementation-plan.md` (milestones M0 to M10, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues #4 to #13, one per milestone; M10 mirrors issue #27. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
 
 ## Commands
 

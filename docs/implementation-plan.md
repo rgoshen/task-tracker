@@ -438,6 +438,37 @@ Branch `release/0.2.0` from `develop`. Covers feature 1.
 
 **Think about:** how does `uv tool install` pick up a local project instead of a PyPI package? Where does it put the executable, and is that directory on your `PATH`?
 
+### M10. Concurrency lock (#27)
+
+Branch `bugfix/concurrent-write-lock` (from `develop`). Covers issue #27. The fix lands in `develop` before M9's `release/0.2.0` is cut, so v0.2.0 carries it.
+
+- [ ] Given 20 `add` commands started at once in an empty directory, when they have all finished, then the file holds 20 tasks with 20 different IDs. (issue #27)
+- [ ] Given a process that died while holding the lock, when the next command runs, then it does not wait forever. (issue #27)
+- [ ] The choice is recorded in this plan with the platforms it supports. (issue #27; the "Decided" block below is that record.)
+- [ ] Given two `update` commands on different tasks at the same moment, when both have finished, then both changes are stored.
+- [ ] Given a task added while a `delete` prompt is open, when the answer is "y", then the deleted task is gone and the added task is stored.
+- [ ] Given `list`, then no lock is taken and no lock file is created.
+- [ ] Given a `locked(path)` block that raises, then the lock is released and the next `locked(path)` proceeds.
+- [ ] Given a missing directory above the list, then the lock creates it with mode `0o700`, like `save`.
+- [ ] Given the Windows path, its wait-and-retry logic is pinned by a fake `msvcrt` in the tests, because CI cannot run the real one.
+
+**Think about:**
+
+- Where does the lock sit: around each command or in one context manager? The M8 "Decided" block left it here.
+- Does `delete` hold the lock across the prompt? M6 rejected it: the prompt waits on a person, and the re-read-to-save is the window that matters.
+- What happens to a lock whose holder was SIGKILLed? flock: the kernel releases it. `O_EXCL`: a stale file nobody may remove safely. Compare-before-replace: no file, but the race remains.
+- Is the lock file deleted on release? No: two processes could then hold locks on different inodes of one name.
+
+**Decided (2026-12-08):**
+
+- A blocking exclusive lock on a hidden sibling `.tasks.json.lock`, held from `load` to `save` by `locked(path)`, a context manager in `infrastructure/locking.py` ([fcntl], [msvcrt]). POSIX takes `fcntl.flock(LOCK_EX)`; Windows takes `msvcrt.locking(LK_NBLCK)` retried about every 50 ms with no cap, because `LK_LOCK` gives up after 10 attempts of 1 s. Rejected: `O_EXCL` (a stale lock after a crash fails the second acceptance box), compare-before-replace (the check-then-replace race remains, and 20 winners would need retries), and the `filelock` package (runtime dependencies stay empty; it is a dev-only transitive today).
+- Scope: `add`, `update` and `delete`. `delete` locks only its re-read-to-save after the prompt, keeping M6's decision not to hold a lock across a person. `list` takes no lock: `os.replace` is atomic, so a reader sees a complete file, and locking readers would tax every read for no gain.
+- Platforms: Linux and macOS (flock) and Windows (msvcrt), per the owner on 2026-12-08. The Windows path cannot run in CI (ubuntu-latest only); its logic is pinned by injection tests with a fake `msvcrt`, and the real-CRT behaviour, the release of a lock when a process dies included, is documented as assumed. This bullet is the record the third acceptance box asks for.
+- The lock file is created `O_RDWR | O_CREAT` with mode 0o600 next to the resolved target, so `missing/../y` and `y` share one lock as `load` and `save` resolve, and the directory above it is created with mode 0o700, like `save`. It is never deleted.
+- A cost accepted: a write command that fails after the lock (a blank name, a missing task) leaves the lock file behind, and `add ""` on a missing `--dir` creates the directory before the refusal. Before the fix those runs created nothing. Rejected: validating before the lock, which would copy `Task`'s name rules into `cli.py`.
+- A property accepted: a holder that is alive but hung blocks other writers indefinitely on every platform, as `flock(2)` does; a dead holder's lock is released by the kernel on POSIX and with its handles on Windows. No timeout: it would turn a slow neighbour into an error.
+- `--dir` naming a regular file now fails at the lock's `mkdir` with `FileExistsError` instead of later in `save`; still one error line and exit 1.
+
 [argparse]: https://docs.python.org/3/library/argparse.html
 [dataclasses]: https://docs.python.org/3/library/dataclasses.html
 [enum]: https://docs.python.org/3/howto/enum.html

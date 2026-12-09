@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-08 21:42] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `AGENTS.md`
+
+**Summary:**
+Issue #27 is planned and nothing is built yet. `TODO.md` gets the entry for 2026-12-08 with the mechanism, scope and platform decisions the owner made on 2026-12-08 (flock on POSIX, an msvcrt retry loop on Windows, the lock around `add`, `update` and `delete`, and `locked(path)` as an `infrastructure` context manager), eight steps, one commit each, and the costs they accept. The plan's M10 section gets nine acceptance boxes and a "Decided (2026-12-08)" block, which is also the record the issue's third acceptance box asks for. `CLAUDE.md` and `AGENTS.md` say M0 to M10.
+
+**Rationale:**
+The issue left three mechanisms open and the M8 decided block left the lock's shape open ("decided in #27"). The owner picked them interactively on 2026-12-08 from pros and cons: flock plus msvcrt over `O_EXCL` (a stale lock fails the second acceptance box) and over compare-before-replace (the race remains), with the Windows path shipping untestable in CI as an accepted cost. `msvcrt.locking(LK_LOCK)` was checked against the CPython docs with Context7: it gives up after 10 attempts of 1 s, so the Windows side needs its own retry loop. The bugfix branch name follows the global GitFlow rule for a fix to code that is not in production.
+
+**Bug Fix Context:**
+Root cause, reproduced on 2026-12-08 (13 of 20 tasks survived one run of the issue's script): `_add` loads the whole file, appends one task and saves the whole file, and nothing serialises two commands, so the second save replaces the first and both take the same ID. `save`'s atomic replace protects one write, not the read-modify-write window. The fix holds an exclusive lock on a sibling `.tasks.json.lock` from load to save.
+
+**References:**
+
+- TODO.md: 2026-12-08 Fix: Concurrency lock (#27)
+- Issue: #27
+
 ## [2026-11-15 20:43] Commit Summary
 
 **Change Type:** Docs
