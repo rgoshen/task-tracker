@@ -719,6 +719,56 @@ One test-first commit per comment on `feature/refactor-layers`, each with its ow
 - **#5: the deny-list is a tripwire and not a proof.** It misses `socket`, `subprocess`, `logging` and an alias such as `p = print`. An allow-list for `domain` would be stricter but would fail on every new stdlib import, so it is not built.
 - **#7: still only part of #32.** `tests/test_cli.py` is not split, and the direct tests are for the new functions only.
 
+## [2026-12-08] Fix: Concurrency lock (#27)
+
+**Objective:**
+Stop concurrent `add`, `update` and `delete` commands from losing changes: each write command holds an exclusive lock on the list file from its load to its save. Covers issue #27 and its three acceptance criteria, and retires the "Known limit" notes in the M3, M5, M6 and M7 decided blocks and the `README.md` limit line.
+
+**Approach:**
+Branch `bugfix/concurrent-write-lock` (from `develop`, after M8 merged as PR #34). Test-first, one atomic commit per step, each with its own `SUMMARY.md` entry. Standard library only, so `dependencies = []` does not change. The new module is `src/task_tracker/infrastructure/locking.py`, with tests in a new `tests/test_locking.py` and in `tests/test_cli.py`.
+
+Decided (owner, 2026-12-08):
+
+- Mechanism: a blocking exclusive lock on a hidden sibling lockfile, `.tasks.json.lock`, next to the resolved list file. POSIX takes `fcntl.flock(LOCK_EX)`; Windows takes `msvcrt.locking(LK_NBLCK)` in a retry loop that waits about 50 ms between attempts and does not cap. `msvcrt.locking(LK_LOCK)` alone was rejected: it gives up after 10 attempts of 1 s (CPython docs, checked with
+  Context7), which would fail a burst of 20 adds on Windows.
+- Scope: `add`, `update` and `delete`. `delete` locks only the re-read-to-save after the prompt; M6 already rejected holding a lock across the prompt, which waits on a person. `list` stays lock-free: `os.replace` is atomic, so a reader always sees a complete file.
+- Platforms: Linux and macOS on flock, Windows on the msvcrt loop (owner: the tool should handle Windows, macOS and Linux). The Windows path cannot run in CI (ubuntu-latest only); the owner accepted shipping it with its logic pinned by fake-msvcrt injection tests.
+- Shape: `locked(path)`, a context manager in `infrastructure`, the choice the M8 decided block left to #27. It resolves the path as `load` and `save` do, creates a missing parent directory with mode 0o700, opens the lockfile `O_RDWR | O_CREAT` with mode 0o600, and closes the descriptor on release. The lockfile is never deleted: unlinking it could let two processes lock different
+  inodes of one name.
+
+Steps:
+
+0. Paper (this commit): this entry, the M10 section with its acceptance boxes and Decided block in the plan, the milestone range in `CLAUDE.md`, and issue #27 mirrored after the commit. Commit: `docs(plan): plan the concurrency lock for #27`.
+1. `locked(path)`, red first in `tests/test_locking.py`: the lockfile is the hidden sibling of the resolved target, a missing parent is created with mode 0o700, a second holder in another process waits until the first exits, and the lock is released when the block ends and when the body raises. Green: `locking.py`. Commit: `feat(infrastructure): lock the list file across a read and a write`.
+2. AC#1: 20 `add` child processes started at once in an empty directory, every one exit 0, and the file holds 20 tasks with the IDs 1 to 20. Red against today's code; the reproduction of 2026-12-08 lost 7 of 20 in one run. Green: `_add` runs inside `locked(path)`. Commit: `fix(cli): hold the lock across add`.
+3. AC#2 pin: a child that takes the lock and is SIGKILLed does not block the next `add`; the run carries a timeout, so a wait forever fails the test. It passes at once after step 2 and pins the kernel release. Commit: `test(cli): pin that a dead lock holder cannot block the next add`.
+4. `update` under the lock, red first: two concurrent `update` commands on different tasks, and both changes are stored. Commit: `fix(cli): hold the lock across update`.
+5. `delete` under the lock around its re-read-to-save only, red first: a task added while the prompt is open survives a "y" answer. Commit: `fix(cli): hold the lock across delete's save`.
+6. The Windows retry logic pinned with a fake `msvcrt` monkeypatched into `sys.modules` beside the platform flag: it waits and retries while the byte is locked, takes the lock when it is free, and unlocks on release. Commit: `test(infrastructure): pin the Windows lock with a fake msvcrt`.
+7. Docs: the `README.md` limit line becomes the lock description (platforms, the lockfile that stays, the `.gitignore` note, the hung-holder wait), the M10 boxes are ticked, the `CLAUDE.md` project state follows, and the `pyproject.toml` classifiers gain Windows and Linux. Commit: `docs(readme): describe the list lock and its platforms`.
+8. Verification and the remote: pytest at the coverage gate, ruff, pyright, the CI-version pylint, isort, black, flake8 and mypy, ruff 0.15.17 with `.github/linters/.ruff.toml`, and pre-commit; then push, the PR into `develop`, and the ticked boxes on issue #27.
+
+**Tests:**
+
+- Step 1: the lockfile's name, place and mode; the directory creation; cross-process serialization (a child holds, a second `locked` waits, the child exits, the second proceeds); release after the block and after a raising body.
+- Step 2 (AC#1): 20 concurrent adds, each exit 0, 20 tasks, the IDs exactly 1 to 20. The existing single-process tests are the regression net.
+- Step 3 (AC#2): holder SIGKILLed while holding, then the next add finishes inside the timeout.
+- Step 4: two concurrent updates on different tasks, both stored; before the fix one is lost.
+- Step 5: an add during an open delete prompt, then "y": the deleted task is gone and the added one is stored.
+- Step 6: the fake `msvcrt` raises `OSError` twice and then succeeds, the loop slept between the attempts, and `LK_UNLCK` runs on release.
+- Coverage stays at or above the 95 gate; the total is 100% today. Windows-only lines that cannot run on CI carry `pragma: no cover` or are covered by the injection.
+
+**Risks & Trade-offs:**
+
+- **A failed write leaves the lockfile behind.** `locked` creates `.tasks.json.lock` before the command can fail (a blank name, a missing task), and `add ""` on a missing `--dir` now creates the directory before the name is refused; before the fix, those runs created nothing. Every "creates nothing" assertion is checked in steps 2 and 4, and `README.md` says so. Rejected: validating the
+  name before the lock, which would copy `Task`'s rules into `cli.py`.
+- **A hung holder blocks writers forever.** A process that is alive but stuck holds the lock on every platform, as `flock(2)` does. AC#2 covers the dead holder, which the kernel releases. A timeout was rejected: it would turn a slow neighbour into an error, and the wait is bounded by the shortest command the tool has.
+- **The Windows path cannot run in CI.** ubuntu-latest only. The injection tests pin our retry and unlock logic, not the real CRT, and the release of a lock when a Windows process dies is assumed from handle semantics, not measured. The owner accepted this on 2026-12-08. Rejected: refusing writes on Windows, which would make the tool write-useless there.
+- **The lockfile is permanent noise.** One hidden `.tasks.json.lock` per list, never removed; the `README.md` `.gitignore` note grows to cover it. Rejected: deleting it on release (the inode race above) and putting it in the system temp directory (it must sit beside the list, and `--dir` lists live where the user puts them).
+- **`--dir` on a regular file now fails at the lock's `mkdir`** with `FileExistsError` instead of later in `save`; still one `OSError` line and exit 1. The M7 test for that case is checked in step 2.
+- **`delete` still reads once before the prompt, unlocked.** That is M6's design: the lock closes the load-to-save window, and the prompt window stays as M6 documented it.
+- **The 20-process tests take seconds.** Each child pays a Python start-up; the critical sections are milliseconds. `_run_in_a_new_process` writes one shared `errors.txt`, so step 2 uses a variant that gives every child its own stderr target.
+
 [ast]: https://docs.python.org/3/library/ast.html
 [namespace packages]: https://docs.python.org/3/reference/import.html#namespace-packages
 [uv build backend]: https://docs.astral.sh/uv/concepts/build-backend/

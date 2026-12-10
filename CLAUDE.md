@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state
 
 `task-tracker` is a Python 3.14 CLI for task management, grown in vertical slices, one milestone at a time.
-`README.md` is the product spec (task fields, status/priority enums, the seven features); the code implements the task model, storage, and the first slice of commands so far (M1 to M8).
+`README.md` is the product spec (task fields, status/priority enums, the seven features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10.
 Of the seven features, 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks), 4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`) and 7 (`delete`) exist. Only 1 (install) is not built.
 The two list options belong to the top-level parser and go before the command (`task-tracker --global add ...`): a subcommand that also took `-d` would turn the slip `add Milk -d 2026-11-02` (for `-D`) into a directory.
 `list_path` in `infrastructure/location.py` is the one place that chooses the list file from them and the cwd, and `_expanded` in the same module is the one place that looks up the home directory (for `--global` and for a leading `~` in `--dir`): with none, or a relative one, it gives one error line and exit 1.
@@ -13,14 +13,14 @@ What exists is three layers under `src/task_tracker/` that depend only downward,
 or when `domain` imports a file or terminal module (`os`, `sys`, `pathlib`, `json`, `tempfile`, `shutil`, `argparse`) or calls `print`, `open` or `input`, or `infrastructure` imports `argparse`:
 
 - `domain/`: `priority.py` and `status.py` (the `Priority` and `Status` `StrEnum`s), `task.py` (the `Task` dataclass, with `Task.restore` for rebuilding a stored task and `Task.update` for changing one), and `task_list.py` (the rules over a list: `next_id`, `find`, `current_tasks` and `done_tasks`).
-- `infrastructure/`: `storage.py` (`load` / `save`) and `location.py` (`list_path`). It may import `domain`.
-- `cli.py`: `main()`, argparse, the `add`, `list` (with `list --all`), `update` and `delete` commands, and the terminal output (`__init__.py` reexports `main`). The commands stay in this one module on purpose: the tests patch `task_tracker.cli.load` and `task_tracker.cli.save`.
+- `infrastructure/`: `storage.py` (`load` / `save`), `location.py` (`list_path`) and `locking.py` (`locked`, the list lock of #27). It may import `domain`.
+- `cli.py`: `main()`, argparse, the `add`, `list` (with `list --all`), `update` and `delete` commands, and the terminal output (`__init__.py` reexports `main`). The commands stay in this one module on purpose: the tests patch `task_tracker.cli.load`, `task_tracker.cli.save` and `task_tracker.cli.locked`.
 
 `main` returns the exit code and the console script passes it to `sys.exit`: 0 on success, 2 for a bad option value (argparse), 1 for anything else that goes wrong, with one `task-tracker: error:` line and no traceback.
 
 Labels are reconciled (Q1): users type and see the enum names (`TO_DO`, `IN_PROGRESS`, `DONE`; `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and `Priority.MED` was renamed `MEDIUM` to match `README.md` (M1).
 
-Work is tracked in `docs/implementation-plan.md` (milestones M0 to M9, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues #4 to #13, one per milestone. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
+Work is tracked in `docs/implementation-plan.md` (milestones M0 to M10, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues #4 to #13, one per milestone; M10 mirrors issue #27. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
 
 ## Commands
 

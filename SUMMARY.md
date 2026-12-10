@@ -1,5 +1,239 @@
 # Summary
 
+## [2026-12-09 16:38] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `AGENTS.md`, `README.md`, `SUMMARY.md`, `TODO.md`, `docs/implementation-plan.md`
+
+**Summary:**
+Fix the Markdown failures reported by PR #36's Lint job. Use the terminology that textlint requires, format the file references, remove the unused `[fcntl]` and `[msvcrt]` definitions from `TODO.md`, replace the code span with trailing whitespace, and apply Prettier to `AGENTS.md`.
+
+**Rationale:**
+The exact CI tools reproduced three markdownlint errors, forty textlint errors, and the Prettier difference before the fix. The complete Super Linter v8.7.0 job passes on a clean checkout after it. The 501 tests still pass with 100% coverage, as do Ruff, Pyright, the pre-commit hooks, and the version bump regression suite.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 8
+- Issue: #27
+- PR: #36
+
+## [2026-12-08 22:58] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`, `TODO.md`, `README.md`, `docs/implementation-plan.md`
+
+**Summary:**
+A mechanical rewrap of the #27 entries that ran past 400 characters: 19 paragraph lines here, 3 bullets in the `TODO.md` entry, 2 in `README.md` and 1 in the plan's "Decided" block. The text does not change; bullet prefixes and the two-space continuation indent follow each file's existing style.
+
+**Rationale:**
+`CLAUDE.md` says super-linter's markdownlint holds Markdown lines to 400 characters, and the longest lines this repository has passed with reach about 411, while some of the #27 entries reached 1088.
+The wrap ran as a script at word boundaries inside the #27 content only, so the pre-existing long lines are untouched. The first version of the script dropped the bullet prefix of the bullets it wrapped; the diff review caught it, the files were reverted and the script re-run with the prefix kept.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 7
+- Issue: #27
+
+## [2026-12-08 22:48] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `AGENTS.md`, `pyproject.toml`
+
+**Summary:**
+Step 7 of #27, the docs half of it, with the code steps already on this branch. The M10 section's nine acceptance boxes are ticked, each backed by a passing test or by the "Decided (2026-12-08)" record. `README.md` replaces the "a task can be lost" limit line with what the commands now do: `add`, `update` and `delete` serialise on the list's lock, a stuck-but-alive holder is waited on
+and a dead one is not, `list` takes no lock and `delete` holds none across its prompt. A new "Concurrent writes" bullet in App requirements names the hidden owner-only `.tasks.json.lock`, says it stays and is safe to delete only when no command runs, puts it in `.gitignore` beside the temporary-file pattern, and names the two mechanisms per platform. `CLAUDE.md` and `AGENTS.md` list
+`locking.py` and the `cli.locked` patch seam. The `pyproject.toml` classifiers gain Windows and Linux beside macOS, which is the platform decision the owner made on 2026-12-08 recorded in package metadata.
+
+**Rationale:**
+The project rule is that the plan, the matching issue and `README.md` change together, and the README's limit line was the user-facing half of #27; leaving it would now be false. The classifiers are metadata only, so `uv.lock` does not change. The lockfile gets the same `.gitignore` treatment as the `.tasks.json.*.tmp` pattern because it is the same kind of artifact: hidden, beside
+the list, and never needed in a repository.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 7
+- Issue: #27
+
+## [2026-12-08 22:47] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli.py`
+
+**Summary:**
+The pin for M10's `list` acceptance box, ahead of the docs commit that ticks it: `list` reads without taking a lock and leaves no `.tasks.json.lock` behind. The test stores one task, runs `main(["list"])`, and requires exit code 0 with no lockfile in the directory. It passes at once, which is the point: it catches the mutation of wrapping `_list` in `locked`, which would make every
+read take a write-lock and leave lockfiles behind in read-only workflows.
+
+**Rationale:**
+A save replaces the file in one step (`os.replace`), so a reader always sees a complete list and needs no lock; locking readers would tax every read for no gain, and the M10 "Decided" block records that. M7's "list on a missing directory creates nothing" already fails transitively if `list` locks, because the lock creates the directory, but the box asks for a direct pin and this is it.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 7
+- Issue: #27
+
+## [2026-12-08 22:41] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_locking.py`
+
+**Summary:**
+Step 6 of #27. Two tests drive the Windows path of `locked` with a fake `msvcrt`, and the total coverage returns to 100% with them. The first makes the fake refuse the byte twice, as another process holding it would, and accepts the third try: the calls must be two refused `LK_NBLCK` attempts, one accepted, then one `LK_UNLCK` when the block ends, with a positive wait recorded between
+the refusals. The second uses a fake that moves the file position after every call, a pessimistic guess about the real CRT, so a loop that skipped the re-seek before each attempt would record a nonzero position and fail.
+
+**Rationale:**
+CI runs on ubuntu-latest only, so the real `msvcrt` cannot be exercised anywhere in this project; the owner accepted that on 2026-12-08 and the fake is what stands in. It pins our logic — the retry, the wait, the seek, the unlock — and not the operating system's; whether the real CRT moves the position and whether Windows releases a lock when a process dies stay documented assumptions,
+not measured facts. A `SimpleNamespace` stands in for the module because `import msvcrt` takes whatever `sys.modules` holds (checked on 2026-12-08) and the type checkers then read its attributes from the literal; the `ModuleType` with assigned attributes failed pyright and mypy. The `time` stub records the sleeps so the test can require that the loop waits without pinning the 50 ms
+value, which is a tunable, not a behaviour.
+
+**Bugfix Context:**
+Issue #27's Windows half: the platform decision (flock on POSIX, msvcrt with a retry loop on Windows) is the owner's of 2026-12-08, and this step is the acceptance box "its wait-and-retry logic is pinned by a fake msvcrt in the tests, because CI cannot run the real one".
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 6
+- Issue: #27
+
+## [2026-12-08 22:33] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli.py`
+
+**Summary:**
+Step 5 of #27. `_delete` now holds `locked(path)` around its re-read-to-save window: the list is read again after the answer, the shown-task check and the save happen under one hold of the lock, and the lock is released before the line is returned. The prompt itself stays outside the lock, as M6 decided: a lock held across a person waits on whoever is typing. Two tests: one records the
+event order of `load`, `locked` and `save` through the same patch seam the other command tests use and requires `["load", "lock", "load", "save", "unlock"]`; the other drives a real `delete` process and adds a task while its prompt is open, then answers "y".
+
+**Rationale:**
+The wiring test was written first and watched failing: the events were `["load", "load", "save"]` with no lock at all. The process test hung its first two runs, and `sample` on the stuck children showed why: the parent sat in `_textiowrapper_readline` and the child in `builtin_input → PyFile_GetLine → read`, a deadlock around the prompt. The prompt ends in a space, not a newline, so
+`readline` waits for a line break that never comes; `read1` on the raw pipe returns as soon as any bytes are there. The child also runs under `-u`, because `input` writes the prompt to a stdout the test cannot promise is flushed. The process test passes against the unlocked code too — M6's re-read already keeps an add that finished before the answer — so it is a pin of the end-to-end
+behaviour, and the wiring test is the red-first proof that the lock covers the window a concurrent command can hit. A process-level race between the re-read and a concurrent save cannot be forced deterministically, which is why the wiring test pins the order instead.
+
+**Bugfix Context:**
+Issue #27 named `delete` as carrying the same window ("The same read-modify-write applies to update (M5) and delete (M6) when they exist"). With this commit all three write commands hold the lock, and the two remaining acceptance criteria of #27 are pinned by steps 2 and 3.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 5
+- Issue: #27
+
+## [2026-12-08 22:14] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli.py`
+
+**Summary:**
+Step 4 of #27. `_update` now runs its load, find, Task.update and save inside `locked(path)`, so two updates at the same moment serialise instead of each writing the whole list from the same read. The new test starts `update 1 --name ...` and `update 2 --name ...` at once over a stored pair and requires both changes stored with both exit codes 0. The helper `_adds_at_once` became
+`_commands_at_once`, which takes the command lines; the `add` and dead-holder tests use it unchanged in behaviour.
+
+**Rationale:**
+The test was written first and watched failing against the unlocked command: 4 of 7 runs lost one of the two changes while both children still exited 0, the same silent loss as #27. After the lock it passed 8 of 8. The lock goes around the whole window again, and the no-change path returns from inside it, which releases the lock as any exit does. Its old comment, which named #27 as an
+open window for a command that changed nothing, now says what is true: nothing is written, so there is no save to lose to.
+
+**Bugfix Context:**
+Issue #27 named `update` as carrying the same read-modify-write window as `add` ("The same read-modify-write applies to update (M5) and delete (M6) when they exist"); both exist now, and this closes the window for `update`. `delete` follows in the next step.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 4
+- Issue: #27
+
+## [2026-12-08 22:09] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli.py`
+
+**Summary:**
+Step 3 of #27, pinning its second acceptance criterion: a process that died while holding the lock must not make the next command wait forever. A child takes the lock through `locked` itself, prints `ready`, and is SIGKILLed while it holds it; the next `add` then finishes inside its 30 s wait, stores its task, and finds the lockfile still beside the list. The test passes at once after
+step 2, which is the point: it pins the kernel release through a real crash and a real timeout.
+
+**Rationale:**
+SIGKILL is the hardest death a process can have: no cleanup handler runs, so only the operating system can release the lock, and that is the property the acceptance criterion is about. The add waits with a timeout, so a lock that never comes free fails the test with `TimeoutExpired` instead of hanging the run; the helper kills the stuck child when the block ends. This test is also why
+`O_EXCL` was rejected in the plan: a crash would leave a stale lockfile here, and the next command would fail or wait on a holder that no longer exists.
+
+**Bugfix Context:**
+Issue #27, acceptance criterion 2. The root fix landed in the previous two commits; this commit adds the guarantee's test only.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 3
+- Issue: #27
+
+## [2026-12-08 22:07] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli.py`
+
+**Summary:**
+Step 2 of #27, its first acceptance criterion. `_add` now runs its load, Task construction and save inside `locked(path)`, so two `add` commands at the same moment serialise instead of each writing the whole file. The new test starts 20 `add` child processes at once in an empty directory and requires 20 tasks with the IDs 1 to 20 and 20 exit codes of 0; the helper kills and reaps every
+child when the block ends, so a hung command fails the test instead of hanging the run. The issue's own script, run by hand after the fix, kept 20 of 20 tasks with 20 distinct IDs in three runs; the new test passed 5 runs in a row.
+
+**Rationale:**
+The test was written first and watched failing against the unlocked code: 8 of 8 runs lost tasks (17 of 20 in the run checked; the assertion that failed was `len(tasks) == 20` while all 20 children still exited 0, the "nothing is reported" half of #27). The lock goes around the whole load-to-save window, not just the save, because two commands may both read the same stale list even
+when each write is atomic. The children's streams go to devnull: 20 of them sharing the `errors.txt` the other helper writes would overwrite it, and none may block on an unread pipe.
+
+**Bugfix Context:**
+Root cause (issue #27, reproduced 2026-12-08): `add` reads the whole task file, appends one task and writes the whole file back, with nothing serialising two commands, so the second save replaces the first and both take the same ID. `save`'s atomic replace protects one write, not the read-modify-write window. Step 1 added the lock; this step wires `add` to it. `update` and `delete`
+follow in steps 4 and 5.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 2
+- Issue: #27
+
+## [2026-12-08 22:01] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/infrastructure/locking.py`, `tests/test_locking.py`
+
+**Summary:**
+Step 1 of #27. `locked(path)` is a context manager that holds an exclusive lock on a hidden sibling `.tasks.json.lock` of the resolved list file, from before the command's `load` to after its `save`. It creates the directory above the list with mode 0o700 and the lockfile with mode 0o600, and never deletes the lockfile. POSIX takes `fcntl.flock(LOCK_EX)`, which blocks and which the
+kernel releases when the holder dies; Windows takes `msvcrt.locking(LK_NBLCK)` in a retry loop that waits 50 ms between attempts and does not cap. Seven tests in the new `tests/test_locking.py` pin the lockfile's name, place and modes, the resolved path, exclusion within a process and across processes, and the release when the block raises. The commands do not use it yet; steps 2 to 5
+wire `add`, `update` and `delete` to it.
+
+**Rationale:**
+The mechanism and the platforms are the owner's decisions of 2026-12-08 (the "Decided" block of the plan's M10 section): flock plus msvcrt over `O_EXCL`, whose stale lock fails the second acceptance criterion, and over compare-before-replace, whose race remains. The lockfile is a hidden sibling that is never deleted, because unlinking it could let two processes hold locks on different
+inodes of one name, and it sits beside the list because `--dir` lists live where the user puts them. The dispatch reads `sys.platform` at call time and the Windows bodies sit behind `if sys.platform == "win32":` guards: pyright and mypy 2.1.0 both skip those branches off Windows (probed on 2026-12-08, `msvcrt` resolves to nothing there), so no suppression comment is needed, and one
+`sys.platform` patch drives the Windows path in the step 6 injection tests. The platform imports are inside their functions because `fcntl` does not exist on Windows and `msvcrt` nowhere else, while the module must import on both. Coverage is 97% with the Windows bodies uncovered until step 6; the CI gate is 95%.
+
+**Bugfix Context:**
+Root cause of #27, reproduced on 2026-12-08 (13 of 20 tasks survived one run of the issue's script): `_add` loads the whole file, appends one task and saves the whole file, and nothing serialises two commands, so the second save replaces the first and both take the same ID. This commit adds the lock; the wiring comes next.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27), step 1
+- Issue: #27
+
+## [2026-12-08 21:42] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `AGENTS.md`
+
+**Summary:**
+Issue #27 is planned and nothing is built yet. `TODO.md` gets the entry for 2026-12-08 with the mechanism, scope and platform decisions the owner made on 2026-12-08 (flock on POSIX, an msvcrt retry loop on Windows, the lock around `add`, `update` and `delete`, and `locked(path)` as an `infrastructure` context manager), eight steps, one commit each, and the costs they accept. The plan's
+M10 section gets nine acceptance boxes and a "Decided (2026-12-08)" block, which is also the record the issue's third acceptance box asks for. `CLAUDE.md` and `AGENTS.md` say M0 to M10.
+
+**Rationale:**
+The issue left three mechanisms open and the M8 decided block left the lock's shape open ("decided in #27"). The owner picked them interactively on 2026-12-08 from pros and cons: flock plus msvcrt over `O_EXCL` (a stale lock fails the second acceptance box) and over compare-before-replace (the race remains), with the Windows path shipping untestable in CI as an accepted cost.
+`msvcrt.locking(LK_LOCK)` was checked against the CPython docs with Context7: it gives up after 10 attempts of 1 s, so the Windows side needs its own retry loop. The bugfix branch name follows the global GitFlow rule for a fix to code that is not in production.
+
+**Bugfix Context:**
+Root cause, reproduced on 2026-12-08 (13 of 20 tasks survived one run of the issue's script): `_add` loads the whole file, appends one task and saves the whole file, and nothing serialises two commands, so the second save replaces the first and both take the same ID. `save`'s atomic replace protects one write, not the read-modify-write window. The fix holds an exclusive lock on a
+sibling `.tasks.json.lock` from load to save.
+
+**References:**
+
+- `TODO.md`: 2026-12-08 Fix: Concurrency lock (#27)
+- Issue: #27
+
 ## [2026-11-15 20:43] Commit Summary
 
 **Change Type:** Docs

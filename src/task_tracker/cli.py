@@ -13,14 +13,19 @@ from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task, as_naive_datetime
 from task_tracker.domain.task_list import current_tasks, done_tasks, find, next_id
 from task_tracker.infrastructure.location import HomeDirectoryError, list_path
+from task_tracker.infrastructure.locking import locked
 from task_tracker.infrastructure.storage import load, save
 
 
 def _add(args: argparse.Namespace, path: Path) -> list[str]:
     """Store the new task and return the lines to show."""
-    tasks = load(path)
-    task = Task(next_id(tasks), args.name, priority=args.priority, due=args.due)
-    save([*tasks, task], path)
+    # The lock covers the whole load-to-save window. Two `add` commands at the
+    # same moment would otherwise each read the same list, and the second save
+    # would replace the first: a task lost and two commands sharing one ID (#27).
+    with locked(path):
+        tasks = load(path)
+        task = Task(next_id(tasks), args.name, priority=args.priority, due=args.due)
+        save([*tasks, task], path)
     return [f"Added task {task.id}: {task.name}"]
 
 
@@ -50,14 +55,18 @@ def _update(args: argparse.Namespace, path: Path) -> list[str]:
     # forgotten or mistyped flag) cannot rewrite the file.
     if not changes:
         raise ValueError(_NOTHING_TO_UPDATE)
-    tasks = load(path)
-    task = find(tasks, args.id)
-    if not task.update(**changes):
-        # Nothing to write: the file keeps its layout, and a concurrent command has
-        # no window to lose (#27) for a command that changed nothing.
-        return [f"No change to task {task.id}: {task.name}"]
-    # Every other task is written back as it was read.
-    save(tasks, path)
+    # The lock covers the load-to-save window, as in `_add` (#27): two updates
+    # at the same moment would otherwise each write the whole list from the same
+    # read, and the second save would replace the first.
+    with locked(path):
+        tasks = load(path)
+        task = find(tasks, args.id)
+        if not task.update(**changes):
+            # Nothing to write: the file keeps its layout, so there is no save
+            # here for a concurrent command to lose to.
+            return [f"No change to task {task.id}: {task.name}"]
+        # Every other task is written back as it was read.
+        save(tasks, path)
     return [f"Updated task {task.id}: {task.name}"]
 
 
@@ -105,13 +114,16 @@ def _delete(args: argparse.Namespace, path: Path) -> list[str]:
         return [f"Kept task {task.id}: {task.name}"]
     # The prompt waits on a person, so the list read above may be stale. Read it
     # again, and delete only the task that was shown; the rest is saved as read now.
-    tasks = load(path)
-    if task not in tasks:
-        raise ValueError(
-            f"task {task.id} changed or was removed while the prompt was open: "
-            "nothing was deleted"
-        )
-    save([other for other in tasks if other.id != task.id], path)
+    # The lock covers that re-read-to-save window (#27) and never the prompt:
+    # holding a lock across a person was rejected in M6.
+    with locked(path):
+        tasks = load(path)
+        if task not in tasks:
+            raise ValueError(
+                f"task {task.id} changed or was removed while the prompt was open: "
+                "nothing was deleted"
+            )
+        save([other for other in tasks if other.id != task.id], path)
     return [f"Deleted task {task.id}: {task.name}"]
 
 
