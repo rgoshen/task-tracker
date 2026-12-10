@@ -10,6 +10,8 @@ requires-python = ">=3.14"
 classifiers = [
     "Programming Language :: Python :: 3.14",
     "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Environment :: MacOS X",
@@ -31,6 +33,13 @@ build-backend = "uv_build"
 dev = [
     "pre-commit>=4.6.2",
     "pyright>=1.1.411",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.16.6",
     "shellcheck-py>=0.11.0.1",
 ]
+
+[tool.coverage.run]
+# pytest-cov 7 no longer measures child processes, and the terminal failure branches
+# of `cli.py` run in them. coverage 7.10 measures them with this patch.
+patch = ["subprocess"]
