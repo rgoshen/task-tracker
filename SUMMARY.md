@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 21:20] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/superpowers/plans/2026-12-10-fix-test-count-wording.md`, `SUMMARY.md`
+
+**Summary:**
+A follow-up to the previous commit. The second textlint round flagged the fix plan's own prose — lowercase `markdown` where `Markdown` is wanted, `repo` where `repository` is wanted, and three bare `TODO.md` references — and the terms now follow the linter, with the round recorded in the plan's Step 6.
+
+**Rationale:**
+CI lints every Markdown file on the branch, so a plan written to fix lint failures has to pass the linters itself. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- Issue: #32
+- PR: #38
+
 ## [2026-12-10 21:10] Commit Summary
 
 **Change Type:** Docs
