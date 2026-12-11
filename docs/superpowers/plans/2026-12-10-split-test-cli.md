@@ -25,7 +25,7 @@ Notes from the issue: not a regression (the tests were one module before M8); do
 - No changes under `src/`. The patch-target criterion is proven by the delete and concurrency tests passing unchanged.
 - Branch: `feature/split-test-cli-32` (already created from `develop`). Conventional Commits, scope `test(cli)`, no co-author or AI-generation tags. Prepend a `SUMMARY.md` entry before every commit (format in `SUMMARY.md` history and global CLAUDE.md §11.6).
 - Every new test module and `conftest.py` starts with the existing pattern: a one-line docstring, the comment "Test names state the intent, so per-test docstrings would only repeat them.", then `# pylint: disable=missing-function-docstring`.
-- Import order in every module: stdlib, blank line, `pytest`, blank line, first-party (`conftest`, then `task_tracker`), alphabetical within the block.
+- Import order in every module: stdlib, one empty line, `pytest`, one empty line, first-party (`conftest`, then `task_tracker`), alphabetical within the block.
 - Pushing the branch and opening the PR into `develop` wait for the project owner.
 
 ## Review Focus
@@ -33,33 +33,37 @@ Notes from the issue: not a regression (the tests were one module before M8); do
 Failure modes the spec implies but no single test proves; each is pinned by the named check in the owning task:
 
 1. **The autouse `home` fixture in `conftest.py` now applies to modules that never had it** (`test_storage.py`, `test_locking.py`, `test_task.py`, `test_task_list.py`, `test_priority.py`, `test_architecture.py`). Expectation: none of them reads `HOME`, so behavior is unchanged. Pinned by: the full-suite run in every task.
-2. **`from conftest import ...` is new to this repo's lint stack.** CI isort marks only `task_tracker` as first-party (`.github/linters/.isort.cfg`); `conftest` may land in the wrong block, and mypy/pyright must resolve the module. Pinned by: the CI-version linter run in Task 12. Fallback if isort disagrees: add `conftest` to `known_first_party` in `.github/linters/.isort.cfg` (a one-word config change, noted in the commit's SUMMARY entry).
+2. **`from conftest import ...` is new to this repo's lint stack.** CI isort marks only `task_tracker` as first-party (`.github/linters/.isort.cfg`); `conftest` may land in the wrong block, and mypy/pyright must resolve the module. Pinned by: the CI-version linter run in Task 12. Fallback if isort disagrees: add `conftest` to `known_first_party` in `.github/linters/.isort.cfg` (a
+   one-word config change, noted in the commit's SUMMARY entry).
 3. **A helper used by two new modules gets pasted into both** — JSCPD at threshold 0 reports any clone. Pinned by: the shared-vs-private table in Task 2 (it is the decision list) and the JSCPD run in Task 12.
-4. **A test is silently dropped or a parametrize id changes during the move**, so the count falls below 501 or coverage dips. Pinned by: the count+coverage check in every task (exact numbers, not "looks fine").
+4. **A test is silently dropped or a parametrize ID changes during the move**, so the count falls below 501 or coverage dips. Pinned by: the count+coverage check in every task (exact numbers, not "looks fine").
 5. **A module loses an import it needs on only some platforms** (`sys` for `skipif`, `io` for `_Terminal`, `stat` for the umask test) and fails on Windows or in a linter, not locally. Pinned by: the suite run in every task plus the CI-version linters (F401/F821 equivalents) in Task 12.
 
 ## File Structure
 
-| File                                     | Responsibility                                                                                      | What lands there (from `tests/test_cli.py`)                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/conftest.py` (create)             | Fixtures, clock constants, and helpers shared by more than one module                               | Fixtures `project`, `home` (autouse), `_plain_help` (autouse), `fixed_clock`; constants `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`; helpers `_listed_names`, `_stored`, `_done`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process`; list `BAD_ID_CASES` |
-| `tests/test_cli_add.py` (create)         | `add` command, bare invocation, top-level help                                                      | First test through `test_short_flags_store_the_same_task_as_the_long_flags`                                                                                                                                                                                                                                                                                         |
-| `tests/test_cli_list.py` (create)        | `list` command and its ordering                                                                     | `MAIN_CASE_ORDER`, `_save_main_case`, `test_list_all_shows_current_tasks...` through `test_list_with_nothing_current_says_so_and_names_the_file_it_read`                                                                                                                                                                                                            |
-| `tests/test_cli_errors.py` (create)      | The one-line error contract: corrupt file, injected key, closed stderr, bad name, directory-as-list | The parametrized block after `_assert_one_line_error` through `test_a_directory_where_the_list_should_be_gives_a_one_line_error`                                                                                                                                                                                                                                    |
-| `tests/test_cli_output.py` (create)      | PR #26 review: failures while writing the output                                                    | `# --- review of PR #26: failures while writing the output ---` section, including the private `stdout_file` fixture and `_become_stdout`                                                                                                                                                                                                                           |
-| `tests/test_cli_printable.py` (create)   | PR #26 review: what a name can do to the terminal (`_printable`)                                    | `# --- review of PR #26: what a name can do to the terminal ---` section                                                                                                                                                                                                                                                                                            |
-| `tests/test_cli_update.py` (create)      | M5: `update`                                                                                        | `# --- M5: update ---` section                                                                                                                                                                                                                                                                                                                                      |
-| `tests/test_cli_delete.py` (create)      | M6: `delete` and its prompt                                                                         | `# --- M6: delete ---` section, including private `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `_snapshot`                                                                                                                                                                                                         |
-| `tests/test_cli_location.py` (create)    | M7: `--global` / `--dir` and the chosen-list tests                                                  | `# --- M7: --global and --dir ---` through `test_delete_removes_the_task_from_the_chosen_list_only`, including private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures                                                                                                                                                                 |
-| `tests/test_cli_concurrency.py` (create) | Issue #27: concurrent commands                                                                      | `# --- #27: concurrent commands ---` section, including private `_commands_at_once`                                                                                                                                                                                                                                                                                 |
-| `tests/test_cli.py` (delete)             | —                                                                                                   | Empty after Task 11; removed in Task 12, which is also where `# pylint: disable=too-many-lines` disappears                                                                                                                                                                                                                                                          |
-| `tests/test_location.py` (modify)        | infrastructure-level `list_path` tests                                                              | Delete its local `home` fixture (lines 13–18); its two tests that request `home` by name receive the conftest autouse fixture                                                                                                                                                                                                                                       |
+- `tests/conftest.py` (create) — fixtures, clock constants, and helpers shared by more than one module.
+  - Fixtures: `project`, `home` (autouse), `_plain_help` (autouse), `fixed_clock`.
+  - Constants: `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`.
+  - Helpers: `_listed_names`, `_stored`, `_done`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process` with `_ERRORS_FILE`; list `BAD_ID_CASES`.
+- `tests/test_cli_add.py` (create) — `add` command, bare invocation, top-level help: first test through `test_short_flags_store_the_same_task_as_the_long_flags`.
+- `tests/test_cli_list.py` (create) — `list` command and its ordering: `MAIN_CASE_ORDER`, `_save_main_case`, `test_list_all_shows_current_tasks...` through `test_list_with_nothing_current_says_so_and_names_the_file_it_read`.
+- `tests/test_cli_errors.py` (create) — the one-line error contract: corrupt file, injected key, closed stderr, bad name, directory-as-list; the parametrized block after `_assert_one_line_error` through `test_a_directory_where_the_list_should_be_gives_a_one_line_error`.
+- `tests/test_cli_output.py` (create) — PR #26 review: failures while writing the output; the section, including the private `stdout_file` fixture and `_become_stdout`.
+- `tests/test_cli_printable.py` (create) — PR #26 review: what a name can do to the terminal (`_printable`); the matching section.
+- `tests/test_cli_update.py` (create) — M5: `update`; the `# --- M5: update ---` section.
+- `tests/test_cli_delete.py` (create) — M6: `delete` and its prompt; the section, including private `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `_snapshot`.
+- `tests/test_cli_location.py` (create) — M7: `--global` / `--dir` and the chosen-list tests; `# --- M7: --global and --dir ---` through `test_delete_removes_the_task_from_the_chosen_list_only`, including private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures.
+- `tests/test_cli_concurrency.py` (create) — Issue #27: concurrent commands; the `# --- #27: concurrent commands ---` section, including private `_commands_at_once`.
+- `tests/test_cli.py` (delete) — empty after Task 11; removed in Task 12, which is also where `# pylint: disable=too-many-lines` disappears.
+- `tests/test_location.py` (modify) — delete its local `home` fixture (lines 13–18); its two tests that request `home` by name receive the conftest autouse fixture.
 
-Deviation from the issue's helper list, deliberate: the issue names `_snapshot` among the shared helpers, but it is used only inside the delete section (definition at its current line ~1585, uses at ~1607 and ~1617). The acceptance criterion is "shared ... live once in conftest.py"; a delete-only helper stays in `test_cli_delete.py`. Same rule keeps `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `MAIN_CASE_ORDER`, `_save_main_case`, `stdout_file`, `_become_stdout`, `_global_list`, `_directory_argument`, `existing_list`, `chosen`, and `_commands_at_once` module-private. Note this in the Task 12 SUMMARY entry so the issue reviewer sees it was a decision, not an oversight.
+Deviation from the issue's helper list, deliberate: the issue names `_snapshot` among the shared helpers, but it is used only inside the delete section (definition at its current line ~1585, uses at ~1607 and ~1617). The acceptance criterion is "shared ... live once in conftest.py"; a delete-only helper stays in `test_cli_delete.py`. Same rule keeps `_save_three`, `_records`,
+`_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `MAIN_CASE_ORDER`, `_save_main_case`, `stdout_file`, `_become_stdout`, `_global_list`, `_directory_argument`, `existing_list`, `chosen`, and `_commands_at_once` module-private. Note this in the Task 12 SUMMARY entry so the issue reviewer sees it was a decision, not an oversight.
 
-**How `from conftest import ...` works here:** pytest's default import mode is `prepend` and `tests/` has no `__init__.py`, so pytest puts `tests/` on `sys.path` and imports `conftest.py` as the top-level module `conftest`; test modules can then `from conftest import _stored`. ruff and mypy/pyright resolve the same-directory module the same way. Only the CI isort classification is in question (Review Focus 2).
+**How `from conftest import ...` works here:** pytest's default import mode is `prepend` and `tests/` has no `__init__.py`, so pytest puts `tests/` on `sys.path` and imports `conftest.py` as the top-level module `conftest`; test modules can then `from conftest import _stored`. ruff and mypy/pyright resolve the same-directory module the same way. Only the CI isort classification is in
+question (Review Focus 2).
 
-**Shared-vs-private decision list** (the table above is normative; when in doubt during a move, a name goes to `conftest.py` only if two or more of the new modules use it):
+**Shared-vs-private decision list** (the list above is normative; when in doubt during a move, a name goes to `conftest.py` only if two or more of the new modules use it):
 
 - `_stored`, `_done`: used by list, update, delete, concurrency → conftest.
 - `_listed_names`: list + location → conftest.
@@ -73,8 +77,9 @@ Deviation from the issue's helper list, deliberate: the issue names `_snapshot` 
 
 Each move task runs the same eight steps. The per-task blocks below fill in the brackets; nothing else varies.
 
-1. **Count the section's tests first**, so the check in step 5 has a number: `uv run pytest tests/test_cli.py -q --collect-only` and note the total (501 at the start; it only ever stays 501).
-2. **Create the new module.** Docstring, the `missing-function-docstring` comment pair, then the imports the moved code references: stdlib names it uses, `pytest`, `from conftest import ...` for the shared names it uses, `from task_tracker...` for what it uses. Then paste the section's code byte-for-byte, including its decorators, parametrize ids, and inline comments. Section-header comments (`# --- M5: update ---` and friends) may become part of the module docstring or stay as the first line of the body — either is fine, pick one per module and be consistent.
+1. **Count the section's tests first**, so the check in step 5 has a number: `uv run pytest tests/test_cli.py -q --collect-only` and note the section's count (the file itself holds 226; the suite total stays 501 throughout).
+2. **Create the new module.** Docstring, the `missing-function-docstring` comment pair, then the imports the moved code references: stdlib names it uses, `pytest`, `from conftest import ...` for the shared names it uses, `from task_tracker...` for what it uses. Then paste the section's code byte-for-byte, including its decorators, parametrize IDs, and inline comments. Section-header
+   comments (`# --- M5: update ---` and friends) may become part of the module docstring or stay as the first line of the body — either is fine, pick one per module and be consistent.
 3. **Delete the moved section from `tests/test_cli.py`**, along with anything now unused there. Then run `uv run ruff check --fix tests/test_cli.py tests/<new_module>.py` — F401 removes imports that became unused; it adds nothing.
 4. **Run the new module alone:** `uv run pytest tests/<new_module>.py -q`. Expected: all of its tests pass, count equal to the tests the section held.
 5. **Run the whole suite with coverage:** `uv run pytest --cov=task_tracker --cov-report=term -q`. Expected: `501 passed` (until Task 12; see per-task notes), `TOTAL ... 100%`. A count below 501 means a test was dropped or a decorator was lost — fix before committing.
@@ -90,14 +95,14 @@ Each move task runs the same eight steps. The per-task blocks below fill in the 
 
 - Modify: `TODO.md` (new entry after the `[2026-12-08] Fix: Concurrency lock (#27)` entry, before the link-reference block at the bottom)
 
-- [ ] **Step 1: Add the TODO.md entry**
+- [ ] **Step 1: Add the `TODO.md` entry**
 
 Follow the §11.6 template and the M8 entry's style (`## [2026-12-10] Feature: Split tests/test_cli.py`):
 
-- **Objective:** split `tests/test_cli.py` (2,357 lines, 501 tests) per issue #32; pure move, no new assertions.
+- **Objective:** split `tests/test_cli.py` (2,357 lines, 226 of the suite's 501 tests) per issue #32; pure move, no new assertions.
 - **Approach:** the eleven tasks of this plan; branch `feature/split-test-cli-32` from `develop`; one atomic commit per module, each with a SUMMARY entry.
 - **Tests:** no new tests. The gate is unchanged: 501 collected, 501 passed, 100% coverage after every commit; JSCPD threshold 0 reports 0 clones; the CI-version linters are clean; `# pylint: disable=too-many-lines` is gone with the module.
-- **Risks & Tradeoffs:** the autouse `home` fixture reaches modules that never had it (none reads `HOME`); `from conftest import ...` is new to the lint stack (isort classification is the open question, fallback in Review Focus 2); `_snapshot` stays delete-private although the issue lists it as shared (decision recorded in the table above).
+- **Risks and trade-offs:** the autouse `home` fixture reaches modules that never had it (none reads `HOME`); `from conftest import ...` is new to the lint stack (isort classification is the open question, fallback in Review Focus 2); `_snapshot` stays delete-private although the issue lists it as shared (decision recorded in the table above).
 
 - [ ] **Step 2: Commit**
 
@@ -120,7 +125,9 @@ git commit -m "docs(plan): plan the split of tests/test_cli.py"
 
 **Interfaces:**
 
-- Produces (every later task imports from here): fixtures `project`, `home`, `fixed_clock` (and autouse `_plain_help`); constants `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`; functions `_listed_names(capsys) -> list[str]`, `_stored(task_id: int, name: str, *, priority: Priority = ..., due: datetime | None = None, date_completed: datetime | None = None) -> Task`, `_done(task_id: int, name: str, completed: datetime, due: datetime | None = None) -> Task`, `_assert_one_line_error(capsys, mention: str) -> str`, `_answer_with(monkeypatch, reply: str) -> list[str]`, `_run_in_a_new_process(...)` (move the definition and its docstring verbatim); list `BAD_ID_CASES: list[tuple[str, str]]`. Signatures and bodies are unchanged — this task moves code, it does not write it.
+- Produces (every later task imports from here): fixtures `project`, `home`, `fixed_clock` (and autouse `_plain_help`); constants `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`; functions `_listed_names(capsys) -> list[str]`, `_stored(task_id: int, name: str, *, priority: Priority = ..., due: datetime
+| None = None, date_completed: datetime | None = None) -> Task`, `_done(task_id: int, name: str, completed: datetime, due: datetime | None = None) -> Task`, `_assert_one_line_error(capsys, mention: str) -> str`, `_answer_with(monkeypatch, reply: str) -> list[str]`, `_run_in_a_new_process(...)` (move the definition and its docstring verbatim); list `BAD_ID_CASES: list[tuple[str, str]]`.
+  Signatures and bodies are unchanged — this task moves code, it does not write it.
 
 - [ ] **Step 1: Create `tests/conftest.py`**
 
@@ -133,7 +140,8 @@ Header pattern per Global Constraints, docstring: `"""Fixtures, clock constants,
 5. `_answer_with` (current lines 1218–1228) and `_run_in_a_new_process` (current lines 601–634), with their docstrings.
 6. `BAD_ID_CASES` with its defining comment (current lines 1043–1054).
 
-Imports for the moved code: `from dataclasses import asdict`, `from datetime import datetime`, `from pathlib import Path`, plus whatever `_answer_with`/`_run_in_a_new_process` reference (`builtins`? `subprocess`, `sys` — read the two definitions and copy exactly their needs), `import pytest`, `from task_tracker.domain.priority import Priority`, `from task_tracker.domain.status import Status`, `from task_tracker.domain.task import Task`.
+Imports for the moved code: `from dataclasses import asdict`, `from datetime import datetime`, `from pathlib import Path`, plus whatever `_answer_with`/`_run_in_a_new_process` reference (`builtins`? `subprocess`, `sys` — read the two definitions and copy exactly their needs), `import pytest`, `from task_tracker.domain.priority import Priority`, `from task_tracker.domain.status import
+Status`, `from task_tracker.domain.task import Task`.
 
 - [ ] **Step 2: Strip `tests/test_cli.py` down to what is still section-private**
 
@@ -284,7 +292,8 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 **Source:** the whole `# --- M6: delete ---` section, through `test_delete_with_standard_output_closed_gives_one_error_line`.
 **Module-private helpers:** `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `_snapshot`. `_answer_with`, `_run_in_a_new_process`, `BAD_ID_CASES` come from conftest.
 **Likely conftest imports:** `_answer_with`, `_assert_one_line_error`?, `_run_in_a_new_process`, `_stored`, `BAD_ID_CASES` — check each after the paste.
-**Likely imports:** `io`, `json`, `subprocess`, `sys`, `from contextlib import contextmanager`?, `from task_tracker import main`, `from task_tracker.domain.task import Task`, `from task_tracker.infrastructure.storage import load, save`. This module keeps one `task_tracker.cli.*` patch site (`task_tracker.cli.save` in `test_a_save_that_fails_leaves_the_list_as_it_was_and_gives_one_error_line`); the patch string moves verbatim — part of acceptance criterion 3.
+**Likely imports:** `io`, `json`, `subprocess`, `sys`, `from contextlib import contextmanager`?, `from task_tracker import main`, `from task_tracker.domain.task import Task`, `from task_tracker.infrastructure.storage import load, save`. This module keeps one `task_tracker.cli.*` patch site (`task_tracker.cli.save` in
+`test_a_save_that_fails_leaves_the_list_as_it_was_and_gives_one_error_line`); the patch string moves verbatim — part of acceptance criterion 3.
 **Docstring:** `"""Tests for the delete command and its confirmation prompt (M6)."""`
 
 Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move the delete tests into test_cli_delete.py`.
@@ -318,7 +327,8 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 **Source:** the whole `# --- #27: concurrent commands ---` section, to the end of the file.
 **Module-private helpers:** `_commands_at_once`.
 **Likely conftest imports:** `_answer_with`, `_stored`.
-**Likely imports:** `io`, `subprocess`, `sys`, `from collections.abc import Iterator`, `from contextlib import contextmanager`, `from task_tracker import main`, `from task_tracker.domain.task import Task`, `from task_tracker.infrastructure.locking import locked`, `from task_tracker.infrastructure.storage import load, save`. This module holds the other three `task_tracker.cli.load` / `save` / `locked` patch sites — they move verbatim; the criterion "the patch targets still work" is proven when this module's tests pass.
+**Likely imports:** `io`, `subprocess`, `sys`, `from collections.abc import Iterator`, `from contextlib import contextmanager`, `from task_tracker import main`, `from task_tracker.domain.task import Task`, `from task_tracker.infrastructure.locking import locked`, `from task_tracker.infrastructure.storage import load, save`. This module holds the other three `task_tracker.cli.load` /
+`save` / `locked` patch sites — they move verbatim; the criterion "the patch targets still work" is proven when this module's tests pass.
 **Docstring:** `"""Tests for concurrent commands (issue #27)."""`
 
 Run the move procedure. Step 5 expects `501 passed`. After this task `tests/test_cli.py` should hold only its docstring, pylint comments, and imports — verify with `cat tests/test_cli.py`; if any test remains, it was missed by an earlier task: move it now into the module its section belongs to. Commit: `test(cli): move the concurrency tests into test_cli_concurrency.py`.
@@ -358,7 +368,8 @@ Expected: `No clones found` / 0 clones.
 - [ ] **Step 5: The linter gate**
 
 Local: `uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pre-commit run --all-files`.
-CI versions over the recursive file set (`git ls-files -co --exclude-standard '*.py'`, per AGENTS.md): pylint, isort, black, flake8, mypy at the versions in the CI log, plus `uvx ruff==0.15.17 format --config .github/linters/.ruff.toml --check`. This is where Review Focus 2 is settled: if CI isort rejects the `conftest` import block, add `conftest` to `known_first_party` in `.github/linters/.isort.cfg`, re-run, and say so in the SUMMARY entry.
+CI versions over the recursive file set (`git ls-files -co --exclude-standard '*.py'`, per AGENTS.md): pylint, isort, black, flake8, mypy at the versions in the CI log, plus `uvx ruff==0.15.17 format --config .github/linters/.ruff.toml --check`. This is where Review Focus 2 is settled: if CI isort rejects the `conftest` import block, add `conftest` to `known_first_party` in
+`.github/linters/.isort.cfg`, re-run, and say so in the SUMMARY entry.
 Expected: all clean.
 
 - [ ] **Step 6: codespell**

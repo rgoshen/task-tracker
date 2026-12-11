@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-10 21:10] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `SUMMARY.md`, `docs/superpowers/plans/2026-12-10-split-test-cli.md`, `docs/superpowers/plans/2026-12-10-fix-test-count-wording.md`
+
+**Summary:**
+Two corrections prompted by the review of PR #38 and its first Lint run. The `TODO.md` entry and the split plan credited `tests/test_cli.py` with 501 tests; the file held 226 and 501 is the suite total, so both now say "226 of the suite's 501 tests," and the plan's move-procedure step no longer conflates the file's collected count with the suite total. Every suite-level "501" statement —
+the SUMMARY entries, the gates — was checked and is correct as written; none was touched.
+
+**Rationale:**
+The PR's Lint job failed on the first push: MD013 flagged 33 lines over 400 characters — the plan's File Structure table, whose prettier-padded rows cannot wrap, plus ten SUMMARY paragraphs — and textlint flagged seven terms. The table became a nested bullet list, every over-long line was rewrapped at word boundaries, and the terms now follow the linter's suggestions (`line break`,
+`empty line`, `ID`, `IDs`, backticked `TODO.md`, `trade-offs`). The fix's own plan is `docs/superpowers/plans/2026-12-10-fix-test-count-wording.md`. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py
+- Issue: #32
+- PR: #38
+
 ## [2026-12-10 20:12] Commit Summary
 
 **Change Type:** Test
@@ -7,10 +27,13 @@
 **Scope:** `tests/test_cli.py` (removed), `tests/test_cli_output.py`, `tests/test_cli_location.py`, `docs/superpowers/plans/2026-12-10-split-test-cli.md`, `SUMMARY.md`
 
 **Summary:**
-The split of issue #32 is complete. The emptied `tests/test_cli.py` is removed, and its `# pylint: disable=too-many-lines` goes with it. The suite is unchanged at 501 tests and 100% coverage. The six `task_tracker.cli.load` / `save` / `locked` patch sites are intact — two in `test_cli_list.py`, one in `test_cli_delete.py`, three in `test_cli_concurrency.py` — and those tests pass. JSCPD at threshold 0 reports 0 clones. Ruff, pyright, pre-commit, and the CI-version pylint, isort, black, flake8, mypy, ruff 0.15.17, and codespell are clean.
+The split of issue #32 is complete. The emptied `tests/test_cli.py` is removed, and its `# pylint: disable=too-many-lines` goes with it. The suite is unchanged at 501 tests and 100% coverage. The six `task_tracker.cli.load` / `save` / `locked` patch sites are intact — two in `test_cli_list.py`, one in `test_cli_delete.py`, three in `test_cli_concurrency.py` — and those tests pass. JSCPD
+at threshold 0 reports 0 clones. Ruff, pyright, pre-commit, and the CI-version pylint, isort, black, flake8, mypy, ruff 0.15.17, and codespell are clean.
 
 **Rationale:**
-The split exposed one lint finding the pre-split tree did not have: pylint's duplicate-code check (R0801, enabled in CI because super-linter's default config disables only `import-error`) fired on the four identical assertion lines the two "delete with an unanswerable prompt" tests share — one drives stdin at `/dev/null`, the other a closed pipe, the same contract by two failure mechanisms. In one module the cross-file check never saw them. The fix is a module-scoped `# pylint: disable=duplicate-code` with the reason beside it in `test_cli_output.py`, which keeps the test code byte-identical per the issue's pure-move rule; JSCPD still guards real clones. Also in this commit: `_snapshot` stays delete-private (the issue lists it as shared, but only the delete section reads it), the plan file is prettier-reformatted, and the new location module's docstring wraps at 88 columns.
+The split exposed one lint finding the pre-split tree did not have: pylint's duplicate-code check (R0801, enabled in CI because super-linter's default config disables only `import-error`) fired on the four identical assertion lines the two "delete with an unanswerable prompt" tests share — one drives stdin at `/dev/null`, the other a closed pipe, the same contract by two failure
+mechanisms. In one module the cross-file check never saw them. The fix is a module-scoped `# pylint: disable=duplicate-code` with the reason beside it in `test_cli_output.py`, which keeps the test code byte-identical per the issue's pure-move rule; JSCPD still guards real clones. Also in this commit: `_snapshot` stays delete-private (the issue lists it as shared, but only the delete
+section reads it), the plan file is prettier-reformatted, and the new location module's docstring wraps at 88 columns.
 
 **References:**
 
@@ -24,7 +47,8 @@ The split exposed one lint finding the pre-split tree did not have: pylint's dup
 **Scope:** `tests/test_cli_concurrency.py`, `tests/test_cli.py`
 
 **Summary:**
-The issue #27 concurrency tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_concurrency.py` (6 tests), with their private `_commands_at_once` helper. The module imports `_answer_with` and `_stored` from `conftest` and keeps the three `task_tracker.cli.load` / `save` / `locked` patch sites verbatim — those tests passing is the proof the patch targets still resolve. `tests/test_cli.py` now holds only its header and imports; the next commit removes it.
+The issue #27 concurrency tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_concurrency.py` (6 tests), with their private `_commands_at_once` helper. The module imports `_answer_with` and `_stored` from `conftest` and keeps the three `task_tracker.cli.load` / `save` / `locked` patch sites verbatim — those tests passing is the proof the patch targets still
+resolve. `tests/test_cli.py` now holds only its header and imports; the next commit removes it.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The suite is unchanged: 501 passed, 100% coverage.
@@ -41,7 +65,8 @@ Issue #32's split, one module per command and concern. The suite is unchanged: 5
 **Scope:** `tests/test_cli_location.py`, `tests/test_cli.py`
 
 **Summary:**
-The M7 `--global` and `--dir` tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_location.py` (37 tests), with their private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures, and the PR #31 review block that follows them. The module imports `_answer_with`, `_assert_one_line_error`, `_listed_names` from `conftest`. `tests/test_cli.py` loses `stat`, the import only that section used. The new module is named for the CLI options, not to replace `tests/test_location.py`, which keeps testing `list_path` at the infrastructure layer.
+The M7 `--global` and `--dir` tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_location.py` (37 tests), with their private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures, and the PR #31 review block that follows them. The module imports `_answer_with`, `_assert_one_line_error`, `_listed_names` from `conftest`.
+`tests/test_cli.py` loses `stat`, the import only that section used. The new module is named for the CLI options, not to replace `tests/test_location.py`, which keeps testing `list_path` at the infrastructure layer.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The suite is unchanged: 501 passed, 100% coverage.
@@ -58,7 +83,8 @@ Issue #32's split, one module per command and concern. The suite is unchanged: 5
 **Scope:** `tests/test_cli_delete.py`, `tests/test_cli.py`
 
 **Summary:**
-The M6 delete tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_delete.py` (46 tests), with their private helpers `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, and `_snapshot`. The module imports `BAD_ID_CASES`, `_ERRORS_FILE`, `_answer_with`, `_assert_one_line_error`, `_run_in_a_new_process`, `_stored` from `conftest`, and keeps the one `task_tracker.cli.save` patch site verbatim. `tests/test_cli.py` loses `json`, `os`, and `Callable`, the imports only that section used.
+The M6 delete tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_delete.py` (46 tests), with their private helpers `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, and `_snapshot`. The module imports `BAD_ID_CASES`, `_ERRORS_FILE`, `_answer_with`, `_assert_one_line_error`, `_run_in_a_new_process`, `_stored` from
+`conftest`, and keeps the one `task_tracker.cli.save` patch site verbatim. `tests/test_cli.py` loses `json`, `os`, and `Callable`, the imports only that section used.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. `_snapshot` stays here although issue #32 lists it among the shared helpers: only this section reads it, and the criterion is that shared helpers live once in conftest. The suite is unchanged: 501 passed, 100% coverage.
@@ -75,7 +101,8 @@ Issue #32's split, one module per command and concern. `_snapshot` stays here al
 **Scope:** `tests/test_cli_update.py`, `tests/test_cli.py`
 
 **Summary:**
-The M5 update tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_update.py` (37 tests), including the help-explanation test and the shared `BAD_ID_CASES` parametrization. The module imports `BAD_ID_CASES`, `CLOCK`, `DEC_1`, `NOV_1`, `OCT_1_NINE`, `OCT_5`, `_assert_one_line_error`, `_done`, `_stored` from `conftest`. `tests/test_cli.py` loses the imports only that section used: `datetime`, `timedelta`, `takewhile`, `Priority`, `Status`.
+The M5 update tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_update.py` (37 tests), including the help-explanation test and the shared `BAD_ID_CASES` parametrization. The module imports `BAD_ID_CASES`, `CLOCK`, `DEC_1`, `NOV_1`, `OCT_1_NINE`, `OCT_5`, `_assert_one_line_error`, `_done`, `_stored` from `conftest`. `tests/test_cli.py` loses the imports only
+that section used: `datetime`, `timedelta`, `takewhile`, `Priority`, `Status`.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The section's own `# --- M5: update ---` comment stays as the first line of the body. The suite is unchanged: 501 passed, 100% coverage.
@@ -92,7 +119,7 @@ Issue #32's split, one module per command and concern. The section's own `# --- 
 **Scope:** `tests/test_cli_printable.py`, `tests/test_cli.py`
 
 **Summary:**
-The PR #26 terminal tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_printable.py` (38 tests): the control-character and escape-range matrices, the line-break name, the look-alike text, and the unencodable output. The module needs nothing from `conftest`; `tests/test_cli.py` loses `_printable`, the import only that section used.
+The PR #26 terminal tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_printable.py` (38 tests): the control-character and escape-range matrices, the name that carries a line break, the look-alike text, and the unencodable output. The module needs nothing from `conftest`; `tests/test_cli.py` loses `_printable`, the import only that section used.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The section's own `# --- review of PR #26 ---` comment stays as the first line of the body, as in the output module. The suite is unchanged: 501 passed, 100% coverage.
@@ -109,7 +136,8 @@ Issue #32's split, one module per command and concern. The section's own `# --- 
 **Scope:** `tests/test_cli_output.py`, `tests/test_cli.py`
 
 **Summary:**
-The PR #26 output-failure tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_output.py` (9 tests): the early reader, the closed pipe, the unreadable prompt, the failed write, the closed standard output, and the two `_discard_stdout` tests with their private `stdout_file` fixture and `_become_stdout` helper. The module imports `_ERRORS_FILE` and `_run_in_a_new_process` from `conftest`. `tests/test_cli.py` loses the imports only that section used: `SimpleNamespace` and `_discard_stdout`.
+The PR #26 output-failure tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_output.py` (9 tests): the early reader, the closed pipe, the unreadable prompt, the failed write, the closed standard output, and the two `_discard_stdout` tests with their private `stdout_file` fixture and `_become_stdout` helper. The module imports `_ERRORS_FILE` and
+`_run_in_a_new_process` from `conftest`. `tests/test_cli.py` loses the imports only that section used: `SimpleNamespace` and `_discard_stdout`.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The section's own `# --- review of PR #26 ---` comment stays as the first line of the body, as the plan allows. The suite is unchanged: 501 passed, 100% coverage.
@@ -126,7 +154,8 @@ Issue #32's split, one module per command and concern. The section's own `# --- 
 **Scope:** `tests/test_cli_errors.py`, `tests/test_cli.py`
 
 **Summary:**
-The error-contract tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_errors.py` (22 tests): the corrupt-file matrix, the hostile stored key, the closed stderr, the unsavable name, and the directory where the list belongs. The module imports `_assert_one_line_error` from `conftest` and `json`, `sys`, `Path` from the standard library. `tests/test_cli.py` keeps every other section and loses no import.
+The error-contract tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_errors.py` (22 tests): the corrupt-file matrix, the hostile stored key, the closed stderr, the unsavable name, and the directory where the list belongs. The module imports `_assert_one_line_error` from `conftest` and `json`, `sys`, `Path` from the standard library. `tests/test_cli.py`
+keeps every other section and loses no import.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The module docstring wraps at two lines because the CI flake8 and black hold lines to 88 characters; the plan's one-line version would have failed them. The suite is unchanged: 501 passed, 100% coverage.
@@ -143,7 +172,8 @@ Issue #32's split, one module per command and concern. The module docstring wrap
 **Scope:** `tests/test_cli_list.py`, `tests/test_cli.py`
 
 **Summary:**
-The `list` command tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_list.py` (19 tests), along with their two private helpers `MAIN_CASE_ORDER` and `_save_main_case`. The new module imports eight clock constants and `_assert_one_line_error`, `_done`, `_listed_names` from `conftest`; it holds two of the six `task_tracker.cli.load` patch sites, which move verbatim. `tests/test_cli.py` keeps every other section and loses no import.
+The `list` command tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_list.py` (19 tests), along with their two private helpers `MAIN_CASE_ORDER` and `_save_main_case`. The new module imports eight clock constants and `_assert_one_line_error`, `_done`, `_listed_names` from `conftest`; it holds two of the six `task_tracker.cli.load` patch sites, which move
+verbatim. `tests/test_cli.py` keeps every other section and loses no import.
 
 **Rationale:**
 Issue #32's split, one module per command and concern. The suite is unchanged: 501 passed, 100% coverage.
@@ -163,7 +193,8 @@ Issue #32's split, one module per command and concern. The suite is unchanged: 5
 The `add` command tests, the bare-command test, and the top-level help test move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_add.py` (12 tests). The new module imports `NOV_2` and `NOV_2_TIMED` from `conftest` and nothing else shared. `tests/test_cli.py` keeps every other section.
 
 **Rationale:**
-Issue #32's split, one module per command and concern. ruff sorts `from conftest import ...` into the third-party block beside `pytest`; the plan's Review Focus 2 makes CI isort's classification of `conftest` an open question, settled by running the CI-version isort over the changed files before this commit and by the final task's full linter gate. The suite is unchanged: 501 passed, 100% coverage.
+Issue #32's split, one module per command and concern. ruff sorts `from conftest import ...` into the third-party block beside `pytest`; the plan's Review Focus 2 makes CI isort's classification of `conftest` an open question, settled by running the CI-version isort over the changed files before this commit and by the final task's full linter gate. The suite is unchanged: 501 passed,
+100% coverage.
 
 **References:**
 
@@ -177,7 +208,8 @@ Issue #32's split, one module per command and concern. ruff sorts `from conftest
 **Scope:** `tests/conftest.py`, `tests/test_cli.py`, `tests/test_location.py`
 
 **Summary:**
-The shared test infrastructure moves from `tests/test_cli.py` into a new `tests/conftest.py`: the `project`, `home`, `_plain_help` and `fixed_clock` fixtures, the twelve clock constants, `_stored`, `_done`, `_listed_names`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process` with `_ERRORS_FILE`, and `BAD_ID_CASES`. `tests/test_location.py` loses its own `home` fixture; its two tests take the conftest autouse fixture by name. `tests/test_cli.py` imports the shared names from `conftest` and keeps every command section for now.
+The shared test infrastructure moves from `tests/test_cli.py` into a new `tests/conftest.py`: the `project`, `home`, `_plain_help` and `fixed_clock` fixtures, the twelve clock constants, `_stored`, `_done`, `_listed_names`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process` with `_ERRORS_FILE`, and `BAD_ID_CASES`. `tests/test_location.py` loses its own `home` fixture; its
+two tests take the conftest autouse fixture by name. `tests/test_cli.py` imports the shared names from `conftest` and keeps every command section for now.
 
 **Rationale:**
 Issue #32's first acceptance criterion needs the shared fixtures and helpers to live once in `tests/conftest.py`. Every moved definition is byte-identical. `_ERRORS_FILE` came along with `_run_in_a_new_process` because the output and delete sections both read it, and the `home` docstring now says "any module" because the autouse fixture is global. The suite is unchanged: 501 passed, 100% coverage.
@@ -570,7 +602,8 @@ The wording is the reviewer's, with the second sentence split off to keep the li
 **Scope:** `tests/test_task_list.py`
 
 **Summary:**
-The four rules in `domain/task_list.py` now have tests that call them directly: 13 cases for `next_id`, `find`, `current_tasks` and `done_tasks`. They cover the empty list, the highest ID plus one against a count, the highest ID coming back after a delete, a gap that stays, a missing ID, the three-way order of the current tasks, the order of the done tasks, and the done task with no date completed.
+The four rules in `domain/task_list.py` now have tests that call them directly: 13 cases for `next_id`, `find`, `current_tasks` and `done_tasks`. They cover the empty list, the highest ID plus one against a count, the highest ID coming back after a delete, a gap that stays, a missing ID, the three-way order of the current tasks, the order of the done tasks, and the done task with no date
+completed.
 
 **Rationale:**
 Review comment #7 on PR #34 was right that the cheap part did not need the `tests/test_cli.py` split. A new test file changes no existing test, so the M8 rule "tests change only their imports" holds, and #32 still splits `tests/test_cli.py` by layer.
@@ -788,7 +821,8 @@ The rules that decide what a list of tasks means moved out of the CLI into `doma
 One new test, `test_list_without_all_ignores_a_done_task_without_a_date_completed`: plain `list` exits 0 and shows nothing for a done task with no date completed. It passes before and after the move, and it pins that the check that raises runs only under `--all`. 436 tests pass, and coverage is 98% with `task_list.py` at 100%.
 
 **Rationale:**
-This is a move under green, so the 422 existing tests are the characterization suite and the moved code has no Red of its own. The proof is five breaks on purpose, with bytecode off and `__pycache__` cleared: `len(tasks) + 1` for the ID (2 red), a reversed priority rank (6 red), `find` returning the first task (23 red), done tasks sorted by ID (4 red), and `done_tasks` called without `--all` (1 red).
+This is a move under green, so the 422 existing tests are the characterization suite and the moved code has no Red of its own. The proof is five breaks on purpose, with bytecode off and `__pycache__` cleared: `len(tasks) + 1` for the ID (2 red), a reversed priority rank (6 red), `find` returning the first task (23 red), done tasks sorted by ID (4 red), and `done_tasks` called without
+`--all` (1 red).
 The last one is the one that matters: only the new test catches it, and the other 435 stay green. That is audit finding G4, now shown and not argued. The `find` docstring says "raise", not "refuse the command", so no CLI wording lands in `domain` (G5), and the D5 comment moved into the docstring of `next_id`.
 Alternatives: making the two sort keys public (rejected, a caller needs the ordered list and not the key) and direct unit tests for the four functions (deferred to the split of `tests/test_cli.py`, G10). The CI-version linters over the recursive file set, JSCPD (0 clones) and codespell are clean.
 
@@ -1120,7 +1154,8 @@ Commit type `test`: no production code changes, so nothing reaches the changelog
 
 **Rationale:**
 Each option names a list, so both together contradict each other. argparse words the error and exits 2, so there is no check of our own to keep in step.
-Red first, three cases: with no group, both options were accepted and `--global` won (`DID NOT RAISE SystemExit`). The tests use `add`, because "nothing written" means nothing for `list`: they check that the cwd holds no project file and no `elsewhere` directory, and that the fake home is empty. They check only `not allowed with`, because the rest of the wording changes with the order. 404 pass now.
+Red first, three cases: with no group, both options were accepted and `--global` won (`DID NOT RAISE SystemExit`). The tests use `add`, because "nothing written" means nothing for `list`: they check that the cwd holds no project file and no `elsewhere` directory, and that the fake home is empty. They check only `not allowed with`, because the rest of the wording changes with the order.
+404 pass now.
 Break: dropping the group is the Red, so it is not run a second time.
 
 **References:**
@@ -2222,7 +2257,8 @@ The list line stays as M3 made it. `list --all` over an empty file says `No task
 The project owner went through each proposal and chose the recommended option every time.
 The one that got discussion was the order of the done tasks: sorting them by the M3 key (due date, priority, ID) would reuse one key for both halves, but it contradicts `README.md` feature 4 and issue #8.
 Most done tasks also have no due date, so they would fall to priority and ID, which say nothing about finished work.
-The `assert` was chosen over a `datetime.max` stand-in (dead code that would sort a broken record last) and a `ValueError` (an unreachable branch that needs a forged task to cover). `python -O` strips it, and a broken record would then sort without an error unless it is compared with a good one (corrected in the review of PR #28). It cannot reach the sort, because `Task` checks the date on every load.
+The `assert` was chosen over a `datetime.max` stand-in (dead code that would sort a broken record last) and a `ValueError` (an unreachable branch that needs a forged task to cover). `python -O` strips it, and a broken record would then sort without an error unless it is compared with a good one (corrected in the review of PR #28). It cannot reach the sort, because `Task` checks the date
+on every load.
 Superseded: the review of PR #28 replaced the `assert` with a `ValueError` (see the 13:53 entry).
 The plan, `README.md`, and issue #8 are not edited here: no decision changed their text, because the spec's order stands. They are updated in step 4 of the entry, with the ticked boxes.
 
@@ -2771,7 +2807,8 @@ Review comment 1 on PR #26. Root cause: `Task.restore(cls, **record)` shared a n
 Planned the work that answers the eleven inline review comments on PR #26: eleven steps, each with its commit subject, the tests that will pin it, and the risks. Eight comments are fixed, one (#5) is fixed in part, and two (#6, #8) are answered with a reason instead of a code change.
 
 **Rationale:**
-The project rule is to plan in `TODO.md` before any code changes, and the review fixes touch the exit-code decision, the error path, and the output, so they need a recorded plan as much as a feature does. Every claim in the review was reproduced in a scratch directory before it was triaged: the two tracebacks, the broken pipe, the control characters, the two argparse messages, and the untracked `tasks.json`.
+The project rule is to plan in `TODO.md` before any code changes, and the review fixes touch the exit-code decision, the error path, and the output, so they need a recorded plan as much as a feature does. Every claim in the review was reproduced in a scratch directory before it was triaged: the two tracebacks, the broken pipe, the control characters, the two argparse messages, and the
+untracked `tasks.json`.
 Two choices were made with the project owner before writing this: a UTC-offset `--due` now exits 2 in a named converter, and the concurrent-`add` limit gets a follow-up issue instead of a lock in this PR.
 
 **References:**
@@ -2829,7 +2866,8 @@ Four tests, written first and seen failing with the raw exception escaping `main
 The sort key is `(due or datetime.max, priority rank, id)`. `datetime.max` stands in for a missing due date, which sorts undated tasks last without a separate flag. A stored date always has whole seconds, so it can never equal `max`. Rejected: a leading `due is None` item, which the tests showed was redundant.
 The rank is the enum's definition order, not the string value, which sorts `MEDIUM` after `LOW` (Review Focus 1). The ID settles ties, and a test stores the pair in the opposite order to prove it is the ID and not the file order.
 The empty message names the file so a second list started from a subdirectory explains itself (D2). `start` and `stop` are not shown (Q3).
-Eight tests, written first and seen failing on `invalid choice: 'list'`. Seven mutations are each caught: rank by the raw string, no ID tie-break, including `DONE` tasks, undated first, a different empty message, reversed order, and no due column. Ruff 0.16 flags `datetime.max` (DTZ901) where CI's 0.15.17 does not, so the line carries a `noqa` with the D6 reason, as `task.py` does for its sentinel.
+Eight tests, written first and seen failing on `invalid choice: 'list'`. Seven mutations are each caught: rank by the raw string, no ID tie-break, including `DONE` tasks, undated first, a different empty message, reversed order, and no due column. Ruff 0.16 flags `datetime.max` (DTZ901) where CI's 0.15.17 does not, so the line carries a `noqa` with the D6 reason, as `task.py` does for
+its sentinel.
 
 **References:**
 
@@ -2865,7 +2903,8 @@ One test was too weak. Comparing the long and the short form of the same command
 **Scope:** planning (`TODO.md`)
 
 **Summary:**
-Added the M3 entry to `TODO.md`: objective, a five-step approach, the tests beyond the plan's nine, and the decisions the plan left to the implementer. Those are the two exit codes, a single `except` in `main`, how `--due` is parsed, priority rank from the enum's definition order, what `add` and `list` leave out (Q3 and `description`), the shape of a list line, and where the ID and sort rules live.
+Added the M3 entry to `TODO.md`: objective, a five-step approach, the tests beyond the plan's nine, and the decisions the plan left to the implementer. Those are the two exit codes, a single `except` in `main`, how `--due` is parsed, priority rank from the enum's definition order, what `add` and `list` leave out (Q3 and `description`), the shape of a list line, and where the ID and sort
+rules live.
 
 **Rationale:**
 The global rules say the plan is written before any code. The M3 "Think about" list asks seven questions, and this records an answer to each so the tests that follow have something to be wrong against. I did not stop to ask first: every answer is cheap to change in M4 to M8 and none touches stored data.
@@ -3083,7 +3122,8 @@ Test-first: 16 new tests failed (10 raw `TypeError`s, 6 `DID NOT RAISE`), then a
 **Scope:** docs (`docs/implementation-plan.md`, `CLAUDE.md`)
 
 **Summary:**
-Ticked the seven M2 boxes in the plan and added three that record what was built beyond them: the rules a stored record must meet, the handling of a file that is empty, binary, or not a list, and the failure cases for the atomic save. Added a "Decided" list for M2 and noted that audit findings G2 and G3 are addressed. The project `CLAUDE.md` "Project state" now names `Task.restore` and `storage.py`.
+Ticked the seven M2 boxes in the plan and added three that record what was built beyond them: the rules a stored record must meet, the handling of a file that is empty, binary, or not a list, and the failure cases for the atomic save. Added a "Decided" list for M2 and noted that audit findings G2 and G3 are addressed. The project `CLAUDE.md` "Project state" now names `Task.restore` and
+`storage.py`.
 
 **Rationale:**
 The project `CLAUDE.md` says to keep the plan, the matching issue, and `README.md` in step. `README.md` needs no change: it already names JSON and the file locations, and M2 changed neither. Issue #6 is regenerated from the plan separately, because it is a change on GitHub.
@@ -3156,7 +3196,8 @@ This is the round trip M3 builds on. The conversion between a task and plain dat
 `save` is a plain write for now. The next commits make `load` strict (step 4) and `save` atomic (step 5), each test-first. The plain version is deliberate: the fails-partway test must be seen failing against it before the atomic version exists, or it proves nothing (audit finding G2).
 `load` opens the file and catches `FileNotFoundError` instead of checking `exists()` first, so there is no gap between the check and the open.
 The round-trip test builds its second task (`DONE`, completed 2026-10-15) with `Task.restore`, because the constructor cannot build a task done in the past.
-Test-first: collection failed (no module), then all 105 tests passed. Mutation check: six breaks (no `mkdir`, `mkdir` without `parents`, no trailing newline, a missing file no longer giving `[]`, dates not converted, a field dropped) each fail a test, and the file was verified identical afterwards. Coverage of `storage.py` is 100%, and `ruff`, `pyright`, and the CI-version Python linters are clean.
+Test-first: collection failed (no module), then all 105 tests passed. Mutation check: six breaks (no `mkdir`, `mkdir` without `parents`, no trailing newline, a missing file no longer giving `[]`, dates not converted, a field dropped) each fail a test, and the file was verified identical afterwards. Coverage of `storage.py` is 100%, and `ruff`, `pyright`, and the CI-version Python linters
+are clean.
 
 **References:**
 
@@ -3198,7 +3239,8 @@ Coverage of `task.py` is 100%. `ruff`, `pyright`, and the CI-version Python lint
 Split `Task.__post_init__` into four steps: stamp `created` and `updated`, `_normalize`, `_fill_in_defaults`, and `_validate`. Behavior is unchanged.
 
 **Rationale:**
-`Task.restore` (next commit) must run the same rules as the constructor, but with stored `created` and `updated` instead of the clock. Before this change the rules were interleaved with the defaults: `_settle_date_completed` both filled in a missing date and checked it. Now filling in is separate from checking, so `restore` can skip the defaults (a stored record is complete) and still run every check.
+`Task.restore` (next commit) must run the same rules as the constructor, but with stored `created` and `updated` instead of the clock. Before this change the rules were interleaved with the defaults: `_settle_date_completed` both filled in a missing date and checked it. Now filling in is separate from checking, so `restore` can skip the defaults (a stored record is complete) and still
+run every check.
 Proof of no change: the 63 existing tests pass unmodified, and `ruff`, `pyright`, and the CI-version Python linters (pylint, isort, black, flake8, mypy) are clean.
 
 **References:**
@@ -3232,7 +3274,8 @@ Alternatives rejected: hidden `_created` and `_updated` init parameters (a back 
 **Scope:** docs (`README.md`, `docs/implementation-plan.md`)
 
 **Summary:**
-Recorded the full timeline where the spec lives. `README.md` now gives `start` and `stop` their complete limits. The plan replaces the two-rule boxes with one that lists every broken link, one that states a new task can only be done when it is created, and a corrected done-task box. M2's `restore` box now also covers a stored timeline out of order and the first place a past date completed can be tested.
+Recorded the full timeline where the spec lives. `README.md` now gives `start` and `stop` their complete limits. The plan replaces the two-rule boxes with one that lists every broken link, one that states a new task can only be done when it is created, and a corrected done-task box. M2's `restore` box now also covers a stored timeline out of order and the first place a past date
+completed can be tested.
 
 **Rationale:**
 The project `CLAUDE.md` says to keep the plan, the matching issue, and `README.md` in step. Issues #5 and #6 are regenerated from the plan after this commit.
@@ -3798,7 +3841,8 @@ Also confirmed on this machine that `uv run pytest` exits with code 5 when it co
 Merged `main` into `develop`. The only change that comes across is Dependabot PR #18, which bumps `virtualenv` from 21.7.13 to 21.14.13 in `uv.lock`.
 
 **Rationale:**
-Dependabot targets the default branch, so its pull request merged into `main` and left `develop` three commits behind (the bump, its merge, and the earlier promotion merge). M1 step 1, `uv add --dev pytest pytest-cov`, rewrites `uv.lock` on a branch cut from `develop`. Syncing first means that change starts from the current lockfile and cannot conflict with the bump when `develop` is promoted to `main`.
+Dependabot targets the default branch, so its pull request merged into `main` and left `develop` three commits behind (the bump, its merge, and the earlier promotion merge). M1 step 1, `uv add --dev pytest pytest-cov`, rewrites `uv.lock` on a branch cut from `develop`. Syncing first means that change starts from the current lockfile and cannot conflict with the bump when `develop` is
+promoted to `main`.
 Chosen with the user on 2026-10-31 over deferring the sync to promotion time. The merge was made without committing so this entry could go in the same commit, as the project rules require.
 Not addressed here: the repository has no `dependabot.yml`, so the divergence will recur on the next security bump. Redirecting Dependabot to `develop` was not part of this change and has not been checked against the Dependabot documentation.
 

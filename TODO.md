@@ -772,7 +772,7 @@ Steps:
 ## [2026-12-10] Feature: Split tests/test_cli.py
 
 **Objective:**
-Split `tests/test_cli.py` (2,357 lines, 501 tests) per issue #32. A pure move: no new assertions, no dropped tests, no change under `src/`. The shared fixtures, clock constants, and helpers live once in `tests/conftest.py`; every command and concern gets its own module.
+Split `tests/test_cli.py` (2,357 lines, 226 of the suite's 501 tests) per issue #32. A pure move: no new assertions, no dropped tests, no change under `src/`. The shared fixtures, clock constants, and helpers live once in `tests/conftest.py`; every command and concern gets its own module.
 
 **Approach:**
 Branch `feature/split-test-cli-32` (from `develop`). One atomic commit per module, each with its own `SUMMARY.md` entry. The plan is `docs/superpowers/plans/2026-12-10-split-test-cli.md`; its move procedure and per-task boundaries are normative.
