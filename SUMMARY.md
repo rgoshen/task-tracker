@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:30] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_list.py`, `tests/test_cli.py`
+
+**Summary:**
+The `list` command tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_list.py` (19 tests), along with their two private helpers `MAIN_CASE_ORDER` and `_save_main_case`. The new module imports eight clock constants and `_assert_one_line_error`, `_done`, `_listed_names` from `conftest`; it holds two of the six `task_tracker.cli.load` patch sites, which move verbatim. `tests/test_cli.py` keeps every other section and loses no import.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:25] Commit Summary
 
 **Change Type:** Test
