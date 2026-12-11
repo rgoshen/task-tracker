@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-10 22:02] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/helpers.py` (new), `tests/conftest.py`, eight `tests/test_cli_*.py` modules, `pyproject.toml`, `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+The PR #38 review comment, fixed with its helper-module option. The eight command test modules no longer import from `conftest.py`: the shared clock constants, `BAD_ID_CASES`, `_ERRORS_FILE`, and the six helper functions now live in `tests/helpers.py`, and `conftest.py` keeps only the four fixtures pytest injects by name. `[tool.pytest.ini_options] pythonpath = ["tests"]` puts the
+directory on `sys.path` for the session in every import mode, so `from helpers import ...` resolves under `prepend`, `append`, and `importlib` alike.
+
+**Rationale:**
+The reviewer reproduced the fragility: under `--import-mode=importlib` the eight modules failed to import, 313 of 501 tests collected, while the base branch collected 501 under the same flag — verified locally, both numbers. The pytest docs say test utility modules in the test tree are not importable under importlib, and that fixtures belong in `conftest.py`; `pythonpath` is the
+documented, import-mode-independent mechanism. The factory-fixture option was declined: `BAD_ID_CASES` feeds `@pytest.mark.parametrize` at collection time, where fixtures are unavailable, and converting every call site would have broken the pure-move rule this branch was built under.
+
+**Verification:**
+501 passed under the default mode and `--import-mode=prepend`, `append`, and `importlib`, at 100% coverage. CI-version linters, pyright, pre-commit, JSCPD at threshold 0 (0 clones), and codespell are clean.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Fix: PR #38 review
+- Issue: #32
+- PR: #38
+
 ## [2026-12-10 21:20] Commit Summary
 
 **Change Type:** Docs

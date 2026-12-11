@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from conftest import _ERRORS_FILE, _run_in_a_new_process
+from helpers import _ERRORS_FILE, _run_in_a_new_process
 
 from task_tracker.cli import _discard_stdout
 from task_tracker.domain.task import Task

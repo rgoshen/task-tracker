@@ -6,7 +6,7 @@
 from pathlib import Path
 
 import pytest
-from conftest import NOV_2, NOV_2_TIMED
+from helpers import NOV_2, NOV_2_TIMED
 
 from task_tracker import main
 from task_tracker.domain.priority import Priority

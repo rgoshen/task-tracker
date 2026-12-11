@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import _assert_one_line_error
+from helpers import _assert_one_line_error
 
 from task_tracker import main
 from task_tracker.domain.task import Task

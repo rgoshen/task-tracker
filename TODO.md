@@ -795,6 +795,28 @@ Branch `feature/split-test-cli-32` (from `develop`). One atomic commit per modul
 - **`_snapshot` stays delete-private** although issue #32 lists it among the shared helpers: it is used only inside the delete section. The criterion is that shared helpers live once in conftest; a single-module helper stays with its module. Recorded as a decision, not an oversight.
 - **JSCPD at threshold 0 flags any pasted helper.** The plan's shared-vs-private table is the decision list; the final gate re-runs JSCPD over the split.
 
+## [2026-12-10] Fix: PR #38 review
+
+**Objective:**
+Make the split test tree importable under any pytest import mode. The review reproduced that the eight command test modules importing shared values with `from conftest import ...` work only under the default `prepend` mode: under `--import-mode=importlib` all eight fail with `ModuleNotFoundError: No module named 'conftest'`, only 313 of 501 tests collect, and the base branch collects 501
+under the same flag.
+
+**Approach:**
+The reviewer's helper-module option. The clock constants, `BAD_ID_CASES`, `_ERRORS_FILE`, and the six helper functions move from `tests/conftest.py` to a new `tests/helpers.py`; `conftest.py` keeps only the four fixtures, which pytest discovers and injects by name, so no module imports `conftest` any more. `[tool.pytest.ini_options]` gains `pythonpath = ["tests"]` in `pyproject.toml`: it
+puts `tests/` on `sys.path` for the session in every import mode, which is what the pytest docs' importlib section says a test-tree utility module needs. `conftest.py`'s `fixed_clock` imports `CLOCK` from `helpers`; the eight modules' import lines change from `conftest` to `helpers` and nothing else about them changes. Commit: `fix(tests): make the shared test utilities import-mode
+independent`.
+
+**Tests:**
+
+- No new tests; the suite is the gate. 501 collected and 501 passed under the default mode and `--import-mode=prepend`, `--import-mode=append`, and `--import-mode=importlib`; coverage stays at 100%.
+- CI-version linters (ruff 0.15.17, isort 8.0.1, black 26.5.1, flake8 7.3.0, mypy 2.1.0, pylint 4.0.6 CI-style at 10.00/10), pyright, pre-commit, JSCPD at threshold 0 (0 clones), and codespell are clean over the recursive file set.
+
+**Risks & Trade-offs:**
+
+- **`pythonpath` is session-global.** It puts `tests/` on `sys.path` for the run, so a module named `helpers` elsewhere would be shadowed by it; no such module exists here, and only test code imports from `tests/`.
+- **Fixtures stay in `conftest.py`; utilities move.** The pytest docs draw exactly this line: fixtures "are discovered automatically by pytest", while utility modules "imported by other tests directly" are the ones importlib cannot see. The split keeps future fixtures working without touching `sys.path`.
+- **Helper bodies are unchanged.** Only the module each value lives in changes, so the duplicate-code picture is unchanged: JSCPD reports 0 clones and pylint CI-style reports 10.00/10.
+
 [ast]: https://docs.python.org/3/library/ast.html
 [namespace packages]: https://docs.python.org/3/reference/import.html#namespace-packages
 [uv build backend]: https://docs.astral.sh/uv/concepts/build-backend/
