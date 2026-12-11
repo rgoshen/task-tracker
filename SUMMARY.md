@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:50] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_update.py`, `tests/test_cli.py`
+
+**Summary:**
+The M5 update tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_update.py` (37 tests), including the help-explanation test and the shared `BAD_ID_CASES` parametrization. The module imports `BAD_ID_CASES`, `CLOCK`, `DEC_1`, `NOV_1`, `OCT_1_NINE`, `OCT_5`, `_assert_one_line_error`, `_done`, `_stored` from `conftest`. `tests/test_cli.py` loses the imports only that section used: `datetime`, `timedelta`, `takewhile`, `Priority`, `Status`.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The section's own `# --- M5: update ---` comment stays as the first line of the body. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:45] Commit Summary
 
 **Change Type:** Test
