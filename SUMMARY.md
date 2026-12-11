@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:25] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_add.py`, `tests/test_cli.py`
+
+**Summary:**
+The `add` command tests, the bare-command test, and the top-level help test move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_add.py` (12 tests). The new module imports `NOV_2` and `NOV_2_TIMED` from `conftest` and nothing else shared. `tests/test_cli.py` keeps every other section.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. ruff sorts `from conftest import ...` into the third-party block beside `pytest`; the plan's Review Focus 2 makes CI isort's classification of `conftest` an open question, settled by running the CI-version isort over the changed files before this commit and by the final task's full linter gate. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:20] Commit Summary
 
 **Change Type:** Test
