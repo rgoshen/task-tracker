@@ -1,4 +1,5 @@
-"""Tests for --global and --dir: which list a command works on (M7 and the PR #31 review)."""
+"""Tests for --global and --dir: which list a command works on (M7 and the
+PR #31 review)."""
 
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring

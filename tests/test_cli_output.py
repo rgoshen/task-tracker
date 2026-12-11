@@ -2,6 +2,9 @@
 
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
+# The delete module's stdin-at-EOF test pins the same one-error-line contract
+# through a different stdin failure, so the two ends look alike on purpose.
+# pylint: disable=duplicate-code
 
 import os
 import subprocess

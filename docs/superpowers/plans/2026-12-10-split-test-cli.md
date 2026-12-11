@@ -40,20 +40,20 @@ Failure modes the spec implies but no single test proves; each is pinned by the 
 
 ## File Structure
 
-| File | Responsibility | What lands there (from `tests/test_cli.py`) |
-|---|---|---|
-| `tests/conftest.py` (create) | Fixtures, clock constants, and helpers shared by more than one module | Fixtures `project`, `home` (autouse), `_plain_help` (autouse), `fixed_clock`; constants `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`; helpers `_listed_names`, `_stored`, `_done`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process`; list `BAD_ID_CASES` |
-| `tests/test_cli_add.py` (create) | `add` command, bare invocation, top-level help | First test through `test_short_flags_store_the_same_task_as_the_long_flags` |
-| `tests/test_cli_list.py` (create) | `list` command and its ordering | `MAIN_CASE_ORDER`, `_save_main_case`, `test_list_all_shows_current_tasks...` through `test_list_with_nothing_current_says_so_and_names_the_file_it_read` |
-| `tests/test_cli_errors.py` (create) | The one-line error contract: corrupt file, injected key, closed stderr, bad name, directory-as-list | The parametrized block after `_assert_one_line_error` through `test_a_directory_where_the_list_should_be_gives_a_one_line_error` |
-| `tests/test_cli_output.py` (create) | PR #26 review: failures while writing the output | `# --- review of PR #26: failures while writing the output ---` section, including the private `stdout_file` fixture and `_become_stdout` |
-| `tests/test_cli_printable.py` (create) | PR #26 review: what a name can do to the terminal (`_printable`) | `# --- review of PR #26: what a name can do to the terminal ---` section |
-| `tests/test_cli_update.py` (create) | M5: `update` | `# --- M5: update ---` section |
-| `tests/test_cli_delete.py` (create) | M6: `delete` and its prompt | `# --- M6: delete ---` section, including private `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `_snapshot` |
-| `tests/test_cli_location.py` (create) | M7: `--global` / `--dir` and the chosen-list tests | `# --- M7: --global and --dir ---` through `test_delete_removes_the_task_from_the_chosen_list_only`, including private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures |
-| `tests/test_cli_concurrency.py` (create) | Issue #27: concurrent commands | `# --- #27: concurrent commands ---` section, including private `_commands_at_once` |
-| `tests/test_cli.py` (delete) | — | Empty after Task 11; removed in Task 12, which is also where `# pylint: disable=too-many-lines` disappears |
-| `tests/test_location.py` (modify) | infrastructure-level `list_path` tests | Delete its local `home` fixture (lines 13–18); its two tests that request `home` by name receive the conftest autouse fixture |
+| File                                     | Responsibility                                                                                      | What lands there (from `tests/test_cli.py`)                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/conftest.py` (create)             | Fixtures, clock constants, and helpers shared by more than one module                               | Fixtures `project`, `home` (autouse), `_plain_help` (autouse), `fixed_clock`; constants `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`; helpers `_listed_names`, `_stored`, `_done`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process`; list `BAD_ID_CASES` |
+| `tests/test_cli_add.py` (create)         | `add` command, bare invocation, top-level help                                                      | First test through `test_short_flags_store_the_same_task_as_the_long_flags`                                                                                                                                                                                                                                                                                         |
+| `tests/test_cli_list.py` (create)        | `list` command and its ordering                                                                     | `MAIN_CASE_ORDER`, `_save_main_case`, `test_list_all_shows_current_tasks...` through `test_list_with_nothing_current_says_so_and_names_the_file_it_read`                                                                                                                                                                                                            |
+| `tests/test_cli_errors.py` (create)      | The one-line error contract: corrupt file, injected key, closed stderr, bad name, directory-as-list | The parametrized block after `_assert_one_line_error` through `test_a_directory_where_the_list_should_be_gives_a_one_line_error`                                                                                                                                                                                                                                    |
+| `tests/test_cli_output.py` (create)      | PR #26 review: failures while writing the output                                                    | `# --- review of PR #26: failures while writing the output ---` section, including the private `stdout_file` fixture and `_become_stdout`                                                                                                                                                                                                                           |
+| `tests/test_cli_printable.py` (create)   | PR #26 review: what a name can do to the terminal (`_printable`)                                    | `# --- review of PR #26: what a name can do to the terminal ---` section                                                                                                                                                                                                                                                                                            |
+| `tests/test_cli_update.py` (create)      | M5: `update`                                                                                        | `# --- M5: update ---` section                                                                                                                                                                                                                                                                                                                                      |
+| `tests/test_cli_delete.py` (create)      | M6: `delete` and its prompt                                                                         | `# --- M6: delete ---` section, including private `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `_snapshot`                                                                                                                                                                                                         |
+| `tests/test_cli_location.py` (create)    | M7: `--global` / `--dir` and the chosen-list tests                                                  | `# --- M7: --global and --dir ---` through `test_delete_removes_the_task_from_the_chosen_list_only`, including private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures                                                                                                                                                                 |
+| `tests/test_cli_concurrency.py` (create) | Issue #27: concurrent commands                                                                      | `# --- #27: concurrent commands ---` section, including private `_commands_at_once`                                                                                                                                                                                                                                                                                 |
+| `tests/test_cli.py` (delete)             | —                                                                                                   | Empty after Task 11; removed in Task 12, which is also where `# pylint: disable=too-many-lines` disappears                                                                                                                                                                                                                                                          |
+| `tests/test_location.py` (modify)        | infrastructure-level `list_path` tests                                                              | Delete its local `home` fixture (lines 13–18); its two tests that request `home` by name receive the conftest autouse fixture                                                                                                                                                                                                                                       |
 
 Deviation from the issue's helper list, deliberate: the issue names `_snapshot` among the shared helpers, but it is used only inside the delete section (definition at its current line ~1585, uses at ~1607 and ~1617). The acceptance criterion is "shared ... live once in conftest.py"; a delete-only helper stays in `test_cli_delete.py`. Same rule keeps `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, `MAIN_CASE_ORDER`, `_save_main_case`, `stdout_file`, `_become_stdout`, `_global_list`, `_directory_argument`, `existing_list`, `chosen`, and `_commands_at_once` module-private. Note this in the Task 12 SUMMARY entry so the issue reviewer sees it was a decision, not an oversight.
 
@@ -87,6 +87,7 @@ Each move task runs the same eight steps. The per-task blocks below fill in the 
 ### Task 1: Paper
 
 **Files:**
+
 - Modify: `TODO.md` (new entry after the `[2026-12-08] Fix: Concurrency lock (#27)` entry, before the link-reference block at the bottom)
 
 - [ ] **Step 1: Add the TODO.md entry**
@@ -112,11 +113,13 @@ git commit -m "docs(plan): plan the split of tests/test_cli.py"
 ### Task 2: conftest.py — the shared core
 
 **Files:**
+
 - Create: `tests/conftest.py`
 - Modify: `tests/test_cli.py` (remove the shared definitions; add the `from conftest import ...` lines)
 - Modify: `tests/test_location.py` (remove the local `home` fixture, lines 13–18)
 
 **Interfaces:**
+
 - Produces (every later task imports from here): fixtures `project`, `home`, `fixed_clock` (and autouse `_plain_help`); constants `CLOCK`, `NOV_1`, `NOV_2`, `NOV_3`, `NOV_2_TIMED`, `OCT_1`, `OCT_5`, `OCT_5_MORNING`, `OCT_5_EVENING`, `OCT_10`, `OCT_1_NINE`, `DEC_1`; functions `_listed_names(capsys) -> list[str]`, `_stored(task_id: int, name: str, *, priority: Priority = ..., due: datetime | None = None, date_completed: datetime | None = None) -> Task`, `_done(task_id: int, name: str, completed: datetime, due: datetime | None = None) -> Task`, `_assert_one_line_error(capsys, mention: str) -> str`, `_answer_with(monkeypatch, reply: str) -> list[str]`, `_run_in_a_new_process(...)` (move the definition and its docstring verbatim); list `BAD_ID_CASES: list[tuple[str, str]]`. Signatures and bodies are unchanged — this task moves code, it does not write it.
 
 - [ ] **Step 1: Create `tests/conftest.py`**
@@ -176,6 +179,7 @@ git commit -m "test(cli): move the shared fixtures and helpers into conftest.py"
 ### Task 3: test_cli_add.py
 
 **Files:**
+
 - Create: `tests/test_cli_add.py`
 - Modify: `tests/test_cli.py`
 
@@ -191,6 +195,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 4: test_cli_list.py
 
 **Files:**
+
 - Create: `tests/test_cli_list.py`
 - Modify: `tests/test_cli.py`
 
@@ -207,6 +212,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 5: test_cli_errors.py
 
 **Files:**
+
 - Create: `tests/test_cli_errors.py`
 - Modify: `tests/test_cli.py`
 
@@ -222,6 +228,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 6: test_cli_output.py
 
 **Files:**
+
 - Create: `tests/test_cli_output.py`
 - Modify: `tests/test_cli.py`
 
@@ -237,6 +244,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 7: test_cli_printable.py
 
 **Files:**
+
 - Create: `tests/test_cli_printable.py`
 - Modify: `tests/test_cli.py`
 
@@ -252,6 +260,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 8: test_cli_update.py
 
 **Files:**
+
 - Create: `tests/test_cli_update.py`
 - Modify: `tests/test_cli.py`
 
@@ -268,6 +277,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 9: test_cli_delete.py
 
 **Files:**
+
 - Create: `tests/test_cli_delete.py`
 - Modify: `tests/test_cli.py`
 
@@ -284,6 +294,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 10: test_cli_location.py
 
 **Files:**
+
 - Create: `tests/test_cli_location.py`
 - Modify: `tests/test_cli.py`
 
@@ -300,6 +311,7 @@ Run the move procedure. Step 5 expects `501 passed`. Commit: `test(cli): move th
 ### Task 11: test_cli_concurrency.py
 
 **Files:**
+
 - Create: `tests/test_cli_concurrency.py`
 - Modify: `tests/test_cli.py`
 
@@ -316,6 +328,7 @@ Run the move procedure. Step 5 expects `501 passed`. After this task `tests/test
 ### Task 12: Remove test_cli.py and run the full gate
 
 **Files:**
+
 - Delete: `tests/test_cli.py` (its `# pylint: disable=too-many-lines` goes with it — acceptance criterion 4)
 - Modify: `SUMMARY.md`, `TODO.md` (mark the entry done), issue #32 (comment + tick the boxes)
 

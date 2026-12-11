@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 20:12] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli.py` (removed), `tests/test_cli_output.py`, `tests/test_cli_location.py`, `docs/superpowers/plans/2026-12-10-split-test-cli.md`, `SUMMARY.md`
+
+**Summary:**
+The split of issue #32 is complete. The emptied `tests/test_cli.py` is removed, and its `# pylint: disable=too-many-lines` goes with it. The suite is unchanged at 501 tests and 100% coverage. The six `task_tracker.cli.load` / `save` / `locked` patch sites are intact — two in `test_cli_list.py`, one in `test_cli_delete.py`, three in `test_cli_concurrency.py` — and those tests pass. JSCPD at threshold 0 reports 0 clones. Ruff, pyright, pre-commit, and the CI-version pylint, isort, black, flake8, mypy, ruff 0.15.17, and codespell are clean.
+
+**Rationale:**
+The split exposed one lint finding the pre-split tree did not have: pylint's duplicate-code check (R0801, enabled in CI because super-linter's default config disables only `import-error`) fired on the four identical assertion lines the two "delete with an unanswerable prompt" tests share — one drives stdin at `/dev/null`, the other a closed pipe, the same contract by two failure mechanisms. In one module the cross-file check never saw them. The fix is a module-scoped `# pylint: disable=duplicate-code` with the reason beside it in `test_cli_output.py`, which keeps the test code byte-identical per the issue's pure-move rule; JSCPD still guards real clones. Also in this commit: `_snapshot` stays delete-private (the issue lists it as shared, but only the delete section reads it), the plan file is prettier-reformatted, and the new location module's docstring wraps at 88 columns.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py
+- Issue: #32
+
 ## [2026-12-10 20:05] Commit Summary
 
 **Change Type:** Test
