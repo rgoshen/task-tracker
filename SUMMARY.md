@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:20] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/conftest.py`, `tests/test_cli.py`, `tests/test_location.py`
+
+**Summary:**
+The shared test infrastructure moves from `tests/test_cli.py` into a new `tests/conftest.py`: the `project`, `home`, `_plain_help` and `fixed_clock` fixtures, the twelve clock constants, `_stored`, `_done`, `_listed_names`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process` with `_ERRORS_FILE`, and `BAD_ID_CASES`. `tests/test_location.py` loses its own `home` fixture; its two tests take the conftest autouse fixture by name. `tests/test_cli.py` imports the shared names from `conftest` and keeps every command section for now.
+
+**Rationale:**
+Issue #32's first acceptance criterion needs the shared fixtures and helpers to live once in `tests/conftest.py`. Every moved definition is byte-identical. `_ERRORS_FILE` came along with `_run_in_a_new_process` because the output and delete sections both read it, and the `home` docstring now says "any module" because the autouse fixture is global. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 2
+- Issue: #32
+
 ## [2026-12-10 19:15] Commit Summary
 
 **Change Type:** Docs
