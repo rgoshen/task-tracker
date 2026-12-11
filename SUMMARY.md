@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 20:00] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_location.py`, `tests/test_cli.py`
+
+**Summary:**
+The M7 `--global` and `--dir` tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_location.py` (37 tests), with their private `_global_list`, `_directory_argument`, `existing_list` and `chosen` fixtures, and the PR #31 review block that follows them. The module imports `_answer_with`, `_assert_one_line_error`, `_listed_names` from `conftest`. `tests/test_cli.py` loses `stat`, the import only that section used. The new module is named for the CLI options, not to replace `tests/test_location.py`, which keeps testing `list_path` at the infrastructure layer.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:55] Commit Summary
 
 **Change Type:** Test
