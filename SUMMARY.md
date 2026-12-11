@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:55] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_delete.py`, `tests/test_cli.py`
+
+**Summary:**
+The M6 delete tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_delete.py` (46 tests), with their private helpers `_save_three`, `_records`, `_never_asked`, `_Terminal`, `_make_corrupt`, `_make_a_directory`, and `_snapshot`. The module imports `BAD_ID_CASES`, `_ERRORS_FILE`, `_answer_with`, `_assert_one_line_error`, `_run_in_a_new_process`, `_stored` from `conftest`, and keeps the one `task_tracker.cli.save` patch site verbatim. `tests/test_cli.py` loses `json`, `os`, and `Callable`, the imports only that section used.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. `_snapshot` stays here although issue #32 lists it among the shared helpers: only this section reads it, and the criterion is that shared helpers live once in conftest. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:50] Commit Summary
 
 **Change Type:** Test
