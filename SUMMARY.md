@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:35] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_errors.py`, `tests/test_cli.py`
+
+**Summary:**
+The error-contract tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_errors.py` (22 tests): the corrupt-file matrix, the hostile stored key, the closed stderr, the unsavable name, and the directory where the list belongs. The module imports `_assert_one_line_error` from `conftest` and `json`, `sys`, `Path` from the standard library. `tests/test_cli.py` keeps every other section and loses no import.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The module docstring wraps at two lines because the CI flake8 and black hold lines to 88 characters; the plan's one-line version would have failed them. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:30] Commit Summary
 
 **Change Type:** Test
