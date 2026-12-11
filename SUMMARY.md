@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:15] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `docs/superpowers/plans/2026-12-10-split-test-cli.md`
+
+**Summary:**
+The paper for splitting `tests/test_cli.py` per issue #32: a `TODO.md` entry and the implementation plan. The plan has twelve tasks: `tests/conftest.py` first, then one module per command and concern (`add`, `list`, `errors`, `output`, `printable`, `update`, `delete`, `location`, `concurrency`), then the removal of the emptied `test_cli.py` behind the full gate.
+
+**Rationale:**
+The split is a pure move with objective gates — 501 tests, 100% coverage, JSCPD at threshold 0, the CI-version linters — so every task ends in a verifiable commit and a deviation is visible. The plan's shared-vs-private table decides what `conftest.py` holds; `_snapshot` stays delete-private because only the delete section uses it, a decision recorded against the issue's helper list.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py
+- Issue: #32
+
 ## [2026-12-09 16:38] Commit Summary
 
 **Change Type:** Docs
