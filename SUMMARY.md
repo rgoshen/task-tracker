@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 20:05] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_concurrency.py`, `tests/test_cli.py`
+
+**Summary:**
+The issue #27 concurrency tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_concurrency.py` (6 tests), with their private `_commands_at_once` helper. The module imports `_answer_with` and `_stored` from `conftest` and keeps the three `task_tracker.cli.load` / `save` / `locked` patch sites verbatim — those tests passing is the proof the patch targets still resolve. `tests/test_cli.py` now holds only its header and imports; the next commit removes it.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 20:00] Commit Summary
 
 **Change Type:** Test
