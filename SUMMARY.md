@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:45] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_printable.py`, `tests/test_cli.py`
+
+**Summary:**
+The PR #26 terminal tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_printable.py` (38 tests): the control-character and escape-range matrices, the line-break name, the look-alike text, and the unencodable output. The module needs nothing from `conftest`; `tests/test_cli.py` loses `_printable`, the import only that section used.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The section's own `# --- review of PR #26 ---` comment stays as the first line of the body, as in the output module. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:40] Commit Summary
 
 **Change Type:** Test
