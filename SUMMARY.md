@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 19:40] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_output.py`, `tests/test_cli.py`
+
+**Summary:**
+The PR #26 output-failure tests move, byte for byte, from `tests/test_cli.py` into the new `tests/test_cli_output.py` (9 tests): the early reader, the closed pipe, the unreadable prompt, the failed write, the closed standard output, and the two `_discard_stdout` tests with their private `stdout_file` fixture and `_become_stdout` helper. The module imports `_ERRORS_FILE` and `_run_in_a_new_process` from `conftest`. `tests/test_cli.py` loses the imports only that section used: `SimpleNamespace` and `_discard_stdout`.
+
+**Rationale:**
+Issue #32's split, one module per command and concern. The section's own `# --- review of PR #26 ---` comment stays as the first line of the body, as the plan allows. The suite is unchanged: 501 passed, 100% coverage.
+
+**References:**
+
+- `TODO.md`: 2026-12-10 Feature: Split tests/test_cli.py, step 3
+- Issue: #32
+
 ## [2026-12-10 19:35] Commit Summary
 
 **Change Type:** Test
