@@ -817,6 +817,28 @@ independent`.
 - **Fixtures stay in `conftest.py`; utilities move.** The pytest docs draw exactly this line: fixtures "are discovered automatically by pytest", while utility modules "imported by other tests directly" are the ones importlib cannot see. The split keeps future fixtures working without touching `sys.path`.
 - **Helper bodies are unchanged.** Only the module each value lives in changes, so the duplicate-code picture is unchanged: JSCPD reports 0 clones and pylint CI-style reports 10.00/10.
 
+## [2026-12-12] Feature: ARCHITECTURE.md (#33)
+
+**Objective:**
+Add `ARCHITECTURE.md` per issue #33: the three layers and what belongs in each, the rule that they depend only downward, why `cli.py` stays one module, why there is no `Store` protocol, the known leaks, and links to decisions D1 to D6 and the M8 "Decided" block — links, not copies. `CLAUDE.md` and `README.md` each link to it, and `CLAUDE.md` no longer repeats the layer description.
+
+**Approach:**
+Branch `feature/add-architecture-md-33` (from `develop`). The plan is `docs/superpowers/plans/2026-12-12-architecture-md.md`; its pinned content and gates are
+normative. One atomic commit per step, each with its own `SUMMARY.md` entry: paper, the file, the links, then verification and the remote. The issue's fourth
+known leak (one piece of CLI wording in `location.py`) was removed in the review of PR #34, so the file records the three leaks that remain and the PR text
+carries the correction. No pull request template exists, so the fourth acceptance criterion's template clause is vacuous; the same-pull-request rule goes into
+`CLAUDE.md` instead.
+
+**Tests:**
+No new tests; the change is documentation, and the suite is the unchanged baseline (501 passed, 100% coverage) after every commit. The gates: the plan's Markdown gate (markdownlint 0.49.0, textlint 15.7.1 terminology, prettier 3.8.4, codespell 2.4.2, from the super-linter v8.7.0 image), `uv run pre-commit run --all-files`, and `uv run pytest --cov=task_tracker --cov-report=term -q`.
+
+**Risks & Trade-offs:**
+
+- **The issue's leak list is partly stale.** The fourth leak, one piece of CLI wording in `location.py`, was removed in the review of PR #34 (2026-11-15); the M8 "Decided" block records it. The file describes the current state, and the PR text carries the correction.
+- **`CLAUDE.md` loses its module-placement detail** (the `list_path` and `_expanded` sentence and the layer bullets). It moves to `ARCHITECTURE.md`, the one description, and the same-pull-request rule keeps it current.
+- **`AGENTS.md` still summarizes the architecture rules.** The issue scopes the de-duplication to `CLAUDE.md` and `README.md`, so `AGENTS.md` keeps its summary; a follow-up can point it at `ARCHITECTURE.md` if the owner wants one less copy.
+- **The gate runs the linters from the CI image, not through `act`.** `act` is not installed here; the documented `act` command pulls the same `super-linter/super-linter:v8.7.0` image, and `docker run` gives the same linters at the same versions.
+
 [ast]: https://docs.python.org/3/library/ast.html
 [namespace packages]: https://docs.python.org/3/reference/import.html#namespace-packages
 [uv build backend]: https://docs.astral.sh/uv/concepts/build-backend/

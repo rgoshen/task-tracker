@@ -1,5 +1,81 @@
 # Summary
 
+## [2026-12-12 11:52] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `CLAUDE.md`, `README.md`, `SUMMARY.md`
+
+**Summary:**
+Both files now link to `ARCHITECTURE.md`, and the layer-description block in `CLAUDE.md` (the `list_path`/`_expanded` sentence and the three layer bullets) is
+replaced by a pointer paragraph that also carries the same-pull-request rule, because no pull request template exists to carry it. The `README.md`
+"Developer requirements" section gains one bullet.
+
+**Rationale:**
+The third acceptance criterion: each file links to the architecture document and no longer repeats the layer description, so the description lives in one
+place only — `ARCHITECTURE.md` — and the other documents link to it.
+
+**Verification:**
+Markdown gate green (markdownlint, textlint and codespell silent; prettier "All matched files use Prettier code style!"); pre-commit 8/8 hooks passed;
+pytest: 501 passed, `TOTAL 493 0 100%`. The grep checks show no module-placement detail left in `CLAUDE.md`; the survivors are the pointer paragraph, the
+exit-code line, the coverage-patch line, plus two operational references the plan's expected list missed — the lint file-set convention at line 68 and the
+Git branch `main` in the release-automation section at line 59 — neither a layer description.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: ARCHITECTURE.md (#33)
+- Issue: #33
+
+## [2026-12-12 11:49] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `ARCHITECTURE.md` (new), `SUMMARY.md`
+
+**Summary:**
+The file issue #33 asks for: the three layers and what belongs in each, the rule that they depend only downward (enforced by `tests/test_architecture.py`),
+why `cli.py` stays one module and why there is no `Store` protocol, the three known leaks that remain after the review of PR #34, and the links — not copies —
+to D1 to D6 and the M8 "Decided" block. The issue's fourth leak (the CLI wording in `location.py`) is not listed because that review fixed it.
+
+**Rationale:**
+One description in one place, per the issue: `CLAUDE.md`, the plan's M8 "Decided" block and the `TODO.md` entries could drift apart, so this file is now the
+single description and the other documents link to it. The last line carries the same-pull-request rule from the issue's fourth acceptance criterion, because
+no pull request template exists.
+
+**Verification:**
+Markdown gate green over the tracked file set (markdownlint, textlint and codespell silent; prettier "All matched files use Prettier code style!"); prettier
+first flagged a missing trailing newline, fixed with `prettier --write` and re-run; pre-commit 8/8 hooks passed; pytest: 501 passed, `TOTAL 493 0 100%`.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: ARCHITECTURE.md (#33)
+- Issue: #33
+
+## [2026-12-12 11:42] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `docs/superpowers/plans/2026-12-12-architecture-md.md`, `SUMMARY.md`
+
+**Summary:**
+The paper for issue #33: the plan and the matching `TODO.md` entry. The plan pins the content of `ARCHITECTURE.md` section by section, the exact replacement
+of the layer-description block in `CLAUDE.md`, the Markdown gate at the CI's own linter versions (markdownlint 0.49.0, textlint 15.7.1, prettier 3.8.4,
+codespell 2.4.2, from the super-linter v8.7.0 image), and records the two corrections to the issue body: its fourth known leak (the CLI wording in
+`location.py`) was fixed in the review of PR #34, and no pull request template exists, so the fourth acceptance criterion's template clause is vacuous.
+
+**Rationale:**
+The issue's acceptance criteria and the repository's paper-first convention (the M8 and split entries). The gate runs the same linters at the same versions CI
+runs, so "passes the Markdown linters" is a command with an exit code, not an opinion; the suite re-runs at every commit as the invariant baseline.
+
+**Verification:**
+The Markdown gate green over the tracked file set (markdownlint, textlint and codespell silent; prettier "All matched files use Prettier code style!");
+`uv run pre-commit run --all-files` passed all 8 hooks; `uv run pytest --cov=task_tracker --cov-report=term -q`: 501 passed, `TOTAL 493 0 100%`.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: ARCHITECTURE.md (#33)
+- Issue: #33
+
 ## [2026-12-10 22:02] Commit Summary
 
 **Change Type:** Fix
