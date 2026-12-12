@@ -1,5 +1,30 @@
 # Summary
 
+## [2026-12-12 11:49] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `ARCHITECTURE.md` (new), `SUMMARY.md`
+
+**Summary:**
+The file issue #33 asks for: the three layers and what belongs in each, the rule that they depend only downward (enforced by `tests/test_architecture.py`),
+why `cli.py` stays one module and why there is no `Store` protocol, the three known leaks that remain after the review of PR #34, and the links — not copies —
+to D1 to D6 and the M8 "Decided" block. The issue's fourth leak (the CLI wording in `location.py`) is not listed because that review fixed it.
+
+**Rationale:**
+One description in one place, per the issue: `CLAUDE.md`, the plan's M8 "Decided" block and the `TODO.md` entries could drift apart, so this file is now the
+single description and the other documents link to it. The last line carries the same-pull-request rule from the issue's fourth acceptance criterion, because
+no pull request template exists.
+
+**Verification:**
+Markdown gate green over the tracked file set (markdownlint, textlint and codespell silent; prettier "All matched files use Prettier code style!"); prettier
+first flagged a missing trailing newline, fixed with `prettier --write` and re-run; pre-commit 8/8 hooks passed; pytest: 501 passed, `TOTAL 493 0 100%`.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: ARCHITECTURE.md (#33)
+- Issue: #33
+
 ## [2026-12-12 11:42] Commit Summary
 
 **Change Type:** Docs
