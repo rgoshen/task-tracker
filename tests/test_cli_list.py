@@ -18,6 +18,8 @@ from helpers import (
     _assert_one_line_error,
     _done,
     _listed_names,
+    _stored,
+    _table_rows,
 )
 
 from task_tracker import main
@@ -152,8 +154,10 @@ def test_list_all_with_no_tasks_says_no_tasks_and_names_the_file(
 
     exit_code = main(["list", "--all"])
 
+    out = capsys.readouterr().out
     assert exit_code == 0
-    assert capsys.readouterr().out == f"No tasks in {project}\n"
+    assert out == f"No tasks in {project}\n"
+    assert "+" not in out
 
 
 def test_list_shows_current_tasks_by_due_date_then_priority(
@@ -235,7 +239,7 @@ def test_list_orders_equal_tasks_by_id_whatever_order_the_file_holds_them(
     assert _listed_names(capsys) == ["first", "second"]
 
 
-def test_list_prints_one_line_per_task_with_id_status_priority_due_and_name(
+def test_list_prints_six_column_rows_with_dates_and_whole_names(
     project: Path, capsys: pytest.CaptureFixture[str]
 ):
     save(
@@ -254,10 +258,72 @@ def test_list_prints_one_line_per_task_with_id_status_priority_due_and_name(
 
     main(["list"])
 
-    assert [line.split() for line in capsys.readouterr().out.splitlines()] == [
-        ["7", "IN_PROGRESS", "HIGH", "2026-11-02T00:00:00", "Pay", "rent"],
-        ["3", "TO_DO", "LOW", "-", "Walk", "dog"],
+    captured = capsys.readouterr()
+    assert _table_rows(captured.out) == [
+        ["7", "IN_PROGRESS", "HIGH", "2026-11-02T00:00:00", "-", "Pay rent"],
+        ["3", "TO_DO", "LOW", "-", "-", "Walk dog"],
     ]
+
+
+def test_list_all_shows_the_completion_date_in_an_exact_table(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_stored(1, "x", date_completed=OCT_5_MORNING)], project)
+
+    exit_code = main(["list", "--all"])
+
+    assert exit_code == 0
+    assert capsys.readouterr().out == (
+        "+----+--------+----------+-----+---------------------+------+\n"
+        "| ID | STATUS | PRIORITY | DUE | COMPLETED           | NAME |\n"
+        "+----+--------+----------+-----+---------------------+------+\n"
+        "|  1 | DONE   | LOW      | -   | 2026-10-05T09:00:00 | x    |\n"
+        "+----+--------+----------+-----+---------------------+------+\n"
+    )
+
+
+def test_list_expands_every_line_for_a_long_multiword_name_without_truncating_it(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([Task(1, "short"), Task(2, "A long multiword name that stays whole")], project)
+
+    main(["list"])
+
+    lines = capsys.readouterr().out.splitlines()
+    assert _table_rows("\n".join(lines)) == [
+        ["1", "TO_DO", "LOW", "-", "-", "short"],
+        ["2", "TO_DO", "LOW", "-", "-", "A long multiword name that stays whole"],
+    ]
+    assert {len(line) for line in lines} == {len(lines[0])}
+
+
+def test_plain_list_and_list_all_use_the_same_six_headers(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([Task(1, "open"), _done(2, "done", OCT_5)], project)
+
+    main(["list"])
+    plain = capsys.readouterr().out
+    main(["list", "--all"])
+    everything = capsys.readouterr().out
+
+    plain_lines = plain.splitlines()
+    all_lines = everything.splitlines()
+    assert len(plain_lines) > 1 and len(all_lines) > 1
+    plain_headers = [cell.strip() for cell in plain_lines[1].split("|")[1:-1]]
+    all_headers = [cell.strip() for cell in all_lines[1].split("|")[1:-1]]
+    assert (
+        plain_headers
+        == all_headers
+        == [
+            "ID",
+            "STATUS",
+            "PRIORITY",
+            "DUE",
+            "COMPLETED",
+            "NAME",
+        ]
+    )
 
 
 @pytest.mark.parametrize(
@@ -278,3 +344,4 @@ def test_list_with_nothing_current_says_so_and_names_the_file_it_read(
     assert exit_code == 0
     assert "No current tasks" in out
     assert str(project) in out
+    assert "+" not in out

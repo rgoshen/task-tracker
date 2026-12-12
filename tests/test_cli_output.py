@@ -37,7 +37,8 @@ def test_a_reader_that_stops_early_ends_the_list_quietly(tmp_path: Path):
         child.stdout.close()
         child.wait(timeout=30)
 
-    assert first_line.split()[-1] == "1"
+    assert first_line.startswith("+")
+    assert first_line.rstrip("\n").strip("+-") == ""
     assert (tmp_path / _ERRORS_FILE).read_text(encoding="utf-8") == ""
     # Python's own exit code for a broken pipe (the `signal` module's SIGPIPE note).
     assert child.returncode == 1

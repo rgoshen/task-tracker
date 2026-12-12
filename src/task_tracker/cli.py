@@ -127,18 +127,35 @@ def _delete(args: argparse.Namespace, path: Path) -> list[str]:
     return [f"Deleted task {task.id}: {task.name}"]
 
 
-_STATUS_WIDTH = max(map(len, Status))
-_PRIORITY_WIDTH = max(map(len, Priority))
-# Every datetime prints as YYYY-MM-DDTHH:MM:SS (D6), 19 characters.
-_DATETIME_WIDTH = 19
+def _table(tasks: list[Task]) -> list[str]:
+    """Render non-empty task results as a six-column ASCII table."""
+    headers = ["ID", "STATUS", "PRIORITY", "DUE", "COMPLETED", "NAME"]
+    rows = [
+        [
+            str(task.id),
+            task.status.value,
+            task.priority.value,
+            task.due.isoformat() if task.due else "-",
+            task.date_completed.isoformat() if task.date_completed else "-",
+            # Escape before measuring so the padding matches the printed name.
+            _UNSAFE.sub(_escape, task.name).replace("|", r"\x7c"),
+        ]
+        for task in tasks
+    ]
+    widths = [
+        max(len(header), *(len(row[column]) for row in rows))
+        for column, header in enumerate(headers)
+    ]
+    border = "+" + "+".join("-" * (width + 2) for width in widths) + "+"
 
+    def draw_row(cells: list[str]) -> str:
+        aligned = [
+            f"{cell:>{width}}" if column == 0 else f"{cell:<{width}}"
+            for column, (cell, width) in enumerate(zip(cells, widths, strict=True))
+        ]
+        return f"| {' | '.join(aligned)} |"
 
-def _describe(task: Task) -> str:
-    due = task.due.isoformat() if task.due else "-"
-    return (
-        f"{task.id:>4}  {task.status:<{_STATUS_WIDTH}}  "
-        f"{task.priority:<{_PRIORITY_WIDTH}}  {due:<{_DATETIME_WIDTH}}  {task.name}"
-    )
+    return [border, draw_row(headers), border, *map(draw_row, rows), border]
 
 
 def _list(args: argparse.Namespace, path: Path) -> list[str]:
@@ -151,7 +168,7 @@ def _list(args: argparse.Namespace, path: Path) -> list[str]:
         # Under `--all` the done tasks count too, so "current" would mislead.
         scope = "tasks" if args.include_done else "current tasks"
         return [f"No {scope} in {path}"]
-    return [_describe(task) for task in shown]
+    return _table(shown)
 
 
 # What is escaped, because it moves the cursor, sends commands to the terminal,

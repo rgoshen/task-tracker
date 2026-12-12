@@ -1,5 +1,32 @@
 # Summary
 
+## [2026-12-12 14:15] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, the shared CLI table test helper, list/printable/output/update tests, and `SUMMARY.md`
+
+**Summary:**
+Render every non-empty `list` and `list --all` result through one standard-library table with ID, Status, Priority, Due, Completed, and Name columns. Show ISO completion timestamps and `-` placeholders, right-align only IDs, preserve whole multiword names, and size every column from its rendered header and cells. Add table-aware regression checks for ordering, escaping, Unicode, encoding fallback, empty listings, broken pipes, and reopening a DONE task.
+
+**Rationale:**
+A shared renderer gives both list forms one schema without adding a runtime dependency or changing domain, storage, locking, ordering, or `_show`. Names are unsafe-character escaped and literal `|` delimiters become `\x7c` before cells are measured, preventing injected rows or columns while retaining correct padding. `_printable` remains the final terminal- and stream-encoding-escaping path and leaves the resulting ASCII escape sequences undoubled.
+
+**RED/GREEN Evidence:**
+
+- RED: `uv run pytest tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py -q` produced 33 failures and 87 passes. The exact DONE fixture remained a borderless row without its completion date; parsed rows were empty and the new header, escaping, encoding, broken-pipe, and reopen checks failed against the old format. Expectations were not changed to match that output.
+- GREEN: the same command passed all 120 focused tests, including the exact six-column table, visible completion date, dynamic equal-width lines, safe delimiters, and reopened-task placeholder.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 526 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook again removed the inherited extra terminal blank line from out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored, leaving the release file unchanged.
+- `uv run pre-commit run --files src/task_tracker/cli.py tests/helpers.py tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py SUMMARY.md` passed every applicable hook over the complete Task 2 file set and left no formatting changes.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
 ## [2026-12-12 14:06] Commit Summary
 
 **Change Type:** Feature

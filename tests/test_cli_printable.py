@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from helpers import _table_rows
 
 from task_tracker import main
 from task_tracker.cli import _printable
@@ -54,9 +55,21 @@ def test_control_characters_in_a_name_are_shown_as_escapes_on_one_line(
     main(["list"])
     listed = capsys.readouterr().out
 
-    assert listed.splitlines() == [listed.rstrip("\n")]
-    assert listed.endswith(f"  {shown}\n")
+    assert _table_rows(listed) == [["1", "TO_DO", "LOW", "-", "-", shown]]
+    assert len(listed.splitlines()) == 5
     assert "\x1b" not in listed
+
+
+def test_a_table_delimiter_in_a_name_is_escaped_inside_six_cells(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([Task(1, "a|b")], project)
+
+    main(["list"])
+
+    listed = capsys.readouterr().out
+    assert _table_rows(listed) == [["1", "TO_DO", "LOW", "-", "-", r"a\x7cb"]]
+    assert "a|b" not in listed
 
 
 @pytest.mark.parametrize(
@@ -143,7 +156,8 @@ def test_names_with_text_that_only_looks_unusual_are_shown_as_they_are(
 
     main(["list"])
 
-    assert capsys.readouterr().out.endswith(f"  {name}\n")
+    listed = capsys.readouterr().out
+    assert _table_rows(listed) == [["1", "TO_DO", "LOW", "-", "-", name]]
 
 
 def test_text_that_standard_output_cannot_encode_is_shown_as_escapes(
@@ -159,5 +173,6 @@ def test_text_that_standard_output_cannot_encode_is_shown_as_escapes(
     exit_code = main(["list"])
 
     stdout.flush()
+    listed = buffer.getvalue().decode("ascii")
     assert exit_code == 0
-    assert buffer.getvalue().endswith(b"  Zo\\xeb \\u2615\n")
+    assert _table_rows(listed) == [["1", "TO_DO", "LOW", "-", "-", r"Zo\xeb \u2615"]]

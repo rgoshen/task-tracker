@@ -41,9 +41,19 @@ def _case_variants(text: str) -> list[str]:
     return [text.lower(), text.upper(), text.capitalize(), alternating]
 
 
+def _table_rows(output: str) -> list[list[str]]:
+    rows = []
+    for line in output.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.split("|")[1:-1]]
+        if cells[0] != "ID":
+            rows.append(cells)
+    return rows
+
+
 def _listed_names(capsys: pytest.CaptureFixture[str]) -> list[str]:
-    # Each line ends with the task's name, and the names used here are one word.
-    return [line.split()[-1] for line in capsys.readouterr().out.splitlines()]
+    return [row[-1] for row in _table_rows(capsys.readouterr().out)]
 
 
 def _stored(

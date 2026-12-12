@@ -20,6 +20,7 @@ from helpers import (
     _case_variants,
     _done,
     _stored,
+    _table_rows,
 )
 
 from task_tracker import main
@@ -98,6 +99,23 @@ def test_update_away_from_done_clears_date_completed(project: Path, status: str)
     assert exit_code == 0
     assert (stored.status, stored.date_completed) == (Status(status), None)
     assert stored.updated == CLOCK
+
+
+@pytest.mark.usefixtures("fixed_clock")
+def test_reopening_a_done_task_clears_its_visible_completed_date(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_done(1, "Buy milk", OCT_5)], project)
+    main(["update", "1", "--status", "TO_DO"])
+    capsys.readouterr()
+
+    stored = load(project)[0]
+    main(["list"])
+
+    assert stored.date_completed is None
+    assert _table_rows(capsys.readouterr().out) == [
+        ["1", "TO_DO", "LOW", "-", "-", "Buy milk"]
+    ]
 
 
 @pytest.mark.usefixtures("fixed_clock")
