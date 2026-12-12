@@ -433,6 +433,7 @@ Branch `release/0.2.0` from `develop`. Covers feature 1.
 - [ ] Install from the local checkout with `uv tool install` ([uv tools]), then run `task-tracker list` from an unrelated directory.
 - [ ] Add a `README.md` Usage section with one example per command.
 - [ ] Open a PR from `release/0.2.0` into `main`. On merge, the version-bump workflow should compute a minor bump from the feat commits since `v0.1.0`, commit `chore(release): v0.2.0`, and tag `v0.2.0`.
+- [ ] After that merge, confirm that the first version entry in `CHANGELOG.md` matches `## [0.2.0] - YYYY-MM-DD`, using the actual release date, and that its applicable Added, Fixed, and Changed sections list the feature, fix, and breaking-change commits since `v0.1.0`.
 - [ ] After that merge, the Latest tag badge in `README.md` shows `v0.2.0`.
 - [ ] Merge `main` back into `develop`. The bot commits only to `main`, so otherwise `develop` keeps the old version and has no `CHANGELOG.md`.
 

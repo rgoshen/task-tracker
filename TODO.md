@@ -839,6 +839,25 @@ No new tests; the change is documentation, and the suite is the unchanged baseli
 - **`AGENTS.md` still summarizes the architecture rules.** The issue scopes the de-duplication to `CLAUDE.md` and `README.md`, so `AGENTS.md` keeps its summary; a follow-up can point it at `ARCHITECTURE.md` if the owner wants one less copy.
 - **The gate runs the linters from the CI image, not through `act`.** `act` is not installed here; the documented `act` command pulls the same `super-linter/super-linter:v8.7.0` image, and `docker run` gives the same linters at the same versions.
 
+## [2026-12-12] Feature: M9 versioned changelog visibility
+
+**Objective:**
+Make the automatically generated, versioned `CHANGELOG.md` discoverable and verifiable for the `v0.2.0` release without creating a second release-notes source.
+
+**Approach:**
+Keep the changelog generator and release workflow unchanged. Add `[Changelog](CHANGELOG.md)` after the `README.md` badge block, and add the same unchecked acceptance criterion to M9 in `docs/implementation-plan.md` and GitHub issue #13. The criterion checks the generated `0.2.0` heading, actual release date, and applicable Added, Fixed, and Changed sections for commits since `v0.1.0`.
+
+**Tests:**
+
+- Run the README-link and M9-criterion grep checks before editing and confirm both fail for the missing text, then rerun them and confirm exactly one match each.
+- Run `./scripts/test_bump_version.sh` to verify the existing generator's Added, Fixed, Changed, and chore-only behavior.
+- Run `uv run pytest`, `uv run pre-commit run --all-files`, and the full `act` build job; repeat the documentation checks if a formatting hook changes Markdown.
+
+**Risks & Trade-offs:**
+
+- The `README.md` link may have no target on the release branch. The post-merge release workflow creates `CHANGELOG.md` on `main`, and the merge back to `develop` makes it available there; do not create a placeholder or hand-edit generated entries.
+- Generated entry wording depends on Conventional Commit messages. Keeping the existing generator preserves one source of truth and avoids a separate manual release-notes step.
+
 [ast]: https://docs.python.org/3/library/ast.html
 [namespace packages]: https://docs.python.org/3/reference/import.html#namespace-packages
 [uv build backend]: https://docs.astral.sh/uv/concepts/build-backend/

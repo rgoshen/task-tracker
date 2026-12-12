@@ -6,6 +6,8 @@
 [![Latest tag](https://img.shields.io/github/v/tag/rgoshen/task-tracker)](https://github.com/rgoshen/task-tracker/tags)
 [![Python](https://img.shields.io/python/required-version-toml?tomlFilePath=https://raw.githubusercontent.com/rgoshen/task-tracker/main/pyproject.toml)](https://github.com/rgoshen/task-tracker/blob/main/pyproject.toml)
 
+[Changelog](CHANGELOG.md)
+
 ## Requirements
 
 - Type: CLI

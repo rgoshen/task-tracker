@@ -1,5 +1,29 @@
 # Summary
 
+## [2026-12-12 12:53] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/implementation-plan.md`, `TODO.md`, `SUMMARY.md`, the versioned-changelog design and implementation plan, and GitHub issue #13
+
+**Summary:**
+Add the standalone `[Changelog](CHANGELOG.md)` link and one unchecked M9 acceptance criterion, mirrored exactly in issue #13, for verifying the generated `0.2.0` entry and its applicable Added, Fixed, and Changed sections. Include the design and implementation plan with Prettier and terminology corrections. Release automation and `CHANGELOG.md` remain untouched.
+
+**Rationale:**
+The generated changelog stays the single source of truth: the `README.md` link exposes it without creating a placeholder, and M9 verifies its contents only after the release workflow runs. Identical plan and issue criteria prevent release-scope drift.
+
+**Verification:**
+
+- Step 7 GREEN checks each print exactly one match: `README.md:9` and `docs/implementation-plan.md:436`. Issue #13 read-back confirms one identical criterion immediately after the release-PR item and preserves the merge-back item.
+- Step 8: `./scripts/test_bump_version.sh` prints `All bump-version tests passed.` Step 9: `uv run pytest` passes 501 tests; the CI coverage invocation passes 501 tests with 100% total coverage. All eight pre-commit hooks pass.
+- Direct markdownlint, Prettier, textlint terminology, and codespell checks pass over the changed Markdown and both new documents. Prettier first found two missing empty lines and textlint found bare file references; those findings were corrected and rerun to green.
+- Step 10: the required `act` command is unavailable (`command not found`, exit 127). The same Super Linter v8.7.0 image runs directly in Docker with the host Git directory mounted and the local `.venv` hidden, matching the clean-checkout file set; it exits 0 with Markdown, terminology, and Biome checks successful.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: M9 versioned changelog visibility
+- Issue: #13
+
 ## [2026-12-12 11:52] Commit Summary
 
 **Change Type:** Docs
