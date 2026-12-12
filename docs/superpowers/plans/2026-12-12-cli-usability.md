@@ -4,7 +4,7 @@
 
 **Goal:** Improve CLI help and enum input, show completion dates in consistent six-column task tables, and document installation, usage, and safe uninstallation on one feature branch.
 
-**Architecture:** Keep all parsing and rendering changes in `src/task_tracker/cli.py`; domain timestamp rules and storage remain unchanged. Normalize enum case before argparse validates choices, build a standard-library ASCII table from safely rendered cells, and update the README product spec without adding runtime dependencies.
+**Architecture:** Keep all parsing and rendering changes in `src/task_tracker/cli.py`; domain timestamp rules and storage remain unchanged. Normalize enum case before argparse validates choices, build a standard-library ASCII table from safely rendered cells, and update the `README.md` product spec without adding runtime dependencies.
 
 **Tech Stack:** Python 3.14, argparse, dataclasses, pytest/pytest-cov, uv, ruff, pyright, pre-commit, Markdown, Super Linter.
 
@@ -71,7 +71,9 @@ Expected: new case-variant tests fail because lowercase/mixed-case values are re
 
 - [ ] **Step 4: Implement normalization and help text**
 
-In `cli.py`, implement `_enum_label(text: str) -> str` as uppercase normalization and pass it as `type` for add/update priority and update status, retaining canonical `choices`. Add `help='task name; use double quotes for names with spaces, e.g. "Pay rent"'` to add's positional name and `help='new task name; use double quotes for names with spaces, e.g. "Pay rent"'` to update `--name`. Add `case-insensitive` to add/update priority and update status help without changing the existing DONE timestamp explanation.
+In `cli.py`, implement `_enum_label(text: str) -> str` as uppercase normalization and pass it as `type` for add/update priority and update status, retaining canonical `choices`.
+Add `help='task name; use double quotes for names with spaces, e.g. "Pay rent"'` to add's positional name and `help='new task name; use double quotes for names with spaces, e.g. "Pay rent"'` to update `--name`.
+Add `case-insensitive` to add/update priority and update status help without changing the existing DONE timestamp explanation.
 
 - [ ] **Step 5: Run the focused tests and verify GREEN**
 
@@ -83,7 +85,7 @@ Run `uv run pytest --cov=task_tracker --cov-fail-under=95`, `uv run pyright`, an
 
 - [ ] **Step 7: Record and commit the slice**
 
-Prepend a `SUMMARY.md` entry with the change, rationale, RED/GREEN evidence, verification results, and reference to the TODO feature. Commit the source, tests, TODO, SUMMARY, approved design, and this plan:
+Prepend a `SUMMARY.md` entry with the change, rationale, RED/GREEN evidence, verification results, and reference to the `TODO.md` feature. Commit the source, tests, `TODO.md`, `SUMMARY.md`, approved design, and this plan:
 
 ```bash
 git add src/task_tracker/cli.py tests/helpers.py tests/test_cli_add.py tests/test_cli_update.py TODO.md SUMMARY.md docs/superpowers/specs/2026-12-12-cli-usability-design.md docs/superpowers/plans/2026-12-12-cli-usability.md
@@ -129,7 +131,9 @@ Add an exact `list --all` test for `_stored(1, "x", date_completed=OCT_5)`:
 +----+--------+----------+-----+---------------------+------+
 ```
 
-Add tests proving long/multiword names are intact and every row/border has equal width; plain `list` and `list --all` have the same headers; a reopened task has `date_completed is None` and Completed `-`; a name `a|b` renders as `a\x7cb` in exactly six cells; empty listings print no border. Update escaping, Unicode, encoding-fallback, and broken-pipe tests to read table rows/borders rather than assuming every line is a task.
+Add tests proving long/multiword names are intact and every row/border has equal width; plain `list` and `list --all` have the same headers; a reopened task has `date_completed is None` and Completed `-`;
+a name `a|b` renders as `a\x7cb` in exactly six cells; empty listings print no border.
+Update escaping, Unicode, encoding-fallback, and broken-pipe tests to read table rows/borders rather than assuming every line is a task.
 
 - [ ] **Step 2: Run the focused tests and verify RED**
 
@@ -139,7 +143,9 @@ Expected: exact table and completion-display tests fail because output is still 
 
 - [ ] **Step 3: Implement the standard-library table renderer**
 
-Implement `_table(tasks: list[Task]) -> list[str]` and make `_list` return it for non-empty results. Use headers `ID`, `STATUS`, `PRIORITY`, `DUE`, `COMPLETED`, `NAME`; right-align only ID; left-align other cells; use ISO timestamps or `-` for Due/Completed. Compute each width as the maximum of header and rendered cells. Return top border, header, header separator, task rows, and bottom border using `+`, `-`, and `|`.
+Implement `_table(tasks: list[Task]) -> list[str]` and make `_list` return it for non-empty results.
+Use headers `ID`, `STATUS`, `PRIORITY`, `DUE`, `COMPLETED`, `NAME`; right-align only ID; left-align other cells; use ISO timestamps or `-` for Due/Completed.
+Compute each width as the maximum of header and rendered cells. Return top border, header, header separator, task rows, and bottom border using `+`, `-`, and `|`.
 
 Before width calculation, apply `_UNSAFE.sub(_escape, ...)` to the name and replace every literal `|` with `\x7c`. Keep `_printable` responsible for stream-encoding fallback without introducing double escaping. Preserve ordering, empty-list branches, and `_show` behavior.
 
@@ -196,7 +202,7 @@ Update command details to say priority/status are case-insensitive but restricte
 
 - [ ] **Step 3: Run documentation checks and verify GREEN**
 
-Repeat Step 1. Expected: one Usage heading, the uninstall command, and case-insensitive guidance are present. Also verify `the date completed is not shown` is absent and the README names all six columns.
+Repeat Step 1. Expected: one Usage heading, the uninstall command, and case-insensitive guidance are present. Also verify `the date completed is not shown` is absent and `README.md` names all six columns.
 
 - [ ] **Step 4: Run full project verification**
 
@@ -210,7 +216,7 @@ If `act` is unavailable, use the portable direct pinned Super Linter Docker fall
 
 - [ ] **Step 5: Record and commit the documentation**
 
-Update the TODO approach items that are actually complete, prepend a `SUMMARY.md` entry with documentation RED/GREEN and full verification results, and commit:
+Update the `TODO.md` approach items that are actually complete, prepend a `SUMMARY.md` entry with documentation RED/GREEN and full verification results, and commit:
 
 ```bash
 git add README.md TODO.md SUMMARY.md

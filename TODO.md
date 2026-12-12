@@ -16,7 +16,9 @@ Deliver three test-first slices with atomic Conventional Commits and no direct c
 Add failing-first help and parsing tests for every enum case variant, invalid mixed-case values, exit code 2, canonical choice errors, and no-write guarantees. Add table, completion, escaping, Unicode, encoding, broken-pipe, and documentation regression checks. Run the full pytest suite with at least 95% total coverage, pyright, pre-commit, and the required CI-equivalent lint verification.
 
 **Risks & Trade-offs:**
-Case conversion must occur before argparse checks `choices`, without accepting near-matches or changing stored JSON compatibility. Invalid `add` must create no file and invalid `update` must leave the file byte-for-byte unchanged. A shared wider table favors consistency over compactness; it must escape names before measuring cells and must not truncate them. Keep runtime dependencies empty, `cli.py` as one module, and domain, storage, locking, and layer boundaries unchanged. All three tasks stay on this single branch; pushing, pull requests, merges, releases, and GitHub issue updates are outside this implementation scope.
+Case conversion must occur before argparse checks `choices`, without accepting near-matches or changing stored JSON compatibility. Invalid `add` must create no file and invalid `update` must leave the file byte-for-byte unchanged.
+A shared wider table favors consistency over compactness; it must escape names before measuring cells and must not truncate them. Keep runtime dependencies empty, `cli.py` as one module, and domain, storage, locking, and layer boundaries unchanged.
+All three tasks stay on this single branch; pushing, pull requests, merges, releases, and GitHub issue updates are outside this implementation scope.
 
 ## [2026-10-31] Feature: M1 Task model
 

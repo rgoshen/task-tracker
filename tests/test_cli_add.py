@@ -6,7 +6,12 @@
 from pathlib import Path
 
 import pytest
-from helpers import NOV_2, NOV_2_TIMED, _case_variants
+from helpers import (
+    NOV_2,
+    NOV_2_TIMED,
+    _assert_name_and_enum_help,
+    _case_variants,
+)
 
 from task_tracker import main
 from task_tracker.domain.priority import Priority
@@ -106,16 +111,7 @@ def test_a_bare_command_exits_2_and_asks_for_a_command(
 def test_add_help_explains_name_quoting_and_case_insensitive_priorities(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ):
-    monkeypatch.setenv("COLUMNS", "200")
-
-    with pytest.raises(SystemExit) as exit_info:
-        main(["add", "--help"])
-
-    help_text = capsys.readouterr().out
-    assert exit_info.value.code == 0
-    assert "double quotes" in help_text
-    assert '"Pay rent"' in help_text
-    assert "case-insensitive" in help_text
+    _assert_name_and_enum_help(capsys, monkeypatch, ["add", "--help"])
 
 
 def test_the_top_level_help_says_list_can_show_every_task(

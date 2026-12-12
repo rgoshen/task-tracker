@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from task_tracker import main
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
@@ -39,6 +40,23 @@ def _case_variants(text: str) -> list[str]:
         for index, character in enumerate(text)
     )
     return [text.lower(), text.upper(), text.capitalize(), alternating]
+
+
+def _assert_name_and_enum_help(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    argv: list[str],
+):
+    monkeypatch.setenv("COLUMNS", "200")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(argv)
+
+    help_text = capsys.readouterr().out
+    assert exit_info.value.code == 0
+    assert "double quotes" in help_text
+    assert '"Pay rent"' in help_text
+    assert "case-insensitive" in help_text
 
 
 def _table_rows(output: str) -> list[list[str]]:

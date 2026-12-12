@@ -16,6 +16,7 @@ from helpers import (
     NOV_1,
     OCT_1_NINE,
     OCT_5,
+    _assert_name_and_enum_help,
     _assert_one_line_error,
     _case_variants,
     _done,
@@ -330,16 +331,7 @@ def test_update_with_no_option_exits_1_naming_the_options_and_leaves_the_file_al
 def test_update_help_explains_name_quoting_and_case_insensitive_enums(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ):
-    monkeypatch.setenv("COLUMNS", "200")
-
-    with pytest.raises(SystemExit) as exit_info:
-        main(["update", "--help"])
-
-    help_text = capsys.readouterr().out
-    assert exit_info.value.code == 0
-    assert "double quotes" in help_text
-    assert '"Pay rent"' in help_text
-    assert "case-insensitive" in help_text
+    _assert_name_and_enum_help(capsys, monkeypatch, ["update", "--help"])
 
 
 @pytest.mark.parametrize(

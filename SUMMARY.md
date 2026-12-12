@@ -1,5 +1,27 @@
 # Summary
 
+## [2026-12-12 14:40] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** `tests/helpers.py`, `tests/test_cli_add.py`, `tests/test_cli_update.py`, `TODO.md`, `SUMMARY.md`, and the CLI usability plan
+
+**Summary:**
+Centralize the duplicated add and update help assertions in one shared test helper and rewrap the branch-owned Markdown records. Keep release-owned `CHANGELOG.md` unchanged.
+
+**Rationale:**
+The duplicated help tests triggered pylint duplicate-code, while branch-owned long lines and terminology created avoidable CI findings. The cleanup is tests-only and documentation-only, with no product behavior change.
+
+**Verification:**
+
+- Focused add/update tests passed: 70 passed. Full pytest passed: 526 tests with 100% total coverage. Pyright and ruff check/format passed.
+- The pinned Super Linter run passed Markdown, Prettier for all branch-owned Markdown, terminology, and Python linters after focused branch-record corrections. Its only remaining findings are the inherited release-owned `CHANGELOG.md` formatting and `ids` terminology findings.
+- `uv run pre-commit run --all-files` still reports the inherited release-owned `CHANGELOG.md` end-of-file condition; the file was restored. Pre-commit over every branch-changed file passed all applicable hooks before this record; rerun it after this entry as required.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
 ## [2026-12-12 14:26] Commit Summary
 
 **Change Type:** Docs
@@ -36,20 +58,24 @@ The usage guidance reflects the installed CLI while preserving existing command,
 **Scope:** `src/task_tracker/cli.py`, the shared CLI table test helper, list/printable/output/update tests, and `SUMMARY.md`
 
 **Summary:**
-Render every non-empty `list` and `list --all` result through one standard-library table with ID, Status, Priority, Due, Completed, and Name columns. Show ISO completion timestamps and `-` placeholders, right-align only IDs, preserve whole multiword names, and size every column from its rendered header and cells. Add table-aware regression checks for ordering, escaping, Unicode, encoding fallback, empty listings, broken pipes, and reopening a DONE task.
+Render every non-empty `list` and `list --all` result through one standard-library table with ID, Status, Priority, Due, Completed, and Name columns.
+Show ISO completion timestamps and `-` placeholders, right-align only IDs, preserve whole multiword names, and size every column from its rendered header and cells. Add table-aware regression checks for ordering, escaping, Unicode, encoding fallback, empty listings, broken pipes, and reopening a DONE task.
 
 **Rationale:**
-A shared renderer gives both list forms one schema without adding a runtime dependency or changing domain, storage, locking, ordering, or `_show`. Names are unsafe-character escaped and literal `|` delimiters become `\x7c` before cells are measured, preventing injected rows or columns while retaining correct padding. `_printable` remains the final terminal- and stream-encoding-escaping path and leaves the resulting ASCII escape sequences undoubled.
+A shared renderer gives both list forms one schema without adding a runtime dependency or changing domain, storage, locking, ordering, or `_show`.
+Names are unsafe-character escaped and literal `|` delimiters become `\x7c` before cells are measured, preventing injected rows or columns while retaining correct padding.
+`_printable` remains the final terminal- and stream-encoding-escaping path and leaves the resulting ASCII escape sequences undoubled.
 
 **RED/GREEN Evidence:**
 
-- RED: `uv run pytest tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py -q` produced 33 failures and 87 passes. The exact DONE fixture remained a borderless row without its completion date; parsed rows were empty and the new header, escaping, encoding, broken-pipe, and reopen checks failed against the old format. Expectations were not changed to match that output.
+- RED: `uv run pytest tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py -q` produced 33 failures and 87 passes.
+  The exact DONE fixture remained a borderless row without its completion date; parsed rows were empty and the new header, escaping, encoding, broken-pipe, and reopen checks failed against the old format. Expectations were not changed to match that output.
 - GREEN: the same command passed all 120 focused tests, including the exact six-column table, visible completion date, dynamic equal-width lines, safe delimiters, and reopened-task placeholder.
 
 **Verification:**
 
 - `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 526 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
-- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook again removed the inherited extra terminal blank line from out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored, leaving the release file unchanged.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook again removed the inherited extra terminal empty line from out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored, leaving the release file unchanged.
 - `uv run pre-commit run --files src/task_tracker/cli.py tests/helpers.py tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py SUMMARY.md` passed every applicable hook over the complete Task 2 file set and left no formatting changes.
 
 **References:**
@@ -76,7 +102,7 @@ Normalizing at the CLI boundary accepts case-insensitive input without changing 
 **Verification:**
 
 - `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 521 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
-- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook removed a pre-existing extra terminal blank line from the out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored. A follow-up pre-commit run over every Task 1 file passed all applicable hooks, leaving no task-file formatting changes.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook removed a pre-existing extra terminal empty line from the out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored. A follow-up pre-commit run over every Task 1 file passed all applicable hooks, leaving no task-file formatting changes.
 
 **References:**
 
