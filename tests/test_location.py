@@ -10,14 +10,6 @@ import pytest
 from task_tracker.infrastructure.location import HomeDirectoryError, list_path
 
 
-@pytest.fixture(name="home")
-def _home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    # `Path.home()` reads HOME first on POSIX, so this is the home directory.
-    home = tmp_path / "home"
-    monkeypatch.setenv("HOME", str(home))
-    return home
-
-
 def test_neither_choice_gives_the_list_in_the_current_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

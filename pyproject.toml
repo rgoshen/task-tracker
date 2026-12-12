@@ -39,6 +39,13 @@ dev = [
     "shellcheck-py>=0.11.0.1",
 ]
 
+[tool.pytest.ini_options]
+# The command test modules import shared values from `tests/helpers.py`, and
+# `conftest.py` needs `CLOCK` from it. Under `--import-mode=importlib` pytest does
+# not put `tests/` on `sys.path`, so this adds the directory for the whole session
+# in every import mode, making the dependency stated rather than accidental.
+pythonpath = ["tests"]
+
 [tool.coverage.run]
 # pytest-cov 7 no longer measures child processes, and the terminal failure branches
 # of `cli.py` run in them. coverage 7.10 measures them with this patch.
