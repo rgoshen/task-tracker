@@ -8,9 +8,9 @@ Make the installed CLI easier to learn and safer to use on one `feature/cli-usab
 **Approach:**
 Deliver three test-first slices with atomic Conventional Commits and no direct commits to `main` or `develop`:
 
-1. Normalize priority and status case at the argparse boundary while retaining canonical choices and uppercase storage. Explain double quotes with a `"Pay rent"` example in `add` and `update` help, and preserve the existing `DONE` timestamp guidance.
-2. Render both list forms through one standard-library six-column table: ID, Status, Priority, Due, Completed, and Name. Preserve ordering, empty-list messages, timestamp rules, escaping, and output-failure behavior.
-3. Add `README.md` installation and command examples, mixed-case enum examples, table and completion-reset guidance, and `uv tool uninstall task-tracker` with an explicit data-retention note.
+1. [x] Normalize priority and status case at the argparse boundary while retaining canonical choices and uppercase storage. Explain double quotes with a `"Pay rent"` example in `add` and `update` help, and preserve the existing `DONE` timestamp guidance.
+2. [x] Render both list forms through one standard-library six-column table: ID, Status, Priority, Due, Completed, and Name. Preserve ordering, empty-list messages, timestamp rules, escaping, and output-failure behavior.
+3. [x] Add `README.md` installation and command examples, mixed-case enum examples, table and completion-reset guidance, and `uv tool uninstall task-tracker` with an explicit data-retention note.
 
 **Tests:**
 Add failing-first help and parsing tests for every enum case variant, invalid mixed-case values, exit code 2, canonical choice errors, and no-write guarantees. Add table, completion, escaping, Unicode, encoding, broken-pipe, and documentation regression checks. Run the full pytest suite with at least 95% total coverage, pyright, pre-commit, and the required CI-equivalent lint verification.

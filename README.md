@@ -84,6 +84,34 @@ Every option has a long and a short form.
 - Test runner: pytest with pytest-cov (added in M1)
 - Architecture: see [ARCHITECTURE.md](ARCHITECTURE.md) for the three layers and where new code goes
 
+## Usage
+
+From the checkout root, install the CLI:
+
+```bash
+uv tool install .
+```
+
+Use the installed `task-tracker` executable. Double-quote task names that contain spaces:
+
+```bash
+task-tracker add "Pay rent" --priority hIgH --due 2026-11-02
+task-tracker list
+task-tracker list --all
+task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
+task-tracker delete 1
+task-tracker --global add "Renew passport" --priority critical
+task-tracker --dir ~/groceries list
+```
+
+To uninstall the application:
+
+```bash
+uv tool uninstall task-tracker
+```
+
+Uninstalling does not remove project task files or the global task file: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
+
 ## Commands
 
 ### Adding, listing, updating and deleting tasks
@@ -94,17 +122,20 @@ uv run task-tracker list
 uv run task-tracker list --all
 uv run task-tracker update 1 --status DONE
 uv run task-tracker delete 1
-uv run task-tracker --global add "Renew passport"
-uv run task-tracker --dir ~/groceries list
+task-tracker --global add "Renew passport"
+task-tracker --dir ~/groceries list
 ```
+
+Priority and status values are case-insensitive but restricted to the canonical choices listed under [Requirements](#requirements); canonical uppercase labels are stored.
 
 - Which list a command works on: with no option, `tasks.json` in the current directory. `--global` (`-g`) selects `tasks.json` in `~/.task-tracker/`, and `--dir PATH` (`-d`) selects `tasks.json` in `PATH`. They cannot be given together.
   `--dir` takes a relative `PATH` from the current directory and expands a leading `~` (a shell does not expand it in `--dir=~/x`). The first `add` creates a missing directory for its owner only (the file is owner-only too); `list` on one that does not exist prints the empty-list message and creates nothing.
   Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
 - `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused.
-- `list` shows the current tasks, one per line: ID, status, priority, due date (`-` when there is none), and name. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
-  A name is shown with control characters and text-direction controls as escapes (`\n`, `\x1b`, `\u202e`), so one task is always one line and a shared file cannot change how a line is drawn.
-- `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. The lines are the same, so the date completed is not shown; it only sets the order.
+- `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
+  Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders.
+- `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
+  Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
 - `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
   `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), and `--due` (`-D`) change those fields, and `--clear-due` (`-C`) removes the due date. `--due` and `--clear-due` cannot be given together. `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.

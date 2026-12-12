@@ -1,5 +1,34 @@
 # Summary
 
+## [2026-12-12 14:26] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `TODO.md`, and `SUMMARY.md`
+
+**Summary:**
+Document installation with `uv tool install .`, installed-executable examples for every command, quoted multiword names, and mixed-case enum input.
+Explain canonical case-insensitive choices, the shared six-column table, completion timestamps and reset placeholders, safe name escaping, and uninstallation without deleting project or global task files. Mark the three completed CLI-usability approach items.
+
+**Rationale:**
+The usage guidance reflects the installed CLI while preserving existing command, storage, ordering, and error contracts. Explicit data retention makes `uv tool uninstall task-tracker` safe to follow without implying that task files are removed.
+
+**RED/GREEN Evidence:**
+
+- RED: `grep -n '^## Usage' README.md`, `grep -nF 'uv tool uninstall task-tracker' README.md`, and `grep -ni 'case-insensitive' README.md` each exited 1. The obsolete `the date completed is not shown` statement was present at line 107.
+- GREEN: the same checks found one Usage heading at line 87, the uninstall command at line 110, and case-insensitive guidance at line 129. The obsolete statement check exited 1, and `README.md` names ID, Status, Priority, Due, Completed, and Name.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 526 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook repeated the inherited edit to release-owned `CHANGELOG.md`. The file was restored unchanged. `uv run pre-commit run --files README.md TODO.md SUMMARY.md` passed every applicable hook over the complete Task 3 file set.
+- `act push -j build --container-architecture linux/amd64 --env RUN_LOCAL=true --env DEFAULT_BRANCH=main` was unavailable with exit 127. The pinned Super Linter v8.7.0 Docker fallback ran with an equivalent explicit read-only Git `--mount`;
+  its repeat exited 2 on pre-existing Markdown, terminology, formatting, and pylint findings. The new `README.md` line-length finding was fixed, and no `README.md` findings remained. Out-of-scope files, including `CHANGELOG.md`, were left unchanged.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
 ## [2026-12-12 14:15] Commit Summary
 
 **Change Type:** Feature
