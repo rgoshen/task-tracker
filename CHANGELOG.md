@@ -78,9 +78,8 @@
 - write real UTF-8 text and whole-second dates
 - refuse to save what load would reject
 - stop checking stored stamps against the clock
-- reject null timestamps and ids below 1
+- reject null timestamps and IDs below 1
 - share one clock reading across a new task's timestamps
 - make fields after name keyword-only
 - reject aware datetimes and a date completed on open tasks
 - normalize the name and coerce status and priority
-

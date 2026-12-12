@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-12 14:50] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `CHANGELOG.md`
+
+**Summary:**
+Correct the inherited release-changelog lint failures: replace `ids` with `IDs` and remove the extra terminal newline. No release entry, version, or change meaning is rewritten.
+
+**Rationale:**
+PR #42's Super Linter pipeline failed on these two release-file findings. The repository owner explicitly requested pipeline fixes before merge, so the minimal correction is authorized despite the release file's usual ownership.
+
+**Verification:**
+
+- RED: pinned Prettier and textlint each exited 1 on `CHANGELOG.md`; all-files pre-commit exposed the end-of-file failure.
+- GREEN: pinned Prettier, textlint, Markdownlint, and codespell all exited 0 on `CHANGELOG.md`; `uv run pre-commit run --all-files` passed every hook without modifying a file.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
 ## [2026-12-12 14:40] Commit Summary
 
 **Change Type:** Chore

@@ -18,6 +18,7 @@ Add failing-first help and parsing tests for every enum case variant, invalid mi
 **Risks & Trade-offs:**
 Case conversion must occur before argparse checks `choices`, without accepting near-matches or changing stored JSON compatibility. Invalid `add` must create no file and invalid `update` must leave the file byte-for-byte unchanged.
 A shared wider table favors consistency over compactness; it must escape names before measuring cells and must not truncate them. Keep runtime dependencies empty, `cli.py` as one module, and domain, storage, locking, and layer boundaries unchanged.
+PR #42 exposed inherited `CHANGELOG.md` formatting and terminology failures; an explicit follow-up authorizes the minimal `IDs` and end-of-file correction without changing release entries.
 All three tasks stay on this single branch; pushing, pull requests, merges, releases, and GitHub issue updates are outside this implementation scope.
 
 ## [2026-10-31] Feature: M1 Task model
