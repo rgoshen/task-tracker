@@ -1,5 +1,30 @@
 # Summary
 
+## [2026-12-12 11:42] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `docs/superpowers/plans/2026-12-12-architecture-md.md`, `SUMMARY.md`
+
+**Summary:**
+The paper for issue #33: the plan and the matching `TODO.md` entry. The plan pins the content of `ARCHITECTURE.md` section by section, the exact replacement
+of the layer-description block in `CLAUDE.md`, the Markdown gate at the CI's own linter versions (markdownlint 0.49.0, textlint 15.7.1, prettier 3.8.4,
+codespell 2.4.2, from the super-linter v8.7.0 image), and records the two corrections to the issue body: its fourth known leak (the CLI wording in
+`location.py`) was fixed in the review of PR #34, and no pull request template exists, so the fourth acceptance criterion's template clause is vacuous.
+
+**Rationale:**
+The issue's acceptance criteria and the repository's paper-first convention (the M8 and split entries). The gate runs the same linters at the same versions CI
+runs, so "passes the Markdown linters" is a command with an exit code, not an opinion; the suite re-runs at every commit as the invariant baseline.
+
+**Verification:**
+The Markdown gate green over the tracked file set (markdownlint, textlint and codespell silent; prettier "All matched files use Prettier code style!");
+`uv run pre-commit run --all-files` passed all 8 hooks; `uv run pytest --cov=task_tracker --cov-report=term -q`: 501 passed, `TOTAL 493 0 100%`.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: ARCHITECTURE.md (#33)
+- Issue: #33
+
 ## [2026-12-10 22:02] Commit Summary
 
 **Change Type:** Fix
