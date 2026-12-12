@@ -6,7 +6,12 @@
 from pathlib import Path
 
 import pytest
-from helpers import NOV_2, NOV_2_TIMED
+from helpers import (
+    NOV_2,
+    NOV_2_TIMED,
+    _assert_name_and_enum_help,
+    _case_variants,
+)
 
 from task_tracker import main
 from task_tracker.domain.priority import Priority
@@ -36,11 +41,20 @@ def test_add_numbers_the_new_task_one_above_the_highest_id(project: Path):
     assert [task.id for task in load(project)] == [1, 5, 6]
 
 
-@pytest.mark.parametrize("priority", ["URGENT", "high"])
+@pytest.mark.parametrize("priority", list(Priority))
+def test_add_normalizes_each_priority_case_variant(project: Path, priority: Priority):
+    for label in _case_variants(priority.value):
+        exit_code = main(["add", "Pay rent", "--priority", label])
+
+        assert exit_code == 0
+        assert load(project)[-1].priority is priority
+
+
+@pytest.mark.parametrize("priority", ["URGENT", "urgent", "uRgEnT", "highly", "hIgHlY"])
 def test_add_with_an_unknown_priority_exits_2_and_says_what_is_valid(
     project: Path, capsys: pytest.CaptureFixture[str], priority: str
 ):
-    # "high" is the case-sensitive one: users type the enum names (Q1).
+    # Case normalization must not turn near-matches into valid enum labels.
     with pytest.raises(SystemExit) as exit_info:
         main(["add", "Pay rent", "--priority", priority])
 
@@ -48,7 +62,6 @@ def test_add_with_an_unknown_priority_exits_2_and_says_what_is_valid(
     error_line = capsys.readouterr().err.splitlines()[-1]
     assert exit_info.value.code == 2
     assert "--priority" in error_line
-    assert priority in error_line
     for name in ("CRITICAL", "HIGH", "MEDIUM", "LOW"):
         assert name in error_line
     assert not project.exists()
@@ -93,6 +106,12 @@ def test_a_bare_command_exits_2_and_asks_for_a_command(
 
     assert exit_info.value.code == 2
     assert "command" in capsys.readouterr().err.splitlines()[-1]
+
+
+def test_add_help_explains_name_quoting_and_case_insensitive_priorities(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    _assert_name_and_enum_help(capsys, monkeypatch, ["add", "--help"])
 
 
 def test_the_top_level_help_says_list_can_show_every_task(

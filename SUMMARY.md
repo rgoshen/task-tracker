@@ -1,5 +1,134 @@
 # Summary
 
+## [2026-12-12 14:50] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `CHANGELOG.md`
+
+**Summary:**
+Correct the inherited release-changelog lint failures: replace `ids` with `IDs` and remove the extra terminal newline. No release entry, version, or change meaning is rewritten.
+
+**Rationale:**
+PR #42's Super Linter pipeline failed on these two release-file findings. The repository owner explicitly requested pipeline fixes before merge, so the minimal correction is authorized despite the release file's usual ownership.
+
+**Verification:**
+
+- RED: pinned Prettier and textlint each exited 1 on `CHANGELOG.md`; all-files pre-commit exposed the end-of-file failure.
+- GREEN: pinned Prettier, textlint, Markdownlint, and codespell all exited 0 on `CHANGELOG.md`; `uv run pre-commit run --all-files` passed every hook without modifying a file.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
+## [2026-12-12 14:40] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** `tests/helpers.py`, `tests/test_cli_add.py`, `tests/test_cli_update.py`, `TODO.md`, `SUMMARY.md`, and the CLI usability plan
+
+**Summary:**
+Centralize the duplicated add and update help assertions in one shared test helper and rewrap the branch-owned Markdown records. Keep release-owned `CHANGELOG.md` unchanged.
+
+**Rationale:**
+The duplicated help tests triggered pylint duplicate-code, while branch-owned long lines and terminology created avoidable CI findings. The cleanup is tests-only and documentation-only, with no product behavior change.
+
+**Verification:**
+
+- Focused add/update tests passed: 70 passed. Full pytest passed: 526 tests with 100% total coverage. Pyright and ruff check/format passed.
+- The pinned Super Linter run passed Markdown, Prettier for all branch-owned Markdown, terminology, and Python linters after focused branch-record corrections. Its only remaining findings are the inherited release-owned `CHANGELOG.md` formatting and `ids` terminology findings.
+- `uv run pre-commit run --all-files` still reports the inherited release-owned `CHANGELOG.md` end-of-file condition; the file was restored. Pre-commit over every branch-changed file passed all applicable hooks before this record; rerun it after this entry as required.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
+## [2026-12-12 14:26] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `TODO.md`, and `SUMMARY.md`
+
+**Summary:**
+Document installation with `uv tool install .`, installed-executable examples for every command, quoted multiword names, and mixed-case enum input.
+Explain canonical case-insensitive choices, the shared six-column table, completion timestamps and reset placeholders, safe name escaping, and uninstallation without deleting project or global task files. Mark the three completed CLI-usability approach items.
+
+**Rationale:**
+The usage guidance reflects the installed CLI while preserving existing command, storage, ordering, and error contracts. Explicit data retention makes `uv tool uninstall task-tracker` safe to follow without implying that task files are removed.
+
+**RED/GREEN Evidence:**
+
+- RED: `grep -n '^## Usage' README.md`, `grep -nF 'uv tool uninstall task-tracker' README.md`, and `grep -ni 'case-insensitive' README.md` each exited 1. The obsolete `the date completed is not shown` statement was present at line 107.
+- GREEN: the same checks found one Usage heading at line 87, the uninstall command at line 110, and case-insensitive guidance at line 129. The obsolete statement check exited 1, and `README.md` names ID, Status, Priority, Due, Completed, and Name.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 526 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook repeated the inherited edit to release-owned `CHANGELOG.md`. The file was restored unchanged. `uv run pre-commit run --files README.md TODO.md SUMMARY.md` passed every applicable hook over the complete Task 3 file set.
+- `act push -j build --container-architecture linux/amd64 --env RUN_LOCAL=true --env DEFAULT_BRANCH=main` was unavailable with exit 127. The pinned Super Linter v8.7.0 Docker fallback ran with an equivalent explicit read-only Git `--mount`;
+  its repeat exited 2 on pre-existing Markdown, terminology, formatting, and pylint findings. The new `README.md` line-length finding was fixed, and no `README.md` findings remained. Out-of-scope files, including `CHANGELOG.md`, were left unchanged.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
+## [2026-12-12 14:15] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, the shared CLI table test helper, list/printable/output/update tests, and `SUMMARY.md`
+
+**Summary:**
+Render every non-empty `list` and `list --all` result through one standard-library table with ID, Status, Priority, Due, Completed, and Name columns.
+Show ISO completion timestamps and `-` placeholders, right-align only IDs, preserve whole multiword names, and size every column from its rendered header and cells. Add table-aware regression checks for ordering, escaping, Unicode, encoding fallback, empty listings, broken pipes, and reopening a DONE task.
+
+**Rationale:**
+A shared renderer gives both list forms one schema without adding a runtime dependency or changing domain, storage, locking, ordering, or `_show`.
+Names are unsafe-character escaped and literal `|` delimiters become `\x7c` before cells are measured, preventing injected rows or columns while retaining correct padding.
+`_printable` remains the final terminal- and stream-encoding-escaping path and leaves the resulting ASCII escape sequences undoubled.
+
+**RED/GREEN Evidence:**
+
+- RED: `uv run pytest tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py -q` produced 33 failures and 87 passes.
+  The exact DONE fixture remained a borderless row without its completion date; parsed rows were empty and the new header, escaping, encoding, broken-pipe, and reopen checks failed against the old format. Expectations were not changed to match that output.
+- GREEN: the same command passed all 120 focused tests, including the exact six-column table, visible completion date, dynamic equal-width lines, safe delimiters, and reopened-task placeholder.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 526 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook again removed the inherited extra terminal empty line from out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored, leaving the release file unchanged.
+- `uv run pre-commit run --files src/task_tracker/cli.py tests/helpers.py tests/test_cli_list.py tests/test_cli_printable.py tests/test_cli_output.py tests/test_cli_update.py SUMMARY.md` passed every applicable hook over the complete Task 2 file set and left no formatting changes.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
+## [2026-12-12 14:06] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, the shared CLI test helper, add/update command tests, the approved CLI usability design and plan, `TODO.md`, and `SUMMARY.md`
+
+**Summary:**
+Clarify `add` and `update` name help with double-quote guidance and a `"Pay rent"` example. Normalize priority and status labels to uppercase before argparse checks the unchanged canonical choices, so every case variant stores the correct enum member while unknown values still exit 2 without writing task data. Add the approved three-task CLI usability design and implementation plan.
+
+**Rationale:**
+Normalizing at the CLI boundary accepts case-insensitive input without changing domain enums, stored JSON labels, storage behavior, or runtime dependencies. Retaining argparse `choices` keeps canonical error guidance and the existing exit-code contract. The invalid-value tests prove that near-matches remain invalid and that rejected commands do not create or rewrite files.
+
+**RED/GREEN Evidence:**
+
+- RED: `uv run pytest tests/test_cli_add.py tests/test_cli_update.py -q` produced 14 failures and 55 passes. Every priority/status normalization test failed on its lowercase input with argparse exit 2; the add/update help tests failed on absent quoting and case-insensitive guidance, and the existing update-help check failed on `new task name`.
+- GREEN: the same command passed all 69 focused tests, including every enum case variant and every invalid-value no-write check.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 521 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook removed a pre-existing extra terminal empty line from the out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored. A follow-up pre-commit run over every Task 1 file passed all applicable hooks, leaving no task-file formatting changes.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
 ## [2026-12-12 13:12] Commit Summary
 
 **Change Type:** Docs

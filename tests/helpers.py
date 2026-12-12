@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from task_tracker import main
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
@@ -33,9 +34,44 @@ OCT_1_NINE = datetime(2026, 10, 1, 9, 0)  # noqa: DTZ001
 DEC_1 = datetime(2026, 12, 1)  # noqa: DTZ001
 
 
+def _case_variants(text: str) -> list[str]:
+    alternating = "".join(
+        character.upper() if index % 2 else character.lower()
+        for index, character in enumerate(text)
+    )
+    return [text.lower(), text.upper(), text.capitalize(), alternating]
+
+
+def _assert_name_and_enum_help(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    argv: list[str],
+):
+    monkeypatch.setenv("COLUMNS", "200")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(argv)
+
+    help_text = capsys.readouterr().out
+    assert exit_info.value.code == 0
+    assert "double quotes" in help_text
+    assert '"Pay rent"' in help_text
+    assert "case-insensitive" in help_text
+
+
+def _table_rows(output: str) -> list[list[str]]:
+    rows = []
+    for line in output.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.split("|")[1:-1]]
+        if cells[0] != "ID":
+            rows.append(cells)
+    return rows
+
+
 def _listed_names(capsys: pytest.CaptureFixture[str]) -> list[str]:
-    # Each line ends with the task's name, and the names used here are one word.
-    return [line.split()[-1] for line in capsys.readouterr().out.splitlines()]
+    return [row[-1] for row in _table_rows(capsys.readouterr().out)]
 
 
 def _stored(

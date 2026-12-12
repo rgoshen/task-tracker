@@ -16,9 +16,12 @@ from helpers import (
     NOV_1,
     OCT_1_NINE,
     OCT_5,
+    _assert_name_and_enum_help,
     _assert_one_line_error,
+    _case_variants,
     _done,
     _stored,
+    _table_rows,
 )
 
 from task_tracker import main
@@ -51,6 +54,32 @@ def test_update_changes_the_name_and_priority_of_the_given_task_only(
 
 
 @pytest.mark.usefixtures("fixed_clock")
+@pytest.mark.parametrize("priority", list(Priority))
+def test_update_normalizes_each_priority_case_variant(
+    project: Path, priority: Priority
+):
+    for label in _case_variants(priority.value):
+        save([_stored(1, "Buy milk")], project)
+
+        exit_code = main(["update", "1", "--priority", label])
+
+        assert exit_code == 0
+        assert load(project)[0].priority is priority
+
+
+@pytest.mark.usefixtures("fixed_clock")
+@pytest.mark.parametrize("status", list(Status))
+def test_update_normalizes_each_status_case_variant(project: Path, status: Status):
+    for label in _case_variants(status.value):
+        save([_stored(1, "Buy milk")], project)
+
+        exit_code = main(["update", "1", "--status", label])
+
+        assert exit_code == 0
+        assert load(project)[0].status is status
+
+
+@pytest.mark.usefixtures("fixed_clock")
 def test_update_to_done_sets_date_completed_to_the_clock(project: Path):
     save([_stored(1, "Buy milk")], project)
 
@@ -71,6 +100,23 @@ def test_update_away_from_done_clears_date_completed(project: Path, status: str)
     assert exit_code == 0
     assert (stored.status, stored.date_completed) == (Status(status), None)
     assert stored.updated == CLOCK
+
+
+@pytest.mark.usefixtures("fixed_clock")
+def test_reopening_a_done_task_clears_its_visible_completed_date(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_done(1, "Buy milk", OCT_5)], project)
+    main(["update", "1", "--status", "TO_DO"])
+    capsys.readouterr()
+
+    stored = load(project)[0]
+    main(["list"])
+
+    assert stored.date_completed is None
+    assert _table_rows(capsys.readouterr().out) == [
+        ["1", "TO_DO", "LOW", "-", "-", "Buy milk"]
+    ]
 
 
 @pytest.mark.usefixtures("fixed_clock")
@@ -132,16 +178,44 @@ def test_due_and_clear_due_together_exit_2_and_leave_the_file_unchanged(
 
 
 @pytest.mark.parametrize(
+    ("option", "value", "canonical_choices"),
+    [
+        ("--status", "DOING", ("TO_DO", "IN_PROGRESS", "DONE")),
+        ("--status", "doing", ("TO_DO", "IN_PROGRESS", "DONE")),
+        ("--status", "DoInG", ("TO_DO", "IN_PROGRESS", "DONE")),
+        ("--priority", "URGENT", ("CRITICAL", "HIGH", "MEDIUM", "LOW")),
+        ("--priority", "urgent", ("CRITICAL", "HIGH", "MEDIUM", "LOW")),
+        ("--priority", "UrGeNt", ("CRITICAL", "HIGH", "MEDIUM", "LOW")),
+    ],
+)
+def test_an_invalid_enum_case_variant_exits_2_and_leaves_the_file_unchanged(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    option: str,
+    value: str,
+    canonical_choices: tuple[str, ...],
+):
+    save([_stored(1, "Buy milk")], project)
+    before = project.read_bytes()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["update", "1", option, value])
+
+    error_line = capsys.readouterr().err.splitlines()[-1]
+    assert exit_info.value.code == 2
+    assert option in error_line
+    for choice in canonical_choices:
+        assert choice in error_line
+    assert project.read_bytes() == before
+
+
+@pytest.mark.parametrize(
     ("argv", "mention"),
     [
-        (["1", "--status", "DOING"], "--status"),
-        (["1", "--priority", "URGENT"], "--priority"),
         (["1", "--due", "tomorrow"], "--due"),
         *[([text, "--name", "x"], "whole number") for _, text in BAD_ID_CASES],
     ],
     ids=[
-        "unknown-status",
-        "unknown-priority",
         "due-not-a-date",
         *[name for name, _ in BAD_ID_CASES],
     ],
@@ -254,11 +328,17 @@ def test_update_with_no_option_exits_1_naming_the_options_and_leaves_the_file_al
     assert project.read_bytes() == before
 
 
+def test_update_help_explains_name_quoting_and_case_insensitive_enums(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    _assert_name_and_enum_help(capsys, monkeypatch, ["update", "--help"])
+
+
 @pytest.mark.parametrize(
     ("argument", "explanation"),
     [
         ("id", "ID of the task to change"),
-        ("--name", "new name"),
+        ("--name", "new task name"),
         ("--priority", "new priority"),
         ("--status", "new status"),
         ("--due", "YYYY-MM-DD"),
