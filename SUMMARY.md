@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-12 15:39] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md` and `SUMMARY.md`
+
+**Summary:**
+Address PR #44 review feedback by replacing both `--due 2027-01-15` walkthrough examples with `--due 2099-01-15`.
+
+**Rationale:**
+The previous example would stop working with `add` after 2027-01-15 because a past due date is now rejected. A far-future date keeps the copied command sequence valid in practice without changing the documented behavior.
+
+**Verification:**
+
+- `README.md` check: the old date is absent and `--due 2099-01-15` occurs exactly twice, once in each command walkthrough.
+- `uv run pytest --cov=task_tracker --cov-fail-under=95`, `uv run pre-commit run --all-files`, and the pinned Super Linter fallback are run before pushing the review response.
+
+**References:**
+
+- PR #44 inline review comment `discussion_r4901004036`
+
 ## [2026-12-12 15:21] Commit Summary
 
 **Change Type:** Fix

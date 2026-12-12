@@ -95,7 +95,7 @@ uv tool install .
 Use the installed `task-tracker` executable. Double-quote task names that contain spaces:
 
 ```bash
-task-tracker add "Pay rent" --priority hIgH --due 2027-01-15
+task-tracker add "Pay rent" --priority hIgH --due 2099-01-15
 task-tracker list
 task-tracker list --all
 task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
@@ -117,7 +117,7 @@ Uninstalling does not remove project task files or the global task file: `tasks.
 ### Adding, listing, updating and deleting tasks
 
 ```bash
-uv run task-tracker add "Pay rent" --priority HIGH --due 2027-01-15
+uv run task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
 uv run task-tracker list
 uv run task-tracker list --all
 uv run task-tracker update 1 --status DONE
