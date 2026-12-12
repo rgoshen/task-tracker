@@ -769,6 +769,54 @@ Steps:
 - **`delete` still reads once before the prompt, unlocked.** That is M6's design: the lock closes the load-to-save window, and the prompt window stays as M6 documented it.
 - **The 20-process tests take seconds.** Each child pays a Python start-up; the critical sections are milliseconds. `_run_in_a_new_process` writes one shared `errors.txt`, so step 2 uses a variant that gives every child its own stderr target.
 
+## [2026-12-10] Feature: Split tests/test_cli.py
+
+**Objective:**
+Split `tests/test_cli.py` (2,357 lines, 226 of the suite's 501 tests) per issue #32. A pure move: no new assertions, no dropped tests, no change under `src/`. The shared fixtures, clock constants, and helpers live once in `tests/conftest.py`; every command and concern gets its own module.
+
+**Approach:**
+Branch `feature/split-test-cli-32` (from `develop`). One atomic commit per module, each with its own `SUMMARY.md` entry. The plan is `docs/superpowers/plans/2026-12-10-split-test-cli.md`; its move procedure and per-task boundaries are normative.
+
+1. Paper (this commit): this entry and the plan document. Commit: `docs(plan): plan the split of tests/test_cli.py`.
+2. `tests/conftest.py`: the fixtures (`project`, `home` autouse, `_plain_help` autouse, `fixed_clock`), the twelve clock constants, the helpers (`_stored`, `_done`, `_listed_names`, `_assert_one_line_error`, `_answer_with`, `_run_in_a_new_process`) and `BAD_ID_CASES`; `test_location.py` loses its local `home` fixture. Commit: `test(cli): move the shared fixtures and helpers into conftest.py`.
+3. Each section moves to its own module, in order: `test_cli_add.py`, `test_cli_list.py`, `test_cli_errors.py`, `test_cli_output.py`, `test_cli_printable.py`, `test_cli_update.py`, `test_cli_delete.py`, `test_cli_location.py`, `test_cli_concurrency.py`. One commit each: `test(cli): move the <x> tests into <module>.py`.
+4. Remove the emptied `tests/test_cli.py` (its `# pylint: disable=too-many-lines` goes with it) and run the full gate: 501 tests, 100% coverage, the CI-version linters, JSCPD at threshold 0, codespell, pre-commit; tick issue #32's boxes. Commit: `test(cli): remove test_cli.py after the split`. Push and the PR into `develop` wait for the project owner.
+
+**Tests:**
+
+- No new tests. The gate is unchanged and runs after every commit: `uv run pytest --cov=task_tracker --cov-report=term -q` gives 501 passed and `TOTAL ... 100%`.
+- The six `task_tracker.cli.load` / `save` / `locked` patch sites move verbatim (two in the list module, one in delete, three in concurrency); those modules passing is the proof the targets still resolve.
+- JSCPD at threshold 0 reports 0 clones; `# pylint: disable=too-many-lines` is gone with the module.
+
+**Risks & Trade-offs:**
+
+- **The autouse `home` fixture now reaches modules that never had it.** `test_storage.py`, `test_locking.py`, `test_task.py`, `test_task_list.py`, `test_priority.py` and `test_architecture.py` get a fake `HOME`. None of them reads `HOME`; the full suite after every commit is the proof.
+- **`from conftest import ...` is new to this lint stack.** pytest's prepend import mode puts `tests/` on `sys.path`, and ruff, mypy and pyright resolve the same-directory module. CI isort marks only `task_tracker` as first-party, so it may want `conftest` added to `known_first_party` in `.github/linters/.isort.cfg`; the fallback is one word in that file, recorded in the plan's Review Focus 2.
+- **`_snapshot` stays delete-private** although issue #32 lists it among the shared helpers: it is used only inside the delete section. The criterion is that shared helpers live once in conftest; a single-module helper stays with its module. Recorded as a decision, not an oversight.
+- **JSCPD at threshold 0 flags any pasted helper.** The plan's shared-vs-private table is the decision list; the final gate re-runs JSCPD over the split.
+
+## [2026-12-10] Fix: PR #38 review
+
+**Objective:**
+Make the split test tree importable under any pytest import mode. The review reproduced that the eight command test modules importing shared values with `from conftest import ...` work only under the default `prepend` mode: under `--import-mode=importlib` all eight fail with `ModuleNotFoundError: No module named 'conftest'`, only 313 of 501 tests collect, and the base branch collects 501
+under the same flag.
+
+**Approach:**
+The reviewer's helper-module option. The clock constants, `BAD_ID_CASES`, `_ERRORS_FILE`, and the six helper functions move from `tests/conftest.py` to a new `tests/helpers.py`; `conftest.py` keeps only the four fixtures, which pytest discovers and injects by name, so no module imports `conftest` any more. `[tool.pytest.ini_options]` gains `pythonpath = ["tests"]` in `pyproject.toml`: it
+puts `tests/` on `sys.path` for the session in every import mode, which is what the pytest docs' importlib section says a test-tree utility module needs. `conftest.py`'s `fixed_clock` imports `CLOCK` from `helpers`; the eight modules' import lines change from `conftest` to `helpers` and nothing else about them changes. Commit: `fix(tests): make the shared test utilities import-mode
+independent`.
+
+**Tests:**
+
+- No new tests; the suite is the gate. 501 collected and 501 passed under the default mode and `--import-mode=prepend`, `--import-mode=append`, and `--import-mode=importlib`; coverage stays at 100%.
+- CI-version linters (ruff 0.15.17, isort 8.0.1, black 26.5.1, flake8 7.3.0, mypy 2.1.0, pylint 4.0.6 CI-style at 10.00/10), pyright, pre-commit, JSCPD at threshold 0 (0 clones), and codespell are clean over the recursive file set.
+
+**Risks & Trade-offs:**
+
+- **`pythonpath` is session-global.** It puts `tests/` on `sys.path` for the run, so a module named `helpers` elsewhere would be shadowed by it; no such module exists here, and only test code imports from `tests/`.
+- **Fixtures stay in `conftest.py`; utilities move.** The pytest docs draw exactly this line: fixtures "are discovered automatically by pytest", while utility modules "imported by other tests directly" are the ones importlib cannot see. The split keeps future fixtures working without touching `sys.path`.
+- **Helper bodies are unchanged.** Only the module each value lives in changes, so the duplicate-code picture is unchanged: JSCPD reports 0 clones and pylint CI-style reports 10.00/10.
+
 [ast]: https://docs.python.org/3/library/ast.html
 [namespace packages]: https://docs.python.org/3/reference/import.html#namespace-packages
 [uv build backend]: https://docs.astral.sh/uv/concepts/build-backend/
