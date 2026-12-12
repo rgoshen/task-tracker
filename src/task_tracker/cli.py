@@ -127,18 +127,35 @@ def _delete(args: argparse.Namespace, path: Path) -> list[str]:
     return [f"Deleted task {task.id}: {task.name}"]
 
 
-_STATUS_WIDTH = max(map(len, Status))
-_PRIORITY_WIDTH = max(map(len, Priority))
-# Every datetime prints as YYYY-MM-DDTHH:MM:SS (D6), 19 characters.
-_DATETIME_WIDTH = 19
+def _table(tasks: list[Task]) -> list[str]:
+    """Render non-empty task results as a six-column ASCII table."""
+    headers = ["ID", "STATUS", "PRIORITY", "DUE", "COMPLETED", "NAME"]
+    rows = [
+        [
+            str(task.id),
+            task.status.value,
+            task.priority.value,
+            task.due.isoformat() if task.due else "-",
+            task.date_completed.isoformat() if task.date_completed else "-",
+            # Escape before measuring so the padding matches the printed name.
+            _UNSAFE.sub(_escape, task.name).replace("|", r"\x7c"),
+        ]
+        for task in tasks
+    ]
+    widths = [
+        max(len(header), *(len(row[column]) for row in rows))
+        for column, header in enumerate(headers)
+    ]
+    border = "+" + "+".join("-" * (width + 2) for width in widths) + "+"
 
+    def draw_row(cells: list[str]) -> str:
+        aligned = [
+            f"{cell:>{width}}" if column == 0 else f"{cell:<{width}}"
+            for column, (cell, width) in enumerate(zip(cells, widths, strict=True))
+        ]
+        return f"| {' | '.join(aligned)} |"
 
-def _describe(task: Task) -> str:
-    due = task.due.isoformat() if task.due else "-"
-    return (
-        f"{task.id:>4}  {task.status:<{_STATUS_WIDTH}}  "
-        f"{task.priority:<{_PRIORITY_WIDTH}}  {due:<{_DATETIME_WIDTH}}  {task.name}"
-    )
+    return [border, draw_row(headers), border, *map(draw_row, rows), border]
 
 
 def _list(args: argparse.Namespace, path: Path) -> list[str]:
@@ -151,7 +168,7 @@ def _list(args: argparse.Namespace, path: Path) -> list[str]:
         # Under `--all` the done tasks count too, so "current" would mislead.
         scope = "tasks" if args.include_done else "current tasks"
         return [f"No {scope} in {path}"]
-    return [_describe(task) for task in shown]
+    return _table(shown)
 
 
 # What is escaped, because it moves the cursor, sends commands to the terminal,
@@ -300,6 +317,11 @@ def _task_id(text: str) -> int:
     )
 
 
+def _enum_label(text: str) -> str:
+    """Normalize an enum label before argparse checks its canonical choices."""
+    return text.upper()
+
+
 # Shared by `add` and `update`, so a change to what they accept is made once. The
 # choices are plain strings, not `Priority` members: see the note in `_build_parser`.
 _PRIORITIES = [priority.value for priority in Priority]
@@ -348,12 +370,21 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     add = commands.add_parser("add", help="add a task")
-    add.add_argument("name")
-    # No `type=`: argparse converts before it checks `choices`, so a converter
-    # would fail first with a message that lists nothing. The choices are plain
-    # strings because argparse prints each one with `repr`, and `Task` turns the
-    # checked string into a `Priority`.
-    add.add_argument("--priority", "-p", choices=_PRIORITIES, default=Priority.LOW)
+    add.add_argument(
+        "name",
+        help='task name; use double quotes for names with spaces, e.g. "Pay rent"',
+    )
+    # argparse converts before it checks `choices`, so this accepts case variants
+    # without widening the choices. The choices are plain strings because argparse
+    # prints each one with `repr`, and `Task` turns the checked string into a `Priority`.
+    add.add_argument(
+        "--priority",
+        "-p",
+        type=_enum_label,
+        choices=_PRIORITIES,
+        default=Priority.LOW,
+        help="priority (case-insensitive)",
+    )
     add.add_argument("--due", "-D", **_DUE_OPTION)
     add.set_defaults(run=_add)
     listing = commands.add_parser(
@@ -370,20 +401,28 @@ def _build_parser() -> argparse.ArgumentParser:
     update = commands.add_parser("update", help="change a stored task")
     update.add_argument("id", type=_task_id, help="ID of the task to change")
     # Defaults are `None` so that a missing option is told apart from one given
-    # with the default value. As in `add`, no `type=`: argparse would convert before
-    # it checks `choices`.
-    update.add_argument("--name", "-n", help="new name")
+    # with the default value.
+    update.add_argument(
+        "--name",
+        "-n",
+        help='new task name; use double quotes for names with spaces, e.g. "Pay rent"',
+    )
     update.add_argument(
         "--priority",
         "-p",
+        type=_enum_label,
         choices=_PRIORITIES,
-        help="new priority",
+        help="new priority (case-insensitive)",
     )
     update.add_argument(
         "--status",
         "-s",
+        type=_enum_label,
         choices=[status.value for status in Status],
-        help="new status (DONE sets the date completed, leaving DONE clears it)",
+        help=(
+            "new status (DONE sets the date completed, leaving DONE clears it); "
+            "case-insensitive"
+        ),
     )
     # Mutually exclusive: a date and "no date" in one command contradict each other.
     due = update.add_mutually_exclusive_group()
