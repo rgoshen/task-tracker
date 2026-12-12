@@ -851,7 +851,7 @@ Keep the changelog generator and release workflow unchanged. Add `[Changelog](CH
 
 - Run the README-link and M9-criterion grep checks before editing and confirm both fail for the missing text, then rerun them and confirm exactly one match each.
 - Run `./scripts/test_bump_version.sh` to verify the existing generator's Added, Fixed, Changed, and chore-only behavior.
-- Run `uv run pytest`, `uv run pre-commit run --all-files`, and the full `act` build job; repeat the documentation checks if a formatting hook changes Markdown.
+- Run `uv run pytest` and `uv run pre-commit run --all-files`; run the full `act` build job when available or Step 10's direct Super Linter Docker fallback otherwise. Repeat the documentation checks if a formatting hook changes Markdown.
 
 **Risks & Trade-offs:**
 

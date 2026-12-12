@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-12 13:00] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/superpowers/plans/2026-12-12-versioned-changelog.md` Step 10, the M9 `TODO.md` verification wording, and `SUMMARY.md`
+
+**Summary:**
+Keep the literal `act push -j build` command as the preferred full-lint verification when `act` is available, and explicitly accept the already-used direct Super Linter v8.7.0 Docker run when it is unavailable.
+Record the common-Git read-only mount, `.venv` tmpfs mask, reproducible command and log path, zero-exit requirement, and committed-file-set requirement. Align the `TODO.md` entry and state that Act-specific workflow emulation remains unverified in the fallback.
+
+**Rationale:**
+The review ruling distinguishes the specification's required Markdown quality evidence from Act's workflow emulation. The direct pinned-image run supplies the required lint evidence, but the plan had to accept it explicitly rather than leave the literal Act-only requirement incomplete.
+The amendment changes no host setup, release automation, generated changelog, `README.md` link, or M9 acceptance criterion.
+
+**Verification:**
+
+- RED checks for the tmpfs mount, Act-emulation limitation, and original fallback log path each exited 1 before the amendment. GREEN checks now find the command, limitation, and log path in Step 10; the literal Act command remains present.
+- The required `README.md` link remains at `README.md:9`, and the exact M9 criterion remains at `docs/implementation-plan.md:436`.
+- Markdownlint first reported two over-400-character paragraphs, at 552 and 488 characters. After content-preserving rewraps, focused markdownlint, Prettier, textlint terminology, and codespell checks pass for the amended plan, aligned `TODO.md` entry, and this summary.
+- `uv run pre-commit run --all-files` passes all eight hooks. This Markdown-only amendment does not require a full pytest rerun.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: M9 versioned changelog visibility
+- Issue: #13
+
 ## [2026-12-12 12:53] Commit Summary
 
 **Change Type:** Docs

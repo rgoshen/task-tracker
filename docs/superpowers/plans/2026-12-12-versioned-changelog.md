@@ -100,11 +100,34 @@ Run `uv run pytest`; expected: all tests pass with total coverage at least 95. R
 
 - [ ] **Step 10: Run the full lint workflow**
 
+When `act` is available, run this preferred command:
+
 ```bash
 act push -j build --container-architecture linux/amd64 --env RUN_LOCAL=true --env DEFAULT_BRANCH=main
 ```
 
-Expected: the build job completes successfully, including Markdown linting and terminology checks.
+When `act` is unavailable, the accepted fallback is a direct run of the same pinned Super Linter v8.7.0 image. The specification requires verified Markdown quality, not Act itself.
+In this checkout, the worktree's `.git` file references the common Git directory through a host absolute path, so mount that directory read-only at the same path for Git to work in the container.
+Mask the host-local `.venv` with a tmpfs mount so directory-wide Biome checks see the clean-checkout file set instead of installed dependencies. From the repository root, run:
+
+```bash
+docker run --rm --platform linux/amd64 \
+  -e RUN_LOCAL=true \
+  -e DEFAULT_BRANCH=main \
+  -e FILTER_REGEX_EXCLUDE='\.serena/|\.claude/' \
+  -e LOG_LEVEL=DEBUG \
+  -v "$PWD:/tmp/lint" \
+  -v "/Users/rickgoshen/workspaces/python_workspace/task-tracker/.git:/Users/rickgoshen/workspaces/python_workspace/task-tracker/.git:ro" \
+  --mount type=tmpfs,destination=/tmp/lint/.venv \
+  ghcr.io/super-linter/super-linter:v8.7.0 \
+  > .superpowers/sdd/2026-12-12-versioned-changelog/step-10-super-linter-postcommit.log 2>&1
+```
+
+The original successful fallback log is `.superpowers/sdd/2026-12-12-versioned-changelog/step-10-super-linter-postcommit.log`.
+
+Expected: the preferred Act build job completes successfully, or the Docker fallback exits 0. Run the fallback after the commit being verified, or repeat it after that commit, so the checked committed file set contains all committed documents.
+Inspect the log for the versioned-changelog plan and specification and for `Captured exit code: 0`. Markdown linting, formatting, spelling, and terminology checks must succeed.
+Act-specific workflow emulation remains unverified in the fallback.
 
 - [ ] **Step 11: Prepend the commit summary**
 
