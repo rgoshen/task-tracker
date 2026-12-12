@@ -3,10 +3,12 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from helpers import (
+    CLOCK,
     NOV_2,
     NOV_2_TIMED,
     _assert_name_and_enum_help,
@@ -17,6 +19,17 @@ from task_tracker import main
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.task import Task
 from task_tracker.infrastructure.storage import load, save
+
+
+class _FrozenDatetime:
+    @staticmethod
+    def now() -> datetime:
+        return CLOCK
+
+
+@pytest.fixture(autouse=True)
+def _fixed_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("task_tracker.cli.datetime", _FrozenDatetime)
 
 
 def test_add_stores_a_first_task_with_id_1_and_prints_the_id(
@@ -89,6 +102,27 @@ def test_add_with_a_bad_due_date_exits_2_naming_the_flag_and_the_format(
     assert "fromisoformat" not in error
     assert "Traceback" not in error
     assert not project.exists()
+
+
+@pytest.mark.parametrize("due", ["2026-10-30", "2026-10-30T23:59:59"])
+def test_add_with_a_past_due_date_exits_2_and_creates_no_file(
+    project: Path, capsys: pytest.CaptureFixture[str], due: str
+):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["add", "Pay rent", "--due", due])
+
+    error_line = capsys.readouterr().err.splitlines()[-1]
+    assert exit_info.value.code == 2
+    assert "today (2026-10-31)" in error_line
+    assert repr(due) in error_line
+    assert not project.exists()
+
+
+def test_add_with_a_due_date_of_today_is_accepted(project: Path):
+    exit_code = main(["add", "Pay rent", "--due", "2026-10-31T00:00:00"])
+
+    assert exit_code == 0
+    assert load(project)[0].due == datetime(2026, 10, 31)  # noqa: DTZ001
 
 
 def test_add_with_a_time_of_day_keeps_the_time(project: Path):

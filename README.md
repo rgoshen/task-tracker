@@ -95,7 +95,7 @@ uv tool install .
 Use the installed `task-tracker` executable. Double-quote task names that contain spaces:
 
 ```bash
-task-tracker add "Pay rent" --priority hIgH --due 2026-11-02
+task-tracker add "Pay rent" --priority hIgH --due 2027-01-15
 task-tracker list
 task-tracker list --all
 task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
@@ -117,7 +117,7 @@ Uninstalling does not remove project task files or the global task file: `tasks.
 ### Adding, listing, updating and deleting tasks
 
 ```bash
-uv run task-tracker add "Pay rent" --priority HIGH --due 2026-11-02
+uv run task-tracker add "Pay rent" --priority HIGH --due 2027-01-15
 uv run task-tracker list
 uv run task-tracker list --all
 uv run task-tracker update 1 --status DONE
@@ -131,14 +131,14 @@ Priority and status values are case-insensitive but restricted to the canonical 
 - Which list a command works on: with no option, `tasks.json` in the current directory. `--global` (`-g`) selects `tasks.json` in `~/.task-tracker/`, and `--dir PATH` (`-d`) selects `tasks.json` in `PATH`. They cannot be given together.
   `--dir` takes a relative `PATH` from the current directory and expands a leading `~` (a shell does not expand it in `--dir=~/x`). The first `add` creates a missing directory for its owner only (the file is owner-only too); `list` on one that does not exist prints the empty-list message and creates nothing.
   Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
-- `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused.
+- `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused, and the date cannot be before today.
 - `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
   Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders.
 - `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
   Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
 - `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
-  `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), and `--due` (`-D`) change those fields, and `--clear-due` (`-C`) removes the due date. `--due` and `--clear-due` cannot be given together. `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
+  `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), and `--due` (`-D`) change those fields, and `--clear-due` (`-C`) removes the due date. `--due` may be a past date. `--due` and `--clear-due` cannot be given together. `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
   Giving a task the values it already has changes nothing: the file is not written, `updated` does not move, and the line is `No change to task ID: NAME` (exit code 0). Moving a task to `DONE` sets its date completed to now, or to its stop time if the clock is behind it (after a change of time zone, for one). `updated` likewise never moves back.
   Moving a `DONE` task to `TO_DO` or `IN_PROGRESS` clears it, and `DONE` to `DONE` keeps the original. `created`, the ID, `description`, `start`, and `stop` cannot be changed by `update`.
   A change the task rules refuse, or an `update` with no option to change, is refused and the file is left unchanged.
@@ -147,7 +147,7 @@ Priority and status values are case-insensitive but restricted to the canonical 
   The prompt goes to standard output, so it is not visible when standard output is redirected to a file. A script can answer on standard input (`echo y | task-tracker delete 1`); a `--yes` flag is not built.
   With no answer (standard input empty, at its end, not valid text or closed; standard output or error closed; Ctrl-C), nothing is deleted and the command exits with code 1. On a terminal the error starts on its own line.
   If the task changed or was removed while the prompt was open, nothing is deleted and the command exits with code 1.
-- Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local date or date and time, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
+- Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
   1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
   a home directory that cannot be found or is not an absolute path, for `--global` or for the `~` of a `--dir`, or a `~name` with no such user).
   An error prints one line on standard error and never a traceback.
