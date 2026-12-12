@@ -300,6 +300,11 @@ def _task_id(text: str) -> int:
     )
 
 
+def _enum_label(text: str) -> str:
+    """Normalize an enum label before argparse checks its canonical choices."""
+    return text.upper()
+
+
 # Shared by `add` and `update`, so a change to what they accept is made once. The
 # choices are plain strings, not `Priority` members: see the note in `_build_parser`.
 _PRIORITIES = [priority.value for priority in Priority]
@@ -348,12 +353,21 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     add = commands.add_parser("add", help="add a task")
-    add.add_argument("name")
-    # No `type=`: argparse converts before it checks `choices`, so a converter
-    # would fail first with a message that lists nothing. The choices are plain
-    # strings because argparse prints each one with `repr`, and `Task` turns the
-    # checked string into a `Priority`.
-    add.add_argument("--priority", "-p", choices=_PRIORITIES, default=Priority.LOW)
+    add.add_argument(
+        "name",
+        help='task name; use double quotes for names with spaces, e.g. "Pay rent"',
+    )
+    # argparse converts before it checks `choices`, so this accepts case variants
+    # without widening the choices. The choices are plain strings because argparse
+    # prints each one with `repr`, and `Task` turns the checked string into a `Priority`.
+    add.add_argument(
+        "--priority",
+        "-p",
+        type=_enum_label,
+        choices=_PRIORITIES,
+        default=Priority.LOW,
+        help="priority (case-insensitive)",
+    )
     add.add_argument("--due", "-D", **_DUE_OPTION)
     add.set_defaults(run=_add)
     listing = commands.add_parser(
@@ -370,20 +384,28 @@ def _build_parser() -> argparse.ArgumentParser:
     update = commands.add_parser("update", help="change a stored task")
     update.add_argument("id", type=_task_id, help="ID of the task to change")
     # Defaults are `None` so that a missing option is told apart from one given
-    # with the default value. As in `add`, no `type=`: argparse would convert before
-    # it checks `choices`.
-    update.add_argument("--name", "-n", help="new name")
+    # with the default value.
+    update.add_argument(
+        "--name",
+        "-n",
+        help='new task name; use double quotes for names with spaces, e.g. "Pay rent"',
+    )
     update.add_argument(
         "--priority",
         "-p",
+        type=_enum_label,
         choices=_PRIORITIES,
-        help="new priority",
+        help="new priority (case-insensitive)",
     )
     update.add_argument(
         "--status",
         "-s",
+        type=_enum_label,
         choices=[status.value for status in Status],
-        help="new status (DONE sets the date completed, leaving DONE clears it)",
+        help=(
+            "new status (DONE sets the date completed, leaving DONE clears it); "
+            "case-insensitive"
+        ),
     )
     # Mutually exclusive: a date and "no date" in one command contradict each other.
     due = update.add_mutually_exclusive_group()

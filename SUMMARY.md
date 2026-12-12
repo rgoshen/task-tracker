@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-12 14:06] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, the shared CLI test helper, add/update command tests, the approved CLI usability design and plan, `TODO.md`, and `SUMMARY.md`
+
+**Summary:**
+Clarify `add` and `update` name help with double-quote guidance and a `"Pay rent"` example. Normalize priority and status labels to uppercase before argparse checks the unchanged canonical choices, so every case variant stores the correct enum member while unknown values still exit 2 without writing task data. Add the approved three-task CLI usability design and implementation plan.
+
+**Rationale:**
+Normalizing at the CLI boundary accepts case-insensitive input without changing domain enums, stored JSON labels, storage behavior, or runtime dependencies. Retaining argparse `choices` keeps canonical error guidance and the existing exit-code contract. The invalid-value tests prove that near-matches remain invalid and that rejected commands do not create or rewrite files.
+
+**RED/GREEN Evidence:**
+
+- RED: `uv run pytest tests/test_cli_add.py tests/test_cli_update.py -q` produced 14 failures and 55 passes. Every priority/status normalization test failed on its lowercase input with argparse exit 2; the add/update help tests failed on absent quoting and case-insensitive guidance, and the existing update-help check failed on `new task name`.
+- GREEN: the same command passed all 69 focused tests, including every enum case variant and every invalid-value no-write check.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95` passed 521 tests with 100% total coverage; `uv run pyright` reported 0 errors and 0 warnings.
+- `uv run pre-commit run --all-files` passed seven hooks but its end-of-file hook removed a pre-existing extra terminal blank line from the out-of-scope, release-owned `CHANGELOG.md`. That hook-made edit was restored. A follow-up pre-commit run over every Task 1 file passed all applicable hooks, leaving no task-file formatting changes.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: CLI help, validation and readable listings
+
 ## [2026-12-12 13:12] Commit Summary
 
 **Change Type:** Docs

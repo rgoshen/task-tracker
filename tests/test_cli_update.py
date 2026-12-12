@@ -17,6 +17,7 @@ from helpers import (
     OCT_1_NINE,
     OCT_5,
     _assert_one_line_error,
+    _case_variants,
     _done,
     _stored,
 )
@@ -48,6 +49,32 @@ def test_update_changes_the_name_and_priority_of_the_given_task_only(
     assert (changed.name, changed.priority) == ("Buy oat milk", Priority.HIGH)
     assert (changed.created, changed.updated) == (OCT_1_NINE, CLOCK)
     assert other == other_before
+
+
+@pytest.mark.usefixtures("fixed_clock")
+@pytest.mark.parametrize("priority", list(Priority))
+def test_update_normalizes_each_priority_case_variant(
+    project: Path, priority: Priority
+):
+    for label in _case_variants(priority.value):
+        save([_stored(1, "Buy milk")], project)
+
+        exit_code = main(["update", "1", "--priority", label])
+
+        assert exit_code == 0
+        assert load(project)[0].priority is priority
+
+
+@pytest.mark.usefixtures("fixed_clock")
+@pytest.mark.parametrize("status", list(Status))
+def test_update_normalizes_each_status_case_variant(project: Path, status: Status):
+    for label in _case_variants(status.value):
+        save([_stored(1, "Buy milk")], project)
+
+        exit_code = main(["update", "1", "--status", label])
+
+        assert exit_code == 0
+        assert load(project)[0].status is status
 
 
 @pytest.mark.usefixtures("fixed_clock")
@@ -132,16 +159,44 @@ def test_due_and_clear_due_together_exit_2_and_leave_the_file_unchanged(
 
 
 @pytest.mark.parametrize(
+    ("option", "value", "canonical_choices"),
+    [
+        ("--status", "DOING", ("TO_DO", "IN_PROGRESS", "DONE")),
+        ("--status", "doing", ("TO_DO", "IN_PROGRESS", "DONE")),
+        ("--status", "DoInG", ("TO_DO", "IN_PROGRESS", "DONE")),
+        ("--priority", "URGENT", ("CRITICAL", "HIGH", "MEDIUM", "LOW")),
+        ("--priority", "urgent", ("CRITICAL", "HIGH", "MEDIUM", "LOW")),
+        ("--priority", "UrGeNt", ("CRITICAL", "HIGH", "MEDIUM", "LOW")),
+    ],
+)
+def test_an_invalid_enum_case_variant_exits_2_and_leaves_the_file_unchanged(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    option: str,
+    value: str,
+    canonical_choices: tuple[str, ...],
+):
+    save([_stored(1, "Buy milk")], project)
+    before = project.read_bytes()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["update", "1", option, value])
+
+    error_line = capsys.readouterr().err.splitlines()[-1]
+    assert exit_info.value.code == 2
+    assert option in error_line
+    for choice in canonical_choices:
+        assert choice in error_line
+    assert project.read_bytes() == before
+
+
+@pytest.mark.parametrize(
     ("argv", "mention"),
     [
-        (["1", "--status", "DOING"], "--status"),
-        (["1", "--priority", "URGENT"], "--priority"),
         (["1", "--due", "tomorrow"], "--due"),
         *[([text, "--name", "x"], "whole number") for _, text in BAD_ID_CASES],
     ],
     ids=[
-        "unknown-status",
-        "unknown-priority",
         "due-not-a-date",
         *[name for name, _ in BAD_ID_CASES],
     ],
@@ -254,11 +309,26 @@ def test_update_with_no_option_exits_1_naming_the_options_and_leaves_the_file_al
     assert project.read_bytes() == before
 
 
+def test_update_help_explains_name_quoting_and_case_insensitive_enums(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("COLUMNS", "200")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["update", "--help"])
+
+    help_text = capsys.readouterr().out
+    assert exit_info.value.code == 0
+    assert "double quotes" in help_text
+    assert '"Pay rent"' in help_text
+    assert "case-insensitive" in help_text
+
+
 @pytest.mark.parametrize(
     ("argument", "explanation"),
     [
         ("id", "ID of the task to change"),
-        ("--name", "new name"),
+        ("--name", "new task name"),
         ("--priority", "new priority"),
         ("--status", "new status"),
         ("--due", "YYYY-MM-DD"),

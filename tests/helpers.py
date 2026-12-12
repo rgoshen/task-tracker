@@ -33,6 +33,14 @@ OCT_1_NINE = datetime(2026, 10, 1, 9, 0)  # noqa: DTZ001
 DEC_1 = datetime(2026, 12, 1)  # noqa: DTZ001
 
 
+def _case_variants(text: str) -> list[str]:
+    alternating = "".join(
+        character.upper() if index % 2 else character.lower()
+        for index, character in enumerate(text)
+    )
+    return [text.lower(), text.upper(), text.capitalize(), alternating]
+
+
 def _listed_names(capsys: pytest.CaptureFixture[str]) -> list[str]:
     # Each line ends with the task's name, and the names used here are one word.
     return [line.split()[-1] for line in capsys.readouterr().out.splitlines()]
