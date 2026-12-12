@@ -6,7 +6,7 @@
 Prevent `task-tracker add` from creating a task with a due date before today's local calendar date, while leaving `update --due` and existing overdue records unchanged.
 
 **Approach:**
-On `feature/reject-past-due-on-add`, add failing CLI tests first, then an add-specific argparse callable that reuses `_due` and compares calendar dates. Today is accepted; update remains permissive. Keep domain, storage, restore behavior, schema, and ordering unchanged, and update README examples and rules.
+On `feature/reject-past-due-on-add`, add failing CLI tests first, then an add-specific argparse callable that reuses `_due` and compares calendar dates. Today is accepted; update remains permissive. Keep domain, storage, restore behavior, schema, and ordering unchanged, and update `README.md` examples and rules.
 
 **Tests:**
 Add yesterday bare-date and timestamp cases that exit 2 and create no file; accept today at midnight and future dates; prove update still accepts a past date; run the full pytest suite with at least 95% coverage plus pyright, ruff, and pre-commit.

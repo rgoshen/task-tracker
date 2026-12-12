@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-12 15:21] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/test_cli_add.py`, the CLI-usability plan, `TODO.md`, and `SUMMARY.md`
+
+**Summary:**
+Resolve the final review's pinned Super Linter findings: replace the one-method frozen-datetime test class with `SimpleNamespace`, use explicit `README.md` and `TODO.md` file references, and replace the plural Pyright diagnostic label with singular wording.
+
+**Rationale:**
+Pre-commit's local hooks did not run the CI Super Linter configuration, so textlint, pylint, and codespell findings survived the first commit. The test behavior and date rule are unchanged; the fixture still freezes `cli.datetime` and exercises `_today` for coverage.
+
+**RED/GREEN Evidence:**
+
+- RED: the pinned Super Linter fallback exited 2 with six textlint terminology findings, pylint R0903 for `_FrozenDatetime`, and one codespell finding.
+- GREEN: focused textlint and codespell passed; the complete pinned Super Linter run on the final working tree exited 0, including Markdown, terminology, pylint, and codespell categories.
+
+**Verification:**
+
+- Full pytest passed 530 tests with 100% total coverage.
+- Pyright, ruff check, ruff format check, and `uv run pre-commit run --all-files` passed.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: Reject past due dates on add
+
 ## [2026-12-12 15:16] Commit Summary
 
 **Change Type:** Feature
@@ -7,7 +33,7 @@
 **Scope:** `src/task_tracker/cli.py`, add/update CLI tests, `README.md`, `TODO.md`, the approved design and plan, and `SUMMARY.md`
 
 **Summary:**
-Reject `add --due` dates before today's local calendar date with exit code 2 and no task file, while keeping today and future dates valid. Leave `update --due` permissive, preserve stored and restored overdue records, and replace past README examples with future dates.
+Reject `add --due` dates before today's local calendar date with exit code 2 and no task file, while keeping today and future dates valid. Leave `update --due` permissive, preserve stored and restored overdue records, and replace past `README.md` examples with future dates.
 
 **Rationale:**
 The rule belongs at the add CLI boundary rather than in `Task`, so this change prevents new-task typos without changing domain, storage, restore, ordering, or update behavior. Calendar-date comparison accepts today all day, matching the selected due-date semantics.
@@ -20,7 +46,7 @@ The rule belongs at the add CLI boundary rather than in `Task`, so this change p
 **Verification:**
 
 - `uv run pytest --cov=task_tracker --cov-fail-under=95`: 530 passed, 100% total coverage.
-- `uv run pyright`: 0 errors, 0 warnings, 0 informations.
+- `uv run pyright`: 0 errors, 0 warnings, 0 information diagnostics.
 - `uv run ruff check .` and `uv run ruff format . --check`: passed.
 - `uv run pre-commit run --all-files`: all hooks passed.
 

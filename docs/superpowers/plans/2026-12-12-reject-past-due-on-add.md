@@ -27,7 +27,7 @@
 - **Today’s boundary:** midnight today and later timestamps today must remain valid; Task 1 pins acceptance.
 - **Update divergence:** yesterday remains valid through `update --due`; Task 1 pins this behavior so the shared parser is not accidentally tightened.
 - **Existing stored overdue data:** restore and listing behavior remain unchanged; the existing domain/storage suites and focused regression run prove no new domain rule.
-- **Documentation examples:** current README due-date examples are past relative to the current date and must use future dates; Task 1 checks both command examples and the rule text.
+- **Documentation examples:** current `README.md` due-date examples are past relative to the current date and must use future dates; Task 1 checks both command examples and the rule text.
 
 ---
 
@@ -71,7 +71,7 @@ Add a today-acceptance test using `"2026-10-31T00:00:00"` and assert the stored 
 
 - [ ] **Step 3: Write the failing documentation checks**
 
-Before editing README, run:
+Before editing `README.md`, run:
 
 ```bash
 grep -nF 'cannot be before today' README.md
@@ -121,7 +121,7 @@ Run `uv run pytest --cov=task_tracker --cov-fail-under=95`, `uv run pyright`, `u
 
 - [ ] **Step 10: Record and commit**
 
-Prepend a `SUMMARY.md` entry with the change, add/update rationale, RED/GREEN evidence, and verification results. Stage only the source, two test files, README, TODO, SUMMARY, approved design, and this plan:
+Prepend a `SUMMARY.md` entry with the change, add/update rationale, RED/GREEN evidence, and verification results. Stage only the source, two test files, `README.md`, `TODO.md`, `SUMMARY.md`, approved design, and this plan:
 
 ```bash
 git add src/task_tracker/cli.py tests/test_cli_add.py tests/test_cli_update.py README.md TODO.md SUMMARY.md docs/superpowers/specs/2026-12-12-reject-past-due-on-add-design.md docs/superpowers/plans/2026-12-12-reject-past-due-on-add.md

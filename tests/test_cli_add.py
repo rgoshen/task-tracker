@@ -5,6 +5,7 @@
 
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from helpers import (
@@ -21,15 +22,9 @@ from task_tracker.domain.task import Task
 from task_tracker.infrastructure.storage import load, save
 
 
-class _FrozenDatetime:
-    @staticmethod
-    def now() -> datetime:
-        return CLOCK
-
-
 @pytest.fixture(autouse=True)
 def _fixed_today(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("task_tracker.cli.datetime", _FrozenDatetime)
+    monkeypatch.setattr("task_tracker.cli.datetime", SimpleNamespace(now=lambda: CLOCK))
 
 
 def test_add_stores_a_first_task_with_id_1_and_prints_the_id(
