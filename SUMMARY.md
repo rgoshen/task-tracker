@@ -1,5 +1,80 @@
 # Summary
 
+## [2026-12-12 13:12] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `docs/superpowers/plans/2026-12-12-versioned-changelog.md`, the M9 `TODO.md` entry, `SUMMARY.md`, and GitHub issue #13
+
+**Summary:**
+Add a separate unchecked post-release criterion immediately after merge-back in M9 and issue #13, requiring the operator to open `README.md` on `main` and `develop` and confirm that the changelog link resolves to the generated root file. Integrate that criterion into the implementation plan's interfaces, RED/GREEN checks, mirroring instructions, and final unchecked-box wording.
+Make Step 10 portable by deriving `COMMON_GIT_DIR` with `git rev-parse --git-common-dir` and `pwd -P`, using it for both read-only mount sides, and removing the author-specific path while preserving the pinned image, `.venv` mask, logging, and coverage requirements.
+
+**Rationale:**
+The final whole-branch review found that merge-back alone did not assign the specification's final link-resolution check to a release operator. It also found that the hardcoded common-Git path made the accepted Docker fallback specific to the author's checkout. Both fixes are documentation-only and leave the generated changelog and release automation untouched.
+
+**Verification:**
+
+- RED checks for the new local criterion, canonical directory assignment, and variable-based mount each exited 1 before editing; the author-specific path was present.
+- GREEN checks prove one exact local criterion at `docs/implementation-plan.md:439`, immediately after merge-back, and one unchanged `v0.2.0` content criterion at line 436. Issue #13 read-back proves exactly one new criterion after merge-back, with only that insertion and every older criterion unchanged.
+- The portable assignment and variable-based mount are present, and the author-specific path is absent from Step 10. Focused markdownlint, Prettier, textlint terminology, and codespell checks pass over all amended Markdown and this summary; three long paragraphs were rewrapped without changing content.
+- `uv run pre-commit run --all-files` passes all eight hooks. This Markdown-only change does not require a full pytest rerun. The revised post-commit fallback command and coverage evidence are recorded in the task report.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: M9 versioned changelog visibility
+- Issue: #13
+
+## [2026-12-12 13:00] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/superpowers/plans/2026-12-12-versioned-changelog.md` Step 10, the M9 `TODO.md` verification wording, and `SUMMARY.md`
+
+**Summary:**
+Keep the literal `act push -j build` command as the preferred full-lint verification when `act` is available, and explicitly accept the already-used direct Super Linter v8.7.0 Docker run when it is unavailable.
+Record the common-Git read-only mount, `.venv` tmpfs mask, reproducible command and log path, zero-exit requirement, and committed-file-set requirement. Align the `TODO.md` entry and state that Act-specific workflow emulation remains unverified in the fallback.
+
+**Rationale:**
+The review ruling distinguishes the specification's required Markdown quality evidence from Act's workflow emulation. The direct pinned-image run supplies the required lint evidence, but the plan had to accept it explicitly rather than leave the literal Act-only requirement incomplete.
+The amendment changes no host setup, release automation, generated changelog, `README.md` link, or M9 acceptance criterion.
+
+**Verification:**
+
+- RED checks for the tmpfs mount, Act-emulation limitation, and original fallback log path each exited 1 before the amendment. GREEN checks now find the command, limitation, and log path in Step 10; the literal Act command remains present.
+- The required `README.md` link remains at `README.md:9`, and the exact M9 criterion remains at `docs/implementation-plan.md:436`.
+- Markdownlint first reported two over-400-character paragraphs, at 552 and 488 characters. After content-preserving rewraps, focused markdownlint, Prettier, textlint terminology, and codespell checks pass for the amended plan, aligned `TODO.md` entry, and this summary.
+- `uv run pre-commit run --all-files` passes all eight hooks. This Markdown-only amendment does not require a full pytest rerun.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: M9 versioned changelog visibility
+- Issue: #13
+
+## [2026-12-12 12:53] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/implementation-plan.md`, `TODO.md`, `SUMMARY.md`, the versioned-changelog design and implementation plan, and GitHub issue #13
+
+**Summary:**
+Add the standalone `[Changelog](CHANGELOG.md)` link and one unchecked M9 acceptance criterion, mirrored exactly in issue #13, for verifying the generated `0.2.0` entry and its applicable Added, Fixed, and Changed sections. Include the design and implementation plan with Prettier and terminology corrections. Release automation and `CHANGELOG.md` remain untouched.
+
+**Rationale:**
+The generated changelog stays the single source of truth: the `README.md` link exposes it without creating a placeholder, and M9 verifies its contents only after the release workflow runs. Identical plan and issue criteria prevent release-scope drift.
+
+**Verification:**
+
+- Step 7 GREEN checks each print exactly one match: `README.md:9` and `docs/implementation-plan.md:436`. Issue #13 read-back confirms one identical criterion immediately after the release-PR item and preserves the merge-back item.
+- Step 8: `./scripts/test_bump_version.sh` prints `All bump-version tests passed.` Step 9: `uv run pytest` passes 501 tests; the CI coverage invocation passes 501 tests with 100% total coverage. All eight pre-commit hooks pass.
+- Direct markdownlint, Prettier, textlint terminology, and codespell checks pass over the changed Markdown and both new documents. Prettier first found two missing empty lines and textlint found bare file references; those findings were corrected and rerun to green.
+- Step 10: the required `act` command is unavailable (`command not found`, exit 127). The same Super Linter v8.7.0 image runs directly in Docker with the host Git directory mounted and the local `.venv` hidden, matching the clean-checkout file set; it exits 0 with Markdown, terminology, and Biome checks successful.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: M9 versioned changelog visibility
+- Issue: #13
+
 ## [2026-12-12 11:52] Commit Summary
 
 **Change Type:** Docs
