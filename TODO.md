@@ -845,17 +845,18 @@ No new tests; the change is documentation, and the suite is the unchanged baseli
 Make the automatically generated, versioned `CHANGELOG.md` discoverable and verifiable for the `v0.2.0` release without creating a second release-notes source.
 
 **Approach:**
-Keep the changelog generator and release workflow unchanged. Add `[Changelog](CHANGELOG.md)` after the `README.md` badge block, and add the same unchecked acceptance criterion to M9 in `docs/implementation-plan.md` and GitHub issue #13. The criterion checks the generated `0.2.0` heading, actual release date, and applicable Added, Fixed, and Changed sections for commits since `v0.1.0`.
+Keep the changelog generator and release workflow unchanged. Add `[Changelog](CHANGELOG.md)` after the `README.md` badge block, and add the same two unchecked acceptance criteria to M9 in `docs/implementation-plan.md` and GitHub issue #13.
+The first checks the generated `0.2.0` heading, actual release date, and applicable Added, Fixed, and Changed sections since `v0.1.0`; the second opens `README.md` on `main` and `develop` after release and merge-back to confirm that the link resolves to the generated root changelog.
 
 **Tests:**
 
-- Run the README-link and M9-criterion grep checks before editing and confirm both fail for the missing text, then rerun them and confirm exactly one match each.
+- Run the README-link and two M9-criteria grep checks before editing and confirm each fails for the missing text, then rerun them and confirm exactly one match and the required placement for each criterion.
 - Run `./scripts/test_bump_version.sh` to verify the existing generator's Added, Fixed, Changed, and chore-only behavior.
-- Run `uv run pytest` and `uv run pre-commit run --all-files`; run the full `act` build job when available or Step 10's direct Super Linter Docker fallback otherwise. Repeat the documentation checks if a formatting hook changes Markdown.
+- Run `uv run pytest` and `uv run pre-commit run --all-files`; run the full `act` build job when available or Step 10's portable direct Super Linter Docker fallback otherwise, with `COMMON_GIT_DIR` derived through `git rev-parse --git-common-dir` and `pwd -P`. Repeat the documentation checks if a formatting hook changes Markdown.
 
 **Risks & Trade-offs:**
 
-- The `README.md` link may have no target on the release branch. The post-merge release workflow creates `CHANGELOG.md` on `main`, and the merge back to `develop` makes it available there; do not create a placeholder or hand-edit generated entries.
+- The `README.md` link may have no target on the release branch. The post-merge release workflow creates `CHANGELOG.md` on `main`, and the merge back to `develop` makes it available there; do not create a placeholder or hand-edit generated entries. The final M9 criterion opens `README.md` on both branches after those steps and confirms that the link resolves.
 - Generated entry wording depends on Conventional Commit messages. Keeping the existing generator preserves one source of truth and avoids a separate manual release-notes step.
 
 [ast]: https://docs.python.org/3/library/ast.html

@@ -1,5 +1,30 @@
 # Summary
 
+## [2026-12-12 13:12] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `docs/superpowers/plans/2026-12-12-versioned-changelog.md`, the M9 `TODO.md` entry, `SUMMARY.md`, and GitHub issue #13
+
+**Summary:**
+Add a separate unchecked post-release criterion immediately after merge-back in M9 and issue #13, requiring the operator to open `README.md` on `main` and `develop` and confirm that the changelog link resolves to the generated root file. Integrate that criterion into the implementation plan's interfaces, RED/GREEN checks, mirroring instructions, and final unchecked-box wording.
+Make Step 10 portable by deriving `COMMON_GIT_DIR` with `git rev-parse --git-common-dir` and `pwd -P`, using it for both read-only mount sides, and removing the author-specific path while preserving the pinned image, `.venv` mask, logging, and coverage requirements.
+
+**Rationale:**
+The final whole-branch review found that merge-back alone did not assign the specification's final link-resolution check to a release operator. It also found that the hardcoded common-Git path made the accepted Docker fallback specific to the author's checkout. Both fixes are documentation-only and leave the generated changelog and release automation untouched.
+
+**Verification:**
+
+- RED checks for the new local criterion, canonical directory assignment, and variable-based mount each exited 1 before editing; the author-specific path was present.
+- GREEN checks prove one exact local criterion at `docs/implementation-plan.md:439`, immediately after merge-back, and one unchanged `v0.2.0` content criterion at line 436. Issue #13 read-back proves exactly one new criterion after merge-back, with only that insertion and every older criterion unchanged.
+- The portable assignment and variable-based mount are present, and the author-specific path is absent from Step 10. Focused markdownlint, Prettier, textlint terminology, and codespell checks pass over all amended Markdown and this summary; three long paragraphs were rewrapped without changing content.
+- `uv run pre-commit run --all-files` passes all eight hooks. This Markdown-only change does not require a full pytest rerun. The revised post-commit fallback command and coverage evidence are recorded in the task report.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: M9 versioned changelog visibility
+- Issue: #13
+
 ## [2026-12-12 13:00] Commit Summary
 
 **Change Type:** Docs

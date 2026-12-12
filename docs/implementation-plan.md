@@ -436,6 +436,7 @@ Branch `release/0.2.0` from `develop`. Covers feature 1.
 - [ ] After that merge, confirm that the first version entry in `CHANGELOG.md` matches `## [0.2.0] - YYYY-MM-DD`, using the actual release date, and that its applicable Added, Fixed, and Changed sections list the feature, fix, and breaking-change commits since `v0.1.0`.
 - [ ] After that merge, the Latest tag badge in `README.md` shows `v0.2.0`.
 - [ ] Merge `main` back into `develop`. The bot commits only to `main`, so otherwise `develop` keeps the old version and has no `CHANGELOG.md`.
+- [ ] After the release workflow and the merge back into `develop`, open `README.md` on both `main` and `develop` and confirm that its [Changelog](CHANGELOG.md) link resolves to the generated root `CHANGELOG.md`.
 
 **Think about:** how does `uv tool install` pick up a local project instead of a PyPI package? Where does it put the executable, and is that directory on your `PATH`?
 
