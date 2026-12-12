@@ -163,6 +163,16 @@ def test_due_sets_the_given_date_at_midnight_or_clears_it(
     assert load(project)[0].due == due
 
 
+@pytest.mark.usefixtures("fixed_clock")
+def test_update_with_a_past_due_date_is_accepted(project: Path):
+    save([_stored(1, "Buy milk", due=NOV_1)], project)
+
+    exit_code = main(["update", "1", "--due", "2026-10-30"])
+
+    assert exit_code == 0
+    assert load(project)[0].due == datetime(2026, 10, 30)  # noqa: DTZ001
+
+
 def test_due_and_clear_due_together_exit_2_and_leave_the_file_unchanged(
     project: Path, capsys: pytest.CaptureFixture[str]
 ):

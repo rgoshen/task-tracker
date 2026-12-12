@@ -1,5 +1,80 @@
 # Summary
 
+## [2026-12-12 15:39] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md` and `SUMMARY.md`
+
+**Summary:**
+Address PR #44 review feedback by replacing both `--due 2027-01-15` walkthrough examples with `--due 2099-01-15`.
+
+**Rationale:**
+The previous example would stop working with `add` after 2027-01-15 because a past due date is now rejected. A far-future date keeps the copied command sequence valid in practice without changing the documented behavior.
+
+**Verification:**
+
+- `README.md` check: the old date is absent and `--due 2099-01-15` occurs exactly twice, once in each command walkthrough.
+- `uv run pytest --cov=task_tracker --cov-fail-under=95`, `uv run pre-commit run --all-files`, and the pinned Super Linter fallback are run before pushing the review response.
+
+**References:**
+
+- PR #44 inline review comment `discussion_r4901004036`
+
+## [2026-12-12 15:21] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/test_cli_add.py`, the CLI-usability plan, `TODO.md`, and `SUMMARY.md`
+
+**Summary:**
+Resolve the final review's pinned Super Linter findings: replace the one-method frozen-datetime test class with `SimpleNamespace`, use explicit `README.md` and `TODO.md` file references, and replace the plural Pyright diagnostic label with singular wording.
+
+**Rationale:**
+Pre-commit's local hooks did not run the CI Super Linter configuration, so textlint, pylint, and codespell findings survived the first commit. The test behavior and date rule are unchanged; the fixture still freezes `cli.datetime` and exercises `_today` for coverage.
+
+**RED/GREEN Evidence:**
+
+- RED: the pinned Super Linter fallback exited 2 with six textlint terminology findings, pylint R0903 for `_FrozenDatetime`, and one codespell finding.
+- GREEN: focused textlint and codespell passed; the complete pinned Super Linter run on the final working tree exited 0, including Markdown, terminology, pylint, and codespell categories.
+
+**Verification:**
+
+- Full pytest passed 530 tests with 100% total coverage.
+- Pyright, ruff check, ruff format check, and `uv run pre-commit run --all-files` passed.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: Reject past due dates on add
+
+## [2026-12-12 15:16] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, add/update CLI tests, `README.md`, `TODO.md`, the approved design and plan, and `SUMMARY.md`
+
+**Summary:**
+Reject `add --due` dates before today's local calendar date with exit code 2 and no task file, while keeping today and future dates valid. Leave `update --due` permissive, preserve stored and restored overdue records, and replace past `README.md` examples with future dates.
+
+**Rationale:**
+The rule belongs at the add CLI boundary rather than in `Task`, so this change prevents new-task typos without changing domain, storage, restore, ordering, or update behavior. Calendar-date comparison accepts today all day, matching the selected due-date semantics.
+
+**RED/GREEN Evidence:**
+
+- RED: `uv run pytest tests/test_cli_add.py -q` produced 2 expected failures because yesterday was accepted; the first strict-monkeypatch run exposed a harness error, ruled on in the SDD ledger and corrected before this evidence.
+- GREEN: focused add tests passed 23/23; combined add/update tests passed 74/74, including update's allowed past date.
+
+**Verification:**
+
+- `uv run pytest --cov=task_tracker --cov-fail-under=95`: 530 passed, 100% total coverage.
+- `uv run pyright`: 0 errors, 0 warnings, 0 information diagnostics.
+- `uv run ruff check .` and `uv run ruff format . --check`: passed.
+- `uv run pre-commit run --all-files`: all hooks passed.
+
+**References:**
+
+- `TODO.md`: 2026-12-12 Feature: Reject past due dates on add
+
 ## [2026-12-12 14:50] Commit Summary
 
 **Change Type:** Fix

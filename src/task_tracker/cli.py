@@ -4,7 +4,7 @@ import argparse
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -302,6 +302,22 @@ def _due(text: str) -> datetime:
     return due
 
 
+def _today() -> date:
+    """Return today's local calendar date for the add-only due-date rule (D6)."""
+    return datetime.now().date()  # noqa: DTZ005
+
+
+def _add_due(text: str) -> datetime:
+    """Read `add --due`, rejecting a calendar date before today."""
+    due = _due(text)
+    today = _today()
+    if due.date() < today:
+        raise argparse.ArgumentTypeError(
+            f"due date must be today ({today.isoformat()}) or later, not {text!r}"
+        )
+    return due
+
+
 def _task_id(text: str) -> int:
     """Read a task ID: ASCII digits, 1 or more, the form the task file holds.
 
@@ -329,6 +345,11 @@ _DUE_OPTION: dict[str, Any] = {
     "type": _due,
     "metavar": "DATETIME",
     "help": "YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS, local time",
+}
+_ADD_DUE_OPTION: dict[str, Any] = {
+    **_DUE_OPTION,
+    "type": _add_due,
+    "help": "YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS, local time; cannot be before today",
 }
 
 
@@ -385,7 +406,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Priority.LOW,
         help="priority (case-insensitive)",
     )
-    add.add_argument("--due", "-D", **_DUE_OPTION)
+    add.add_argument("--due", "-D", **_ADD_DUE_OPTION)
     add.set_defaults(run=_add)
     listing = commands.add_parser(
         "list", help="list the current tasks (all tasks with --all)"
