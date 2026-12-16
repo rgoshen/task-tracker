@@ -53,6 +53,10 @@ def test_the_lock_file_is_a_hidden_sibling_of_the_list(tmp_path: Path):
     assert not (tmp_path / "tasks.json").exists()
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="POSIX permission bits do not exist on Windows",
+)
 def test_the_lock_file_is_owner_only(tmp_path: Path):
     # The list is owner-only (M2); its lock says nothing about the tasks but
     # sits beside them, and takes the same care.
@@ -64,6 +68,10 @@ def test_the_lock_file_is_owner_only(tmp_path: Path):
     assert mode == 0o600
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="POSIX permission bits do not exist on Windows",
+)
 def test_a_missing_directory_above_the_list_is_created_for_its_owner(tmp_path: Path):
     # The first `add` on a fresh `--dir` locks before it loads, so the lock
     # creates what `save` would have created, with the same mode (M7).

@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-15 20:15] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/conftest.py`, `tests/helpers.py`, `tests/test_cli_location.py`, `tests/test_location.py`, `tests/test_locking.py`, `tests/test_task.py`, `tests/test_cli_delete.py`, `tests/test_cli_output.py`
+
+**Summary:**
+Make the test suite run correctly on Windows, the first platform where it ran for real (CI Tests run 49706146467: 24 failed, 493 passed, 4 errors; the real `msvcrt` locking and concurrency tests passed). The autouse home fixture now patches `USERPROFILE` on Windows, closing the gap M7 documented; a new `_set_home` helper sets both home variables so simulated-home tests hold on every
+platform; the timezone fixture skips where `time.tzset` does not exist; permission-bit, `~user`, and `HOME=/` tests skip with stated reasons where the POSIX mechanism does not exist on Windows; two prompt-capture tests gained win32 guards for CPython's Windows `input()` routing; one binary pipe read normalizes CRLF. No product code changed.
+
+**Rationale:**
+The owner's stop-and-ask policy fixes test-infrastructure failures within the milestone and reserves product-behavior changes to the owner. Two genuine platform differences were found and are documented, not fixed: a dead-pipe write reports an error line on Windows instead of the quiet POSIX exit, and a path through a regular file maps to not-found instead of ENOTDIR. Both get
+stated-reason skips and are reported to the owner in the final message.
+
+**References:**
+
+- CI Tests run 49706146467; plan Task 5; M7/M10 decided blocks; issue #46
+
 ## [2026-12-15 19:58] Commit Summary
 
 **Change Type:** Feature

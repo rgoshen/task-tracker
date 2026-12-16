@@ -9,6 +9,7 @@ every import mode.
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import os
 from pathlib import Path
 
 import pytest
@@ -26,13 +27,18 @@ def _project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def _home(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> Path:
-    """Point HOME at an empty directory outside the cwd and return it.
+    """Point the home lookup at an empty directory outside the cwd; return it.
 
     Autouse, so no test in any module can reach the real home directory.
-    `Path.home()` reads HOME first on POSIX (via `os.path.expanduser`).
+    `Path.home()` reads HOME first on POSIX (via `os.path.expanduser`);
+    Windows reads USERPROFILE first, so the fixture sets both there. The gap
+    M7 documented as uncovered on Windows is now covered on every platform
+    the matrix runs.
     """
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
+    if os.name == "nt":
+        monkeypatch.setenv("USERPROFILE", str(home))
     return home
 
 
