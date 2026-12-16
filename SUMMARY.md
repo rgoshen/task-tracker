@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-15 19:48] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `SUMMARY.md`
+
+**Summary:**
+Third super-linter round, per CI Lint run 49704069445: the only remaining finding was the terminology rule's `yaml` → `YAML` for the two bare uses in the 19:43 entry; both are capitalized now. The hyphenated `check-yaml` mentions in the plan document are compounds the rule
+does not flag, as earlier runs confirmed.
+
+**Rationale:**
+JSCPD, MD010, MD013, MD038, and prettier all passed on run 49704069445, so this entry is the last known blocker; no other content changed.
+
+**References:**
+
+- CI Lint run 49704069445; issue #46
+
 ## [2026-12-15 19:43] Commit Summary
 
 **Change Type:** Fix
@@ -8,12 +25,12 @@
 
 **Summary:**
 Second super-linter round, per CI Lint run 49703240810: the two remaining plan-document clones are gone — the negative-gate dispatch
-verification lost its fence, and the Task 4 and Task 5 yaml snippets became prose (Task 5's prose now describes the include-only matrix
+verification lost its fence, and the Task 4 and Task 5 YAML snippets became prose (Task 5's prose now describes the include-only matrix
 the ruling actually chose, not the os-list form). Hard tabs inside the PyInstaller command fence became spaces (MD010), a trailing space
 inside a code span was removed (MD038), and the 19:37 entry is wrapped and reworded with backticked commands.
 
 **Rationale:**
-A fenced yaml snippet in the plan would clone the very file Tasks 4 and 5 write into the repository, because jscpd scans the whole
+A fenced YAML snippet in the plan would clone the very file Tasks 4 and 5 write into the repository, because jscpd scans the whole
 workspace at a zero threshold; prose with inline code removes the duplication before it exists. Hard tabs and code-span spacing are
 markdownlint rules the plan document must satisfy like any other Markdown file in the repository.
 
