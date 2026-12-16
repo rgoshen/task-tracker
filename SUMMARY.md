@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-15 22:07] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+Dictionary-safe wording in the two follow-up records: backticked `README.md` and "release-user documentation" replace the terms the terminology gate flagged in CI Lint run 49723153588.
+
+**Rationale:**
+The gate flags bare `README` and `end-user`; the records now follow the same conventions as the rest of both files. No other content changed.
+
+**References:**
+
+- CI Lint run 49723153588; PR #49
+
 ## [2026-12-15 22:05] Commit Summary
 
 **Change Type:** Docs
@@ -7,7 +23,7 @@
 **Scope:** `README.md`
 
 **Summary:**
-Make the README serve release users, per owner feedback: a new "How it works" overview near the top (lists per directory, `--global`/`--dir`, the five commands, statuses and priorities, atomic saves and locking, install paths); the Commands examples now use the installed `task-tracker` executable instead of `uv run`, with a one-line note that contributors can prefix `uv run` from a
+Make `README.md` serve release users, per owner feedback: a new "How it works" overview near the top (lists per directory, `--global`/`--dir`, the five commands, statuses and priorities, atomic saves and locking, install paths); the Commands examples now use the installed `task-tracker` executable instead of `uv run`, with a one-line note that contributors can prefix `uv run` from a
 checkout; and a new "Releases" section documenting what each release carries, the Conventional-Commits versioning, and the four-step cut sequence (Cut Release dispatch → merge → pipeline → owner publishes the draft).
 
 **Rationale:**

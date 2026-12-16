@@ -1,19 +1,19 @@
 # TODO
 
-## [2026-12-15] Feature: Cut Release automation and end-user README
+## [2026-12-15] Feature: Cut Release automation and release-user documentation
 
 **Objective:**
-Automate the mechanical parts of cutting a release (owner decision: keep the GitFlow `release/*` bump gate, add a dispatch workflow that creates the release branch and PR), and make the README serve release users — commands without `uv run`, a how-it-works overview, and a Releases section.
+Automate the mechanical parts of cutting a release (owner decision: keep the GitFlow `release/*` bump gate, add a dispatch workflow that creates the release branch and PR), and make `README.md` serve release users — commands without `uv run`, a how-it-works overview, and a Releases section.
 
 **Approach:**
 On `feature/cut-release-workflow` (from `develop`): add `.github/workflows/cut-release.yml` — `workflow_dispatch` with no inputs; checks out `develop`, computes the next version by running `scripts/bump-version.sh` on the scratch checkout and discarding its edits, pushes `release/<version>`, and opens a PR into `main`. Merging that PR runs the existing bump → tag → release pipeline →
-draft; publication stays the owner's click. README: add a "How it works" overview, switch the Commands examples to the installed executable with a `uv run` note for contributors, and add a "Releases" section (contents, versioning, the cut sequence).
+draft; publication stays the owner's click. `README.md`: add a "How it works" overview, switch the Commands examples to the installed executable with a `uv run` note for contributors, and add a "Releases" section (contents, versioning, the cut sequence).
 
 **Tests:**
 YAML lint and prettier; the compute step simulated on a scratch clone (bump path computes 0.3.0 and restores clean; no-bump path outputs empty); CI on the PR; the first real dispatch after the workflow lands on `main` — dispatch resolution requires the default branch, so it bootstraps via the pending `release/0.3.0` cut.
 
 **Risks & Trade-offs:**
-The version is computed twice (scratch and merge) — same commits, same result. A branch-exists guard fails with a clear message. No dispatch inputs keeps CKV_GHA_7 passing without a skip. The README documents the workflow in the same PR that adds it.
+The version is computed twice (scratch and merge) — same commits, same result. A branch-exists guard fails with a clear message. No dispatch inputs keeps CKV_GHA_7 passing without a skip. `README.md` documents the workflow in the same PR that adds it.
 
 ## [2026-12-15] Feature: M11 releases-only distribution
 
