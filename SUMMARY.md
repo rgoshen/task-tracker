@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-15 19:03] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `TODO.md`, `docs/superpowers/specs/`, `docs/superpowers/plans/`, `SUMMARY.md`
+
+**Summary:**
+Record the M11 releases-only distribution milestone: append the M11 section to the implementation plan (checkboxes mirroring issue #46's reduced acceptance criteria, the deferred paths, and the six owner decisions plus the stop-and-ask and real-release policies of 2026-12-15), prepend the milestone entry to `TODO.md`, and commit the owner-approved design doc and its implementation plan under `docs/superpowers/`. Issue #46 itself was amended on GitHub the same day, before this plan.
+
+**Rationale:**
+The repo's rule is that decisions and milestone changes land in `docs/implementation-plan.md`, the matching issue, and `README.md` together, with a `TODO.md` entry before the milestone and a `SUMMARY.md` entry before each commit. The scope reduction (GitHub Releases only; PyPI, Homebrew, WinGet, and signing deferred) was made by the owner in conversation on 2026-12-15 and is captured verbatim in the design doc so later milestones do not relitigate it.
+
+**References:**
+- Issue #46 (amended 2026-12-15)
+- `docs/superpowers/specs/2026-12-15-m11-releases-only-distribution-design.md`
+- `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md`
+
 ## [2026-12-12 15:39] Commit Summary
 
 **Change Type:** Docs

@@ -472,6 +472,37 @@ Branch `bugfix/concurrent-write-lock` (from `develop`). Covers issue #27. The fi
 - A property accepted: a holder that is alive but hung blocks other writers indefinitely on every platform, as `flock(2)` does; a dead holder's lock is released by the kernel on POSIX and with its handles on Windows. No timeout: it would turn a slow neighbour into an error.
 - `--dir` naming a regular file now fails at the lock's `mkdir` with `FileExistsError` instead of later in `save`; still one error line and exit 1.
 
+### M11. Releases-only distribution (#46)
+
+Branch `feature/m11-native-distribution` (from `develop`). Covers issue #46, whose scope was reduced on 2026-12-15: standalone binaries on versioned GitHub Releases only. Decision record: `docs/superpowers/specs/2026-12-15-m11-releases-only-distribution-design.md`. Implementation plan: `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md`. Issue #46 was amended to the reduced acceptance criteria on 2026-12-15.
+
+- [ ] The decision record exists and selects the packaging tool, artifact shape, architecture matrix, and all deferrals.
+- [ ] Packaging setup: a `native` dev group with PyInstaller (build-only), `packaging/frozen-main.py` as the frozen entry, and `scripts/build-artifact.sh VERSION OS ARCH` producing `dist/task-tracker-<version>-<os>-<arch>[.exe]` plus a sibling `.sha256` file; verified by a real build and smoke test including exit codes.
+- [ ] `release.yml`: `workflow_call` + `workflow_dispatch(tag)` triggers; version-consistency gate (tag == `pyproject.toml` == leading `CHANGELOG.md` entry, tag exists); four-runner matrix running the test suite, the packaged-CLI smoke test (`--help`, `add`, `list`, `update`, `delete`), and an architecture assertion; SHA-256 checksums; creates a **draft** GitHub Release only — publication is the owner's click.
+- [ ] `version-bump.yml` invokes `release.yml` as a reusable workflow after tagging, because GitHub suppresses workflow runs for tag pushes made with `GITHUB_TOKEN`.
+- [ ] `tests.yml` runs the suite on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, and `windows-latest` with `fail-fast: false`.
+- [ ] `package.yml`: the PR pipeline validates package metadata (`uv build`; name, `Requires-Python >=3.14`, no runtime `Requires-Dist`) and the contributor `uv tool install .` path, without publishing artifacts.
+- [ ] `README.md` distinguishes contributor installation from the standalone download path: asset table, checksum verification, uninstall per path, the deferred-signing trade-offs and workarounds, the Linux glibc expectation, and disaster-recovery-only build notes.
+- [ ] A real versioned release is cut end-to-end (likely `v0.3.0`): `release/*` → `main` → tag → pipeline → owner publishes the draft → artifacts, checksums, and version consistency verified → `main` merged back into `develop`.
+
+**Deferred (owner decision 2026-12-15 — do not relitigate without the owner):**
+PyPI publication and `uv tool install task-tracker` / `uvx task-tracker` (trusted publishing must be configured on pypi.org when un-deferred — an owner step); Homebrew tap and formula; WinGet or Scoop; code signing and macOS notarization; backfilling `v0.2.0` artifacts; Windows ARM64 and macOS Intel targets.
+
+**Decided (2026-12-15):**
+
+- Packaging tool: **PyInstaller** (6.15+ supports Python 3.14; the stdlib-only project avoids its usual hook-maintenance weakness). Briefcase rejected (GUI/mobile-oriented, heavyweight for a CLI); Nuitka rejected (slow builds, marginal gain for a tiny CLI).
+- Artifact shape: **one-file executable** per platform. Accepted trade-offs: ~100–300 ms self-extraction startup and a higher chance of antivirus false positives, both documented in `README.md`.
+- Architecture matrix: **four native runners** — `windows-latest` (Windows x64), `macos-latest` (macOS ARM64), `ubuntu-latest` (Linux x64), `ubuntu-24.04-arm` (Linux ARM64). PyInstaller cannot cross-compile, so each target builds and tests on its native runner. Linux binaries carry the build runner's glibc floor; the README states the expectation instead of promising every distro.
+- Windows channel: **deferred**; direct GitHub Release download is the only Windows path for now. WinGet was chosen as primary in discussion, then dropped with the scope reduction.
+- Homebrew: **deferred**; no tap repo. The prebuilt-artifact formula shape was chosen in discussion, then dropped with the scope reduction.
+- Signing/notarization: **deferred**. macOS Gatekeeper and Windows SmartScreen will warn on first run; the README documents the workarounds (right-click → Open / `xattr -d com.apple.quarantine` on macOS; "More info" → "Run anyway" on Windows) and relies on SHA-256 checksums for integrity. Signing can be added later as a pipeline change without altering any user-facing path.
+- Release trigger: `version-bump.yml` invokes `release.yml` via `workflow_call` after the tag push. A tag-push trigger alone cannot work: GitHub suppresses workflow runs for events produced by the built-in `GITHUB_TOKEN` (anti-recursion). `release.yml` also carries a `workflow_dispatch` trigger with a tag input for manual and disaster-recovery runs; the consistency gate runs on dispatch too.
+- Publication gate: the workflow creates a **draft** release; publication is the maintainer clicking "Publish release". The workflow never publishes automatically.
+- Cross-platform failure policy (owner, 2026-12-15): the full four-platform matrix is a commitment. Test-infrastructure failures on Windows or Linux ARM are fixed within M11. If a failure points at real product behavior differing from an accepted assumption — notably the Windows `msvcrt` locking path, which M10 pinned with injection tests and "documented as assumed" — work stops and the finding goes to the owner before any change to `locking.py` behavior or to the matrix. No silent shrink, no silent product change.
+- Milestone closure (owner, 2026-12-15): M11 ends by cutting a real release end-to-end; no gate-bypass test path is added, because the consistency gate is the safety being verified.
+- Build mechanism: a thin `scripts/build-artifact.sh` wrapping PyInstaller CLI flags, not a committed spec file (`.gitignore` ignores `*.spec`); `packaging/frozen-main.py` mirrors the console script (`sys.exit(main())`) so exit codes propagate.
+- Runtime dependencies stay empty; PyInstaller lives in a build-only dev group. No secrets: the pipeline uses `GITHUB_TOKEN` only.
+
 [argparse]: https://docs.python.org/3/library/argparse.html
 [dataclasses]: https://docs.python.org/3/library/dataclasses.html
 [enum]: https://docs.python.org/3/howto/enum.html
