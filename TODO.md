@@ -1,5 +1,34 @@
 # TODO
 
+## [2026-12-15] Feature: Concurrency failure diagnostics
+
+**Objective:**
+Make the intermittent Windows failure of `test_twenty_adds_at_once_store_twenty_tasks_with_twenty_ids` diagnosable: one of 20 concurrent `add` children exits 1, and the harness sent every child's stderr to devnull, so the error line was unrecoverable. Owner decision 2026-12-15: instrument and track; any product fix still goes to the owner first (M10's assumed `msvcrt` territory).
+
+**Approach:**
+`_commands_at_once` gives each child its own `errors-<n>.txt` in the test folder (a file never blocks on an unread pipe, and per-child files cannot overwrite each other); the twenty-adds assertion carries the failing children's error lines as its message. No product code and no assertion contract changed.
+
+**Tests:**
+A deliberately failing child (`add ""`) captured `task-tracker: error: name must not be blank` with exit 1; the full suite stays green (530 passed, coverage 100%). The next Windows reproduction names the exact error.
+
+**Risks & Trade-offs:**
+Extra files in the test folder — no concurrency test asserts folder contents, verified. The failure itself remains open until a reproduction with diagnostics; tracked in a GitHub issue.
+
+## [2026-12-15] Feature: Cut Release automation and release-user documentation
+
+**Objective:**
+Automate the mechanical parts of cutting a release (owner decision: keep the GitFlow `release/*` bump gate, add a dispatch workflow that creates the release branch and PR), and make `README.md` serve release users — commands without `uv run`, a how-it-works overview, and a Releases section.
+
+**Approach:**
+On `feature/cut-release-workflow` (from `develop`): add `.github/workflows/cut-release.yml` — `workflow_dispatch` with no inputs; checks out `develop`, computes the next version by running `scripts/bump-version.sh` on the scratch checkout and discarding its edits, pushes `release/<version>`, and opens a PR into `main`. Merging that PR runs the existing bump → tag → release pipeline →
+draft; publication stays the owner's click. `README.md`: add a "How it works" overview, switch the Commands examples to the installed executable with a `uv run` note for contributors, and add a "Releases" section (contents, versioning, the cut sequence).
+
+**Tests:**
+YAML lint and prettier; the compute step simulated on a scratch clone (bump path computes 0.3.0 and restores clean; no-bump path outputs empty); CI on the PR; the first real dispatch after the workflow lands on `main` — dispatch resolution requires the default branch, so it bootstraps via the pending `release/0.3.0` cut.
+
+**Risks & Trade-offs:**
+The version is computed twice (scratch and merge) — same commits, same result. A branch-exists guard fails with a clear message. No dispatch inputs keeps CKV_GHA_7 passing without a skip. `README.md` documents the workflow in the same PR that adds it.
+
 ## [2026-12-15] Feature: M11 releases-only distribution
 
 **Objective:**
