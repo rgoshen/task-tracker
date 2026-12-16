@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-15 19:43] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md`, `SUMMARY.md`
+
+**Summary:**
+Second super-linter round, per CI Lint run 49703240810: the two remaining plan-document clones are gone — the negative-gate dispatch
+verification lost its fence, and the Task 4 and Task 5 yaml snippets became prose (Task 5's prose now describes the include-only matrix
+the ruling actually chose, not the os-list form). Hard tabs inside the PyInstaller command fence became spaces (MD010), a trailing space
+inside a code span was removed (MD038), and the 19:37 entry is wrapped and reworded with backticked commands.
+
+**Rationale:**
+A fenced yaml snippet in the plan would clone the very file Tasks 4 and 5 write into the repository, because jscpd scans the whole
+workspace at a zero threshold; prose with inline code removes the duplication before it exists. Hard tabs and code-span spacing are
+markdownlint rules the plan document must satisfy like any other Markdown file in the repository.
+
+**References:**
+
+- CI Lint run 49703240810; plan Tasks 3–5; issue #46
+
 ## [2026-12-15 19:37] Commit Summary
 
 **Change Type:** Fix
@@ -7,12 +28,15 @@
 **Scope:** `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md`, `SUMMARY.md`
 
 **Summary:**
-Clear the JSCPD clones super-linter's zero-tolerance gate found in the M11 plan document: the seven per-task "Prepend the SUMMARY.md entry, then: git add / git commit" blocks collapse into single-line steps (below the clone detector's minimum length, and the repetition was boilerplate the plan should not carry seven times), the verbatim `frozen_main.py` quote becomes a description plus a pointer to the committed file, and Task 8's closing bash block becomes a sentence. The 19:30 SUMMARY entry is wrapped under 400 characters and reworded around the terminology dictionary (`duplicate`, `filenames`).
+Clear the JSCPD clones super-linter's zero-tolerance gate found in the M11 plan document: the seven per-task commit-step blocks collapse into single lines (below the clone detector's minimum length, and the repetition was boilerplate the plan should not carry seven times), the verbatim `frozen_main.py` quote becomes a description plus a pointer to the committed file, and Task 8's closing
+command block becomes a sentence. The 19:30 SUMMARY entry is wrapped under 400 characters and reworded around the terminology dictionary (`duplicate`, `filenames`).
 
 **Rationale:**
-Super-linter v8.7.0 runs jscpd with a bundled `threshold: 0` config, so any duplication fails the build, and the baseline-key escape hatches need super-linter v9. De-duplicating the documents keeps the repo's zero-tolerance policy instead of weakening it with a custom `.jscpd.json`. The commit-step boilerplate was the largest source of clones and carrying it once in Global Constraints is also the DRY shape the plan skill asks for.
+Super-linter v8.7.0 runs jscpd with a bundled `threshold: 0` config, so any duplication fails the build, and the baseline-key escape hatches need super-linter v9. De-duplicating the documents keeps the repository zero-tolerance policy instead of weakening it with a custom `.jscpd.json`. The commit-step boilerplate was the largest source of clones and carrying it once in Global Constraints is
+also the DRY shape the plan skill asks for.
 
 **References:**
+
 - CI Lint run 49702223057; plan Task 3; issue #46
 
 ## [2026-12-15 19:30] Commit Summary

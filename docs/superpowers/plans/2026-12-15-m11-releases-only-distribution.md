@@ -98,7 +98,7 @@ Run from the repository root:
 
 ```bash
 uv run --group native pyinstaller --onefile --console --name task-tracker \
-	--distpath dist --workpath build --specpath build packaging/frozen_main.py
+    --distpath dist --workpath build --specpath build packaging/frozen_main.py
 ```
 
 Expected: `dist/task-tracker` exists. Then verify in a scratch directory (`cd "$(mktemp -d)"`):
@@ -203,9 +203,7 @@ Expected: the run goes green; a **draft** release `v0.2.0` exists with exactly 4
 
 - [ ] **Step 4: Verify the negative gate (Review Focus 2)**
 
-```bash
-gh workflow run release.yml --ref feature/m11-native-distribution -f tag=v9.9.9
-```
+Dispatch the same workflow at the nonexistent tag: run `gh workflow run release.yml --ref feature/m11-native-distribution -f tag=v9.9.9`, then check `gh run list --workflow release.yml --limit 1`.
 
 Expected: the `gate` job fails (no such tag / version mismatch) and **no** build or release job runs. No draft is created.
 
@@ -233,19 +231,7 @@ outputs:
 
 - [ ] **Step 2: Add the `release` job**
 
-After `bump`:
-
-```yaml
-release:
-  name: Build and draft release
-  needs: bump
-  if: needs.bump.result == 'success' && needs.bump.outputs.version != ''
-  permissions:
-    contents: write # the called workflow creates the draft release
-  uses: ./.github/workflows/release.yml
-  with:
-    tag: v${{ needs.bump.outputs.version }}
-```
+After `bump`, add a job named `release` ("Build and draft release") that `needs: bump`, runs only `if: needs.bump.result == 'success' && needs.bump.outputs.version != ''`, grants `permissions: contents: write` (the called workflow creates the draft release), and calls `uses: ./.github/workflows/release.yml` with `with: tag: v${{ needs.bump.outputs.version }}`.
 
 No checkout or secrets here; the reusable workflow does everything. A skipped or failed `bump` (no qualifying commits) produces no release job — preserved behavior.
 
@@ -269,14 +255,8 @@ Expected: clean. Full verification of this wiring is Task 8's real merge (a `wor
 
 - [ ] **Step 1: Extend the matrix**
 
-```yaml
-strategy:
-  fail-fast: false
-  matrix:
-    os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
-```
-
-with `runs-on: ${{ matrix.os }}` and job name `Run pytest (${{ matrix.os }})`. `fail-fast: false` so one platform's failure never hides another's — required by the stop-and-ask policy (you must see _all_ failures to classify them). Everything else (permissions, pins, `uv sync --locked`, coverage flag) unchanged.
+Replace the single `ubuntu-latest` job with a matrix whose `include` entries pair each runner with its platform label: `ubuntu-latest` → `linux-x64`, `ubuntu-24.04-arm` → `linux-arm64`, `macos-latest` → `macos-arm64`, `windows-latest` → `windows-x64`; set `runs-on: ${{ matrix.os }}`, job name `Run pytest (${{ matrix.platform }})`, and `fail-fast: false` so one platform's failure never
+hides another's — required by the stop-and-ask policy (you must see _all_ failures to classify them). Everything else (permissions, pins, `uv sync --locked`, coverage flag) unchanged.
 
 - [ ] **Step 2: Push and observe all four runs**
 
@@ -307,7 +287,7 @@ finding to the owner before changing `src/task_tracker/infrastructure/locking.py
 - checkout (`persist-credentials: false`), setup-uv (cache), `uv sync --locked`.
 - `uv build` → wheel + sdist in `dist/`.
 - Metadata validation (inline `uv run python`): from the wheel's `*.dist-info/METADATA` assert `Name: task-tracker`, `Requires-Python: >=3.14`, and **no** `Requires-Dist` line (runtime deps stay empty); fail with a one-line message otherwise.
-- Contributor path: `uv tool install . --force`, then in a `mktemp -d` scratch dir run `task-tracker --help` (exit 0), `task-tracker add "Smoke" `, `task-tracker list` (exit 0, prints Smoke); finally `uv tool uninstall task-tracker`.
+- Contributor path: `uv tool install . --force`, then in a `mktemp -d` scratch dir run `task-tracker --help` (exit 0), `task-tracker add "Smoke"`, `task-tracker list` (exit 0, prints Smoke); finally `uv tool uninstall task-tracker`.
 
 - [ ] **Step 2: Lint, then push and verify on the branch**
 
