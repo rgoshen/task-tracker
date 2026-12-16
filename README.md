@@ -173,8 +173,7 @@ patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) re
 
 1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
 2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
-3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds and smoke-tests the executable on all four platforms, writes the checksums, and creates a **draft** release.
-4. The owner publishes the draft — the approval gate. Nothing is public before that click.
+3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds and smoke-tests the executable on all four platforms, writes the checksums, and publishes the release. Merging the pull request is the approval: there is no further step.
 
 Local rebuilds are disaster recovery only (see [Usage](#usage)).
 

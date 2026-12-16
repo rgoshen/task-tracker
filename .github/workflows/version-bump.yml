@@ -70,12 +70,12 @@ jobs:
           git push origin "v${VERSION}"
 
   release:
-    name: Build and draft release
+    name: Build and publish release
     needs: bump
     if: needs.bump.result == 'success' && needs.bump.outputs.version != ''
 
     permissions:
-      contents: write # the called workflow creates the draft release
+      contents: write # the called workflow publishes the release
 
     uses: ./.github/workflows/release.yml
     with:

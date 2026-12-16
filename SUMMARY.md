@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 16:59] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/`, `README.md`, `docs/`, `tests/test_release_workflows.py`, `TODO.md`
+
+**Summary:**
+The release workflow publishes the GitHub Release instead of leaving a draft.
+
+**Rationale:**
+Owner decision 2026-12-16, replacing M11's draft gate. Merging the release pull request is already a human approval, and a draft is invisible to the public. `--verify-tag` stops `gh` creating a tag of its own now that the path is public.
+
+**References:**
+
+- `TODO.md`: Fix: Release pipeline deadlock and install instructions
+- Issue: #46
+
 ## [2026-12-16 16:56] Commit Summary
 
 **Change Type:** Docs
@@ -14,7 +31,7 @@ The old order showed the checkout install first and offered it as the fallback f
 
 **References:**
 
-- TODO.md: Fix: Release pipeline deadlock and install instructions
+- `TODO.md`: Fix: Release pipeline deadlock and install instructions
 
 ## [2026-12-16 16:55] Commit Summary
 
@@ -28,12 +45,12 @@ Give the release workflow a concurrency group of its own, keyed by the tag, and 
 **Rationale:**
 `release.yml` is called by `version-bump.yml`, and inside a called workflow `github.workflow` is the caller's name. Both resolved to `Version Bump-refs/heads/main`, so GitHub cancelled the call. Keying by tag still stops two builds of one tag running at once. Typed `ci:` so that no version is created.
 
-**Bug Fix Context:**
+**Bugfix Context:**
 `v0.3.0` was committed and tagged, but the release job was never created, so the tag offered only source archives. The draft release was then built by dispatching `release.yml` (run 49935714319).
 
 **References:**
 
-- TODO.md: Fix: Release pipeline deadlock and install instructions
+- `TODO.md`: Fix: Release pipeline deadlock and install instructions
 - Failed run 49807947325
 
 ## [2026-12-15 22:16] Commit Summary

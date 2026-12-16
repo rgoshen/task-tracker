@@ -166,12 +166,12 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Create draft release
+    name: Publish release
     needs: [gate, build]
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write # to create the draft release and upload its assets
+      contents: write # to create the release and upload its assets
 
     steps:
       - name: Checkout code
@@ -197,11 +197,13 @@ jobs:
             exit 1
           }
 
-      - name: Create draft release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          gh release create "$TAG" --draft --title "$TAG" \
+          # With assets, gh uploads them to a draft and publishes it afterwards,
+          # so the public never sees a half-uploaded release.
+          gh release create "$TAG" --verify-tag --title "$TAG" \
             --notes-file notes.md dist/*
-          echo "Draft release $TAG created; publication is a human approval step."
+          echo "Release $TAG published."
