@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-15 19:37] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md`, `SUMMARY.md`
+
+**Summary:**
+Clear the JSCPD clones super-linter's zero-tolerance gate found in the M11 plan document: the seven per-task "Prepend the SUMMARY.md entry, then: git add / git commit" blocks collapse into single-line steps (below the clone detector's minimum length, and the repetition was boilerplate the plan should not carry seven times), the verbatim `frozen_main.py` quote becomes a description plus a pointer to the committed file, and Task 8's closing bash block becomes a sentence. The 19:30 SUMMARY entry is wrapped under 400 characters and reworded around the terminology dictionary (`duplicate`, `filenames`).
+
+**Rationale:**
+Super-linter v8.7.0 runs jscpd with a bundled `threshold: 0` config, so any duplication fails the build, and the baseline-key escape hatches need super-linter v9. De-duplicating the documents keeps the repo's zero-tolerance policy instead of weakening it with a custom `.jscpd.json`. The commit-step boilerplate was the largest source of clones and carrying it once in Global Constraints is also the DRY shape the plan skill asks for.
+
+**References:**
+- CI Lint run 49702223057; plan Task 3; issue #46
+
 ## [2026-12-15 19:30] Commit Summary
 
 **Change Type:** Fix
@@ -7,12 +22,15 @@
 **Scope:** `.github/workflows/release.yml`, `docs/superpowers/`, `SUMMARY.md`, `TODO.md`, `docs/implementation-plan.md`
 
 **Summary:**
-Satisfy super-linter on the M11 files, found by CI Lint run 49699701510: the release workflow moves the tag input into an environment variable (zizmor template-injection), carries a justified `checkov:skip=CKV_GHA_7` for the maintainer-only dispatch trigger, and merges install+test into one uncached step to break a copy-paste clone with `tests.yml`; the M11 documents wrap their over-400-character lines, run through prettier, and use backticked file names and the terminology super-linter expects (`repository`, `Bash`, `Markdown`). Pre-existing long lines that CI does not flag were left untouched.
+Satisfy super-linter on the M11 files, found by CI Lint run 49699701510: the release workflow moves the tag input into an environment variable (zizmor template-injection), carries a justified `checkov:skip=CKV_GHA_7` for the maintainer-only dispatch trigger, and merges install and test into one uncached step to break a duplicate with `tests.yml`; the M11 documents wrap their
+over-400-character lines, run through prettier, and use backticked filenames and the terminology super-linter expects (`repository`, `Bash`, `Markdown`). Pre-existing long lines that CI does not flag were left untouched.
 
 **Rationale:**
-Every failure came from new M11 content; develop's Lint was green. The checkov skip is justified because dispatch requires write access and the version-consistency gate constrains the tag input to versions the repository already declares, so a dispatched run cannot produce artifacts the normal path would not. The dispatch trigger itself is an owner-approved part of the disaster-recovery design, so suppressing the generic check beats removing the path.
+Every failure came from new M11 content; develop's Lint was green. The checkov skip is justified because dispatch requires write access and the version-consistency gate constrains the tag input to versions the repository already declares, so a dispatched run cannot produce artifacts the normal path would not. The dispatch trigger itself is an owner-approved part of the disaster-recovery
+design, so suppressing the generic check beats removing the path.
 
 **References:**
+
 - CI Lint run 49699701510; plan Task 3; issue #46
 
 ## [2026-12-15 19:13] Commit Summary

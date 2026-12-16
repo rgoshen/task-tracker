@@ -66,14 +66,7 @@ GITHUB_TOKEN trigger suppression (solved by `workflow_call`), first real Windows
 Run: `uv run pre-commit run --all-files`
 Expected: all hooks pass (trailing-whitespace, end-of-file-fixer, check-yaml included).
 
-- [ ] **Step 4: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add docs/implementation-plan.md TODO.md SUMMARY.md
-git commit -m "docs(plan): record M11 releases-only scope and decisions"
-```
+- [ ] **Step 4: Commit** — stage `docs/implementation-plan.md TODO.md` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "docs(plan): record M11 releases-only scope and decisions"`.
 
 ### Task 2: Packaging setup (PyInstaller build script + frozen entry)
 
@@ -96,22 +89,8 @@ Expected: `pyproject.toml` gains `[dependency-groups] native`, `uv.lock` updates
 
 - [ ] **Step 2: Create `packaging/frozen_main.py`**
 
-Exact content (this mirrors what the console-script entry does — `sys.exit(main())` so exit codes propagate; 4-space indentation per `ruff format`; keep it lint-clean under black/flake8/pylint/mypy defaults):
-
-```python
-"""Entry point for the one-file frozen builds.
-
-Mirrors the ``task-tracker`` console script: call ``main`` and propagate its
-return value as the process exit code. Not part of the installed package.
-"""
-
-import sys
-
-from task_tracker import main
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
+Content: a module docstring, `import sys`, `from task_tracker import main`, and a `__main__` guard calling `sys.exit(main())` — the console script's contract, so exit codes propagate into the frozen binary. 4-space indentation per `ruff format`; keep it lint-clean under black/flake8/pylint/mypy defaults. Written during Task 2 execution and committed at `packaging/frozen_main.py`; read
+that file for the exact text.
 
 - [ ] **Step 3: Smoke-build manually to prove the recipe before scripting it**
 
@@ -160,14 +139,7 @@ Run: `uv run ruff check . && uv run ruff format --check . && uv run pyright`
 Run: `uv run pytest --cov=task_tracker --cov-fail-under=95`
 Expected: all pass. Note: super-linter's mypy/pylint/black/flake8/isort run only in CI; if the Lint workflow flags `packaging/frozen_main.py`, fix per its log (AGENTS.md "Lint gotchas") — the stop point is a green Lint run on the pushed branch.
 
-- [ ] **Step 7: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add pyproject.toml uv.lock packaging/frozen_main.py scripts/build-artifact.sh SUMMARY.md
-git commit -m "feat(packaging): add pyinstaller one-file build script"
-```
+- [ ] **Step 7: Commit** — stage `pyproject.toml uv.lock packaging/frozen_main.py scripts/build-artifact.sh` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "feat(packaging): add pyinstaller one-file build script"`.
 
 ### Task 3: Release workflow (`release.yml`)
 
@@ -237,14 +209,7 @@ gh workflow run release.yml --ref feature/m11-native-distribution -f tag=v9.9.9
 
 Expected: the `gate` job fails (no such tag / version mismatch) and **no** build or release job runs. No draft is created.
 
-- [ ] **Step 5: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add .github/workflows/release.yml SUMMARY.md
-git commit -m "ci(release): add gated release workflow with draft publication"
-```
+- [ ] **Step 5: Commit** — stage `.github/workflows/release.yml` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "ci(release): add gated release workflow with draft publication"`.
 
 ### Task 4: Hook the release workflow into the version bump
 
@@ -289,14 +254,7 @@ No checkout or secrets here; the reusable workflow does everything. A skipped or
 Run: `uv run pre-commit run --all-files`.
 Expected: clean. Full verification of this wiring is Task 8's real merge (a `workflow_call` cannot be dry-run without merging to `main`, and the dispatch path in Task 3 already proved the called workflow itself).
 
-- [ ] **Step 4: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add .github/workflows/version-bump.yml SUMMARY.md
-git commit -m "ci(release): invoke release workflow from version bump"
-```
+- [ ] **Step 4: Commit** — stage `.github/workflows/version-bump.yml` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "ci(release): invoke release workflow from version bump"`.
 
 ### Task 5: Four-platform test matrix (`tests.yml`)
 
@@ -329,14 +287,7 @@ Push the branch; watch the Tests workflow on `windows-latest`, `ubuntu-24.04-arm
 For each failing platform: if the cause is test infrastructure (paths, shell assumptions, subprocess handling under coverage's `patch = ["subprocess"]`), fix it within this task. If the cause points at **product behavior** — especially `tests/test_locking.py` / `tests/test_cli_concurrency.py` exercising the real `msvcrt` path that M10 "documented as assumed" — **stop**: report the
 finding to the owner before changing `src/task_tracker/infrastructure/locking.py` or the matrix. Do not shrink the matrix silently.
 
-- [ ] **Step 4: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add .github/workflows/tests.yml SUMMARY.md
-git commit -m "ci(tests): run pytest on all supported platforms"
-```
+- [ ] **Step 4: Commit** — stage `.github/workflows/tests.yml` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "ci(tests): run pytest on all supported platforms"`.
 
 ### Task 6: PR package validation (`package.yml`)
 
@@ -362,14 +313,7 @@ git commit -m "ci(tests): run pytest on all supported platforms"
 
 Run: `uv run pre-commit run --all-files`. Push; the Package workflow must go green on the branch.
 
-- [ ] **Step 3: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add .github/workflows/package.yml SUMMARY.md
-git commit -m "ci(package): validate metadata and contributor install path"
-```
+- [ ] **Step 3: Commit** — stage `.github/workflows/package.yml` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "ci(package): validate metadata and contributor install path"`.
 
 ### Task 7: `README.md` installation matrix
 
@@ -395,14 +339,7 @@ git commit -m "ci(package): validate metadata and contributor install path"
 
 Read the rendered section end-to-end for correctness (commands copy-pasteable, links resolve). Run: `uv run pre-commit run --all-files` (ruff-format covers Markdown per the pre-commit config).
 
-- [ ] **Step 3: Commit**
-
-Prepend the `SUMMARY.md` entry, then:
-
-```bash
-git add README.md SUMMARY.md
-git commit -m "docs(readme): document standalone release installation"
-```
+- [ ] **Step 3: Commit** — stage `README.md` plus `SUMMARY.md`, prepend the entry, and commit: `git commit -m "docs(readme): document standalone release installation"`.
 
 ### Task 8: Cut the real release end-to-end (owner-gated)
 
@@ -437,12 +374,8 @@ proceeding).
 
 - [ ] **Step 5: Sync main back and close the loop**
 
-Merge `main` into `develop` (the bot commits only to `main`). Check the M11 boxes in `docs/implementation-plan.md` that are now true, verify issue #46's checkboxes against what shipped (leave deferred items unchecked under "Deferred"), and comment on issue #46 linking the published release. Final `SUMMARY.md` entries for these doc commits.
-
-```bash
-git add docs/implementation-plan.md TODO.md SUMMARY.md
-git commit -m "docs(plan): check off M11 milestones after v0.3.0 release"
-```
+Merge `main` into `develop` (the bot commits only to `main`). Check the M11 boxes in `docs/implementation-plan.md` that are now true, verify issue #46's checkboxes against what shipped (leave deferred items unchecked under "Deferred"), and comment on issue #46 linking the published release. Final `SUMMARY.md` entries for these doc commits: stage `docs/implementation-plan.md`, `TODO.md`,
+and `SUMMARY.md`, and commit `docs(plan): check off M11 milestones after v0.3.0 release`.
 
 ---
 
