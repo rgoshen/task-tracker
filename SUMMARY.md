@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-15 20:22] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/test_cli_location.py`, `tests/test_location.py`
+
+**Summary:**
+The relative-home error message quotes the path with `repr()`, and `repr` escapes Windows separators, so the product's message carries doubled
+backslashes there. The first separator fix expected single ones; these two assertions now mirror the `repr` escaping explicitly, and the unused
+`os` imports are gone. The product code is untouched — its message is correct Python behavior on every platform.
+
+**Rationale:**
+CI Tests run 49708922573 showed the actual message as `'~\\.task-tracker\\tasks.json'` against the single-separator expectation; `location.py`
+formats with `f"cannot expand {str(path)!r}: ..."`, which settles the escaping question. Mirroring `repr` in the test keeps the assertion honest
+instead of loosening it.
+
+**References:**
+
+- CI Tests run 49708922573; plan Task 5; issue #46
+
 ## [2026-12-15 20:18] Commit Summary
 
 **Change Type:** Fix

@@ -3,7 +3,6 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
-import os
 import sys
 from pathlib import Path
 
@@ -82,7 +81,12 @@ def test_a_relative_home_directory_gives_the_reason_and_no_hint(
     with pytest.raises(HomeDirectoryError) as caught:
         list_path(use_global=True, directory=None)
 
-    assert str(caught.value) == (
+    expected = (
         "cannot expand '~/.task-tracker/tasks.json': "
         "the home directory is not an absolute path"
-    ).replace("/", os.sep)
+    )
+    if sys.platform == "win32":
+        # The message quotes the path with repr(), and repr escapes the
+        # Windows separators, so each separator appears doubled there.
+        expected = expected.replace("/", "\\\\")
+    assert str(caught.value) == expected
