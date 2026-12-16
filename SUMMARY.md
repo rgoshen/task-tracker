@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-15 19:08] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `pyproject.toml`, `uv.lock`, `packaging/frozen_main.py`, `scripts/build-artifact.sh`, `docs/implementation-plan.md`, plan doc
+
+**Summary:**
+Add the M11 packaging setup: a build-only `native` dev group with PyInstaller 6.22.3, `packaging/frozen_main.py` mirroring the console script (`sys.exit(main())` so exit codes propagate), and `scripts/build-artifact.sh VERSION OS ARCH` that builds the one-file executable, renames it to `dist/task-tracker-<version>-<os>-<arch>[.exe]`, and writes a sibling `.sha256` in `-c`-verifiable format. Verified by a real macOS arm64 build: smoke sequence exits 0,0,0,0,0,2,2; checksum verifies with `shasum -a 256 -c`; usage errors exit 2.
+
+**Rationale:**
+The plan chose a thin script wrapping PyInstaller CLI flags over a committed spec file because `.gitignore` ignores `*.spec`. The entry is named `frozen_main.py`, not the plan's `frozen-main.py`, because pylint C0103 rejects hyphenated module names; the bare `task_tracker` import matches the pattern in `tests/`, which CI's pinned mypy/pylint accept. `--noconfirm` was added so reruns over an existing `dist/` cannot hang on a prompt. Runtime `dependencies = []` is unchanged.
+
+**References:**
+- Plan: `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md` (Task 2)
+- Issue #46; spec: `docs/superpowers/specs/2026-12-15-m11-releases-only-distribution-design.md`
+
 ## [2026-12-15 19:03] Commit Summary
 
 **Change Type:** Docs

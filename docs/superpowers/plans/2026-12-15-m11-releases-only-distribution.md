@@ -72,9 +72,9 @@ git commit -m "docs(plan): record M11 releases-only scope and decisions"
 
 **Files:**
 - Modify: `pyproject.toml`, `uv.lock` (add `[dependency-groups] native = ["pyinstaller>=6.22,<7"]` — current stable major at implementation time; `uv add --group native pyinstaller` manages both files)
-- Create: `packaging/frozen-main.py`
+- Create: `packaging/frozen_main.py`
 - Create: `scripts/build-artifact.sh`
-- Test: none (infrastructure); verification is the real build + smoke below. Super-linter's Python linters must accept `packaging/frozen-main.py`.
+- Test: none (infrastructure); verification is the real build + smoke below. Super-linter's Python linters must accept `packaging/frozen_main.py`.
 
 **Interfaces:**
 - Consumes: existing `task_tracker:main` entry point semantics (`main(argv) -> int`; the console script wraps it in `sys.exit`).
@@ -85,7 +85,7 @@ git commit -m "docs(plan): record M11 releases-only scope and decisions"
 Run: `uv add --group native pyinstaller`
 Expected: `pyproject.toml` gains `[dependency-groups] native`, `uv.lock` updates, `dependencies = []` unchanged. Verify: `uv run python -c "import task_tracker; print('ok')"`.
 
-- [ ] **Step 2: Create `packaging/frozen-main.py`**
+- [ ] **Step 2: Create `packaging/frozen_main.py`**
 
 Exact content (this mirrors what the console-script entry does — `sys.exit(main())` so exit codes propagate; 4-space indentation per `ruff format`; keep it lint-clean under black/flake8/pylint/mypy defaults):
 
@@ -109,7 +109,7 @@ if __name__ == "__main__":
 Run from the repo root:
 ```bash
 uv run --group native pyinstaller --onefile --console --name task-tracker \
-	--distpath dist --workpath build --specpath build packaging/frozen-main.py
+	--distpath dist --workpath build --specpath build packaging/frozen_main.py
 ```
 Expected: `dist/task-tracker` exists. Then verify in a scratch directory (`cd "$(mktemp -d)"`):
 ```bash
@@ -144,13 +144,13 @@ Expected: last line `dist/task-tracker-0.2.0-macos-arm64`; then `cd dist && shas
 Run: `uv run pre-commit run --all-files` (shellcheck + shfmt cover the new script)
 Run: `uv run ruff check . && uv run ruff format --check . && uv run pyright`
 Run: `uv run pytest --cov=task_tracker --cov-fail-under=95`
-Expected: all pass. Note: super-linter's mypy/pylint/black/flake8/isort run only in CI; if the Lint workflow flags `packaging/frozen-main.py`, fix per its log (AGENTS.md "Lint gotchas") — the stop point is a green Lint run on the pushed branch.
+Expected: all pass. Note: super-linter's mypy/pylint/black/flake8/isort run only in CI; if the Lint workflow flags `packaging/frozen_main.py`, fix per its log (AGENTS.md "Lint gotchas") — the stop point is a green Lint run on the pushed branch.
 
 - [ ] **Step 7: Commit**
 
 Prepend the `SUMMARY.md` entry, then:
 ```bash
-git add pyproject.toml uv.lock packaging/frozen-main.py scripts/build-artifact.sh SUMMARY.md
+git add pyproject.toml uv.lock packaging/frozen_main.py scripts/build-artifact.sh SUMMARY.md
 git commit -m "feat(packaging): add pyinstaller one-file build script"
 ```
 
