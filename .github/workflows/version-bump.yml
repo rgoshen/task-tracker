@@ -19,6 +19,9 @@ jobs:
     permissions:
       contents: write # to commit the version bump, tag, and push to main
 
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+
     steps:
       - name: Check trigger conditions
         id: gate
@@ -65,3 +68,15 @@ jobs:
           git tag "v${VERSION}"
           git push origin main
           git push origin "v${VERSION}"
+
+  release:
+    name: Build and draft release
+    needs: bump
+    if: needs.bump.result == 'success' && needs.bump.outputs.version != ''
+
+    permissions:
+      contents: write # the called workflow creates the draft release
+
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: v${{ needs.bump.outputs.version }}

@@ -37,6 +37,10 @@ def _readings(monkeypatch: pytest.MonkeyPatch) -> Iterator[datetime]:
 
 @pytest.fixture
 def kolkata_time(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    if not hasattr(time, "tzset"):
+        # Windows has no tzset(): a TZ change cannot apply to a running
+        # process there, so the non-UTC pin is POSIX-only.
+        pytest.skip("time.tzset() is POSIX-only")
     # UTC+5:30 with no daylight saving, so it differs from UTC all year round.
     monkeypatch.setenv("TZ", "Asia/Kolkata")
     time.tzset()

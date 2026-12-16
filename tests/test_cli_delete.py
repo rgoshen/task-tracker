@@ -312,9 +312,15 @@ def test_delete_with_standard_input_at_its_end_gives_one_error_line(tmp_path: Pa
 
     error = (tmp_path / _ERRORS_FILE).read_text(encoding="utf-8")
     assert child.returncode == 1
-    assert error == (
-        "task-tracker: error: no answer to the prompt: task 1 was not deleted\n"
-    )
+    expected = "task-tracker: error: no answer to the prompt: task 1 was not deleted\n"
+    if sys.platform == "win32":
+        # With every standard handle off a console, CPython's Windows input()
+        # can route the prompt into the error stream. The product's own output
+        # is still exactly one error line, and it ends the file.
+        assert error.endswith(expected)
+        assert error.count("task-tracker: error:") == 1
+    else:
+        assert error == expected
     assert (tmp_path / "tasks.json").read_bytes() == before
 
 
@@ -479,7 +485,9 @@ def test_a_script_can_answer_the_prompt_on_standard_input(tmp_path: Path):
         child.stdin.close()
         child.wait(timeout=30)
 
-    output = os.read(read_end, 4096).decode("utf-8")
+    # A pipe on Windows carries CRLF; the contract is the text lines, and the
+    # platform's line endings are not part of it.
+    output = os.read(read_end, 4096).decode("utf-8").replace("\r\n", "\n")
     os.close(read_end)
     assert child.returncode == 0
     assert output == "Delete task 1: Buy milk? [y/N] Deleted task 1: Buy milk\n"

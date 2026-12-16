@@ -13,11 +13,16 @@ permissions: {} # yamllint disable-line rule:braces
 
 jobs:
   pytest:
-    name: Run pytest
-    runs-on: ubuntu-latest
+    name: Run pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
 
     permissions:
       contents: read # to clone the repository
+
+    strategy:
+      fail-fast: false # a failure on one platform must not hide the others' results
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
 
     steps:
       - name: Checkout code
