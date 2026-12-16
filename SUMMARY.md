@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-15 22:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`
+
+**Summary:**
+Make the README serve release users, per owner feedback: a new "How it works" overview near the top (lists per directory, `--global`/`--dir`, the five commands, statuses and priorities, atomic saves and locking, install paths); the Commands examples now use the installed `task-tracker` executable instead of `uv run`, with a one-line note that contributors can prefix `uv run` from a
+checkout; and a new "Releases" section documenting what each release carries, the Conventional-Commits versioning, and the four-step cut sequence (Cut Release dispatch → merge → pipeline → owner publishes the draft).
+
+**Rationale:**
+The M11 Usage rewrite covered installation, but the Commands reference still spoke developer (`uv run`) and nothing explained the release story to a user or the new automation to a maintainer. The Releases section documents the Cut Release workflow added in the previous commit, so both land together.
+
+**References:**
+
+- Owner feedback 2026-12-15; previous commit (Cut Release workflow); issue #46
+
 ## [2026-12-15 22:01] Commit Summary
 
 **Change Type:** Feature
