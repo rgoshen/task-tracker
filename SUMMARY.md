@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-15 19:55] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/version-bump.yml`
+
+**Summary:**
+Wire the M11 release pipeline into the existing release path: the `bump` job now exposes its computed version as a job output, and a new `release` job calls `.github/workflows/release.yml` as a reusable workflow with `tag: v<version>` once the bump succeeded and produced a version. A skipped or failed bump (no qualifying commits) produces no release job, preserving current behavior.
+
+**Rationale:**
+A tag-push trigger cannot work: the bump job pushes the tag with the built-in `GITHUB_TOKEN`, and GitHub suppresses workflow runs for token-made events (builder-check finding). The reusable-workflow call is not suppressed, needs no PAT or extra secret, and keeps the single versioning path. Full verification is the Task 8 real merge, because a `workflow_call` cannot be dry-run without landing on `main`.
+
+**References:**
+
+- Plan Task 4; `release.yml` (Task 3); issue #46
+
 ## [2026-12-15 19:48] Commit Summary
 
 **Change Type:** Fix
