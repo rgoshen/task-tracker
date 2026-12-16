@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-15 19:58] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/tests.yml`
+
+**Summary:**
+Extend the test workflow to the M11 architecture matrix: an include-only matrix pairs each runner with its platform label (`ubuntu-latest` →
+linux-x64, `ubuntu-24.04-arm` → linux-arm64, `macos-latest` → macos-arm64, `windows-latest` → windows-x64), the job runs on `matrix.os` and
+is named per platform, and `fail-fast: false` so one platform's failure never hides another's. Everything else — permissions, action pins,
+`uv sync --locked`, and the coverage flag — is unchanged.
+
+**Rationale:**
+The owner's stop-and-ask policy requires seeing all platform failures to classify them as test infrastructure or product behavior, which
+`fail-fast: false` guarantees. This is the first real execution of the suite on Windows, where the `msvcrt` locking path M10 pinned with
+injection tests finally runs for real; a product-behavior failure stops the work and goes to the owner.
+
+**References:**
+
+- Plan Task 5; issue #46; M10 Decided block in `docs/implementation-plan.md`
+
 ## [2026-12-15 19:55] Commit Summary
 
 **Change Type:** Feature
