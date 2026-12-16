@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0] - 2026-12-16
+
+### Added
+
+- add dispatch workflow to cut release branches
+- add pyinstaller one-file build script
+- reject past due dates on add
+- reject past due dates on add
+- show tasks in six-column tables
+- clarify names and enum input
+
+### Fixed
+
+- check out the tag and expect aarch64 on Linux ARM
+- satisfy CI lint checks
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
