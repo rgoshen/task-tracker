@@ -4,6 +4,7 @@ PR #31 review)."""
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import os
 import stat
 import sys
 from pathlib import Path
@@ -230,7 +231,7 @@ def test_a_relative_home_directory_ends_with_the_same_hint(
     assert capsys.readouterr().err == (
         "task-tracker: error: cannot expand '~/.task-tracker/tasks.json': "
         "the home directory is not an absolute path; use --dir with a full path\n"
-    )
+    ).replace("/", os.sep)
 
 
 @pytest.mark.usefixtures("project")

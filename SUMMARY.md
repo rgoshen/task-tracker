@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-15 20:18] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/test_cli_location.py`, `tests/test_location.py`
+
+**Summary:**
+The two remaining Windows failures after the suite fix: the product refuses a relative home on Windows as designed, but its error line quotes the path with native separators (`~\.task-tracker\tasks.json`) because it builds the quoted path with pathlib. The two assertions now mirror the platform separator with `.replace("/", os.sep)`, which is a no-op on POSIX.
+
+**Rationale:**
+Native separators in a Windows error message are standard platform behavior, not a contract change — the message text, the refusal, and the exit code are identical; only the separator is platform-native. The test assumed the POSIX separator, so the fix belongs on the test side. CI Tests run 49708575246 showed 2 failed, 507 passed, 21 skipped; this closes the last two.
+
+**References:**
+
+- CI Tests run 49708575246; plan Task 5; issue #46
+
 ## [2026-12-15 20:15] Commit Summary
 
 **Change Type:** Fix

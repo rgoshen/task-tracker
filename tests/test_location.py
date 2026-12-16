@@ -3,6 +3,7 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import os
 import sys
 from pathlib import Path
 
@@ -84,4 +85,4 @@ def test_a_relative_home_directory_gives_the_reason_and_no_hint(
     assert str(caught.value) == (
         "cannot expand '~/.task-tracker/tasks.json': "
         "the home directory is not an absolute path"
-    )
+    ).replace("/", os.sep)
