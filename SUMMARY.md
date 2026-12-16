@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-16 16:56] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`
+
+**Summary:**
+The standalone download is now the only install path offered to users, with a step that names the binary `task-tracker`. `uv tool install .` moved into a section labelled development only.
+
+**Rationale:**
+The old order showed the checkout install first and offered it as the fallback for unsupported platforms, so a reader who is not a developer would take it as the way to install. Without the rename step, the usage examples would not work with a downloaded binary.
+
+**References:**
+
+- TODO.md: Fix: Release pipeline deadlock and install instructions
+
 ## [2026-12-16 16:55] Commit Summary
 
 **Change Type:** Fix
