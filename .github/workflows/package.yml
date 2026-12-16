@@ -1,0 +1,83 @@
+---
+name: Package
+
+on: # yamllint disable-line rule:truthy
+  push: null
+  pull_request: null
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {} # yamllint disable-line rule:braces
+
+jobs:
+  package:
+    name: Validate package and contributor install
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # to clone the repository
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: true
+
+      - name: Build, validate, and smoke-test
+        run: |
+          uv sync --locked
+          uv build
+
+          uv run python - <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          wheels = list(Path("dist").glob("*.whl"))
+          if len(wheels) != 1:
+              print(f"package: error: expected one wheel, found {len(wheels)}", file=sys.stderr)
+              sys.exit(1)
+          with zipfile.ZipFile(wheels[0]) as archive:
+              metadata_names = [
+                  name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
+              ]
+              if len(metadata_names) != 1:
+                  print("package: error: expected one METADATA file", file=sys.stderr)
+                  sys.exit(1)
+              metadata = archive.read(metadata_names[0]).decode("utf-8")
+
+          fields: dict[str, list[str]] = {}
+          for line in metadata.splitlines():
+              for key in ("Name:", "Requires-Python:", "Requires-Dist:"):
+                  if line.startswith(key):
+                      fields.setdefault(key[:-1], []).append(line.partition(":")[2].strip())
+
+          problems = []
+          if fields.get("Name") != ["task-tracker"]:
+              problems.append(f"Name: {fields.get('Name')}")
+          if fields.get("Requires-Python") != [">=3.14"]:
+              problems.append(f"Requires-Python: {fields.get('Requires-Python')}")
+          if "Requires-Dist" in fields:
+              problems.append(f"runtime dependencies: {fields['Requires-Dist']}")
+          if problems:
+              print("package: error: " + "; ".join(problems), file=sys.stderr)
+              sys.exit(1)
+          print(f"{wheels[0].name}: metadata valid, no runtime dependencies")
+          PY
+
+          # The contributor path from the README, exactly as written there.
+          uv tool install . --force
+          smoke=$(mktemp -d)
+          cd "$smoke"
+          task-tracker --help >/dev/null
+          task-tracker add "Smoke"
+          task-tracker list | grep -q "Smoke"
+          cd ..
+          uv tool uninstall task-tracker

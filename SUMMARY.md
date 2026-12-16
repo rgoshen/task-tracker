@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-15 20:25] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/package.yml`
+
+**Summary:**
+Add the PR-pipeline package validation: `uv build` produces the wheel and sdist; an inline validation reads the wheel's METADATA and fails on a wrong
+Name, a `Requires-Python` other than `>=3.14`, or any `Requires-Dist` (runtime dependencies stay empty); then the contributor path runs exactly as the
+README writes it — `uv tool install . --force`, `--help`, `add`, `list` in a scratch directory, and `uv tool uninstall`. Nothing is published.
+
+**Rationale:**
+The issue's acceptance criteria require the PR pipeline to validate package metadata and the contributor local-install path without producing public
+artifacts. The whole run block was verified locally on macOS before pushing: metadata valid, install smoke exit 0s, uninstall clean.
+
+**References:**
+
+- Plan Task 6; issue #46
+
 ## [2026-12-15 20:22] Commit Summary
 
 **Change Type:** Fix
