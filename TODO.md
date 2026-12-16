@@ -1,5 +1,21 @@
 # TODO
 
+## [2026-12-15] Feature: M11 releases-only distribution
+
+**Objective:**
+Ship standalone one-file binaries of `task-tracker` for Windows x64, macOS ARM64, Linux x64, and Linux ARM64 on versioned GitHub Releases, with SHA-256 checksums and a human-approved publication gate. Scope reduced 2026-12-15: PyPI, Homebrew, WinGet/Scoop, and signing are deferred; `uv tool install .` stays the contributor path. Issue #46 amended to match.
+
+**Approach:**
+On `feature/m11-native-distribution` (from `develop`), execute the eight tasks of `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md`: scope record; PyInstaller packaging setup (`native` dev group, `packaging/frozen-main.py`, `scripts/build-artifact.sh`); `release.yml` with a version-consistency gate, four-native-runner matrix, smoke tests, checksums, and draft-only
+publication; `version-bump.yml` invoking it via `workflow_call` (GITHUB_TOKEN tag pushes suppress workflow runs); four-platform `tests.yml`; `package.yml` PR validation; `README.md` installation matrix; then a real release cut end-to-end. Decision record: `docs/superpowers/specs/2026-12-15-m11-releases-only-distribution-design.md`.
+
+**Tests:**
+Four-platform CI on push/PR; `release.yml` verified by a positive dispatch (`tag=v0.2.0`, draft deleted afterward) and a negative dispatch (`tag=v9.9.9` must fail the gate); packaged-binary smoke sequence with expected exit codes (0,0,0,0,0,2,2); `uv build` metadata validation; full pytest suite with coverage ≥ 95 on every platform; the closing `v0.3.0` release exercises the whole pipeline.
+
+**Risks & Trade-offs:**
+GITHUB_TOKEN trigger suppression is solved by the reusable-workflow call, not a PAT. The first real `msvcrt` locking run on `windows-latest` may expose behavior M10 only assumed — stop-and-ask policy applies, no silent product or matrix changes. Unsigned artifacts warn under Gatekeeper/SmartScreen; checksums cover integrity, documented trade-off. One-file builds cost ~100–300 ms startup.
+Linux binaries carry the build runner's glibc floor.
+
 ## [2026-12-12] Feature: Reject past due dates on add
 
 **Objective:**

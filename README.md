@@ -86,11 +86,51 @@ Every option has a long and a short form.
 
 ## Usage
 
+### Install from a checkout (contributors)
+
 From the checkout root, install the CLI:
 
 ```bash
 uv tool install .
 ```
+
+### Install a standalone download (no Python needed)
+
+Every versioned [GitHub Release](https://github.com/rgoshen/task-tracker/releases/latest) carries one executable per platform:
+
+| Platform            | Asset                                    |
+| ------------------- | ---------------------------------------- |
+| Windows x64         | `task-tracker-<version>-windows-x64.exe` |
+| macOS Apple Silicon | `task-tracker-<version>-macos-arm64`     |
+| Linux x64           | `task-tracker-<version>-linux-x64`       |
+| Linux ARM64         | `task-tracker-<version>-linux-arm64`     |
+
+Download the asset and its `.sha256` file into the same directory, then verify the download:
+
+```bash
+sha256sum -c task-tracker-<version>-linux-x64.sha256       # Linux and Windows
+shasum -a 256 -c task-tracker-<version>-macos-arm64.sha256 # macOS
+```
+
+On macOS and Linux, make the binary executable and run it:
+
+```bash
+chmod +x task-tracker-<version>-linux-x64
+./task-tracker-<version>-linux-x64 --help
+```
+
+Other architectures and operating systems have no standalone binary yet. The PyPI package (`uv tool install task-tracker`), a Homebrew tap, and WinGet or Scoop are deferred channels and are not available yet; the checkout install above works everywhere Python 3.14 or newer runs.
+
+### Security note: the standalone binaries are unsigned
+
+macOS Gatekeeper reports that the binary cannot be opened because the developer cannot be verified. Right-click the binary and choose Open, or run `xattr -d com.apple.quarantine <file>` once. Windows SmartScreen shows an unknown-publisher warning: choose "More info", then "Run anyway". The checksums verify integrity, not publisher identity; signing is deferred by decision and can be
+added later without changing these paths.
+
+### Known trade-offs of standalone builds
+
+One-file builds unpack themselves at startup, which adds roughly 100–300 ms to every run. Linux binaries carry the glibc floor of the machine that built them (an Ubuntu 24.04-generation runner): run them on a glibc at least that new.
+
+### Using the CLI
 
 Use the installed `task-tracker` executable. Double-quote task names that contain spaces:
 
@@ -104,13 +144,21 @@ task-tracker --global add "Renew passport" --priority critical
 task-tracker --dir ~/groceries list
 ```
 
-To uninstall the application:
+### Uninstalling
+
+From a checkout:
 
 ```bash
 uv tool uninstall task-tracker
 ```
 
 Uninstalling does not remove project task files or the global task file: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
+
+From a standalone download: delete the binary and its `.sha256` file. The task files it wrote — `tasks.json` in each project directory and `~/.task-tracker/tasks.json` — remain, as with the checkout install.
+
+### Disaster recovery (maintainers only)
+
+Releases are produced by the release workflow from a versioned tag; nobody publishes artifacts by hand. As a disaster-recovery path, a maintainer can rebuild one artifact locally — `./scripts/build-artifact.sh <version> <os> <arch>`, with PyInstaller provided by the `native` dev group — and verify it with the commands above. A local build is never the normal release path.
 
 ## Commands
 

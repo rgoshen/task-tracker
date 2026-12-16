@@ -4,6 +4,7 @@
 # carry the intent.
 # pylint: disable=missing-function-docstring
 
+import os
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -167,6 +168,18 @@ BAD_ID_CASES = [
     ("id-negative", "-1"),
     ("id-zero", "0"),
 ]
+
+
+def _set_home(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    """Point the platform's home lookup at `value`.
+
+    POSIX `expanduser` reads HOME; Windows reads USERPROFILE first (the gap
+    M7 documented). A test that simulates a home directory must set both, so
+    the same premise holds on every platform the matrix runs.
+    """
+    monkeypatch.setenv("HOME", value)
+    if os.name == "nt":
+        monkeypatch.setenv("USERPROFILE", value)
 
 
 def _answer_with(monkeypatch: pytest.MonkeyPatch, reply: str) -> list[str]:

@@ -38,6 +38,9 @@ dev = [
     "ruff>=0.16.6",
     "shellcheck-py>=0.11.0.1",
 ]
+native = [
+    "pyinstaller>=6.22.3",
+]
 
 [tool.pytest.ini_options]
 # The command test modules import shared values from `tests/helpers.py`, and
