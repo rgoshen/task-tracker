@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-15 19:13] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/release.yml`, `scripts/build-artifact.sh` (shfmt normalization), plan doc
+
+**Summary:**
+Add the M11 release workflow: a version-consistency gate (tag == `pyproject.toml` == leading `CHANGELOG.md` entry, tag must exist), a four-native-runner build matrix (Windows x64, macOS ARM64, Linux x64, Linux ARM64) running the test suite, an architecture assertion, `build-artifact.sh`, and a packaged-CLI smoke test, then a `release` job that collects the artifacts, extracts the changelog section as notes, and creates a **draft** GitHub Release — publication stays a human click. Triggers are `workflow_call` (from the version bump; a tag-push trigger cannot work because GitHub suppresses runs for `GITHUB_TOKEN`-made events) and `workflow_dispatch` with a tag input for disaster recovery. Also folds in shfmt's canonical reformat of `build-artifact.sh` case patterns.
+
+**Rationale:**
+The plan chose `workflow_call` + `workflow_dispatch` after the builder check found the tag-push trigger would never fire. `fail-fast: false` so one platform's failure never hides another's (the stop-and-ask policy needs all failures visible). The matrix uses include-only os/platform pairs — same four jobs as the plan's os list plus include, without merge subtleties. upload-artifact v7.0.2 and download-artifact v8.0.2 are SHA-pinned per repo convention; their compatibility is exercised by the dispatch verification. The gate runs on dispatch too: the consistency check is the safety being verified, not friction.
+
+**References:**
+- Plan: `docs/superpowers/plans/2026-12-15-m11-releases-only-distribution.md` (Task 3)
+- Issue #46; spec: `docs/superpowers/specs/2026-12-15-m11-releases-only-distribution-design.md`
+
 ## [2026-12-15 19:08] Commit Summary
 
 **Change Type:** Feature

@@ -26,19 +26,19 @@ os=$2
 arch=$3
 
 case "$os" in
-	macos | windows | linux) ;;
-	*)
-		echo "build-artifact: error: unknown OS '$os' (expected macos, windows, or linux)" >&2
-		exit 2
-		;;
+macos | windows | linux) ;;
+*)
+	echo "build-artifact: error: unknown OS '$os' (expected macos, windows, or linux)" >&2
+	exit 2
+	;;
 esac
 
 case "$arch" in
-	arm64 | x64) ;;
-	*)
-		echo "build-artifact: error: unknown ARCH '$arch' (expected arm64 or x64)" >&2
-		exit 2
-		;;
+arm64 | x64) ;;
+*)
+	echo "build-artifact: error: unknown ARCH '$arch' (expected arm64 or x64)" >&2
+	exit 2
+	;;
 esac
 
 repo_root=$(git rev-parse --show-toplevel)
