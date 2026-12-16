@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-15 20:30] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `.github/workflows/tests.yml`, `.github/workflows/package.yml`, `SUMMARY.md`
+
+**Summary:**
+Three lint findings from CI run 49709958383: the tests workflow and the release workflow carried an identical matrix block (same include entries, same
+fail-fast comment), which jscpd's zero-tolerance gate flagged as one clone — the tests workflow now uses a plain runner list, because the platform
+labels only matter where `build-artifact.sh` consumes them; `package.yml` gained its trailing newline for the YAML prettier check; and the 20:25
+entry's one flagged mention is rephrased.
+
+**Rationale:**
+The platform labels exist to feed the build script's OS/ARCH arguments and the artifact names, both release-only; for a job name, the runner label
+says the same thing. Simplifying the tests matrix removes the clone at its source instead of weakening the gate.
+
+**References:**
+
+- CI Lint run 49709958383; plan Task 6; issue #46
+
 ## [2026-12-15 20:25] Commit Summary
 
 **Change Type:** Feature
@@ -9,7 +29,7 @@
 **Summary:**
 Add the PR-pipeline package validation: `uv build` produces the wheel and sdist; an inline validation reads the wheel's METADATA and fails on a wrong
 Name, a `Requires-Python` other than `>=3.14`, or any `Requires-Dist` (runtime dependencies stay empty); then the contributor path runs exactly as the
-README writes it — `uv tool install . --force`, `--help`, `add`, `list` in a scratch directory, and `uv tool uninstall`. Nothing is published.
+`README.md` writes it — `uv tool install . --force`, `--help`, `add`, `list` in a scratch directory, and `uv tool uninstall`. Nothing is published.
 
 **Rationale:**
 The issue's acceptance criteria require the PR pipeline to validate package metadata and the contributor local-install path without producing public
