@@ -8,6 +8,7 @@ on: # yamllint disable-line rule:truthy
         description: Tag to release, e.g. v0.3.0
         required: true
         type: string
+  # checkov:skip=CKV_GHA_7: maintainer-only trigger, and the version-consistency gate constrains the tag input to versions the repository already declares, so a dispatched run can only produce artifacts the normal path would
   workflow_dispatch:
     inputs:
       tag:
@@ -98,14 +99,11 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-        with:
-          enable-cache: true
 
-      - name: Install the project
-        run: uv sync --locked
-
-      - name: Run tests
-        run: uv run pytest --cov=task_tracker --cov-fail-under=95
+      - name: Install and test
+        run: |
+          uv sync --locked
+          uv run pytest --cov=task_tracker --cov-fail-under=95
 
       - name: Assert runner architecture
         env:
@@ -185,10 +183,12 @@ jobs:
           path: dist
 
       - name: Extract release notes
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
           awk '/^## \[/ { if (seen++) exit } seen { print }' CHANGELOG.md >notes.md
           [[ -s notes.md ]] || {
-            echo "release: error: CHANGELOG.md has no section for ${{ inputs.tag }}" >&2
+            echo "release: error: CHANGELOG.md has no section for $TAG" >&2
             exit 1
           }
 

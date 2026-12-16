@@ -25,7 +25,7 @@ the right size for a solo-maintained project.
 - CI runs the full test suite on every approved native platform, and the PR
   pipeline validates package metadata and the contributor `uv tool install .`
   path without publishing anything.
-- README distinguishes contributor installation from the standalone download
+- `README.md` distinguishes contributor installation from the standalone download
   path, with uninstall instructions and the documented signing trade-offs.
 - `docs/implementation-plan.md` gains an M11 section, and issue #46 is amended
   to the reduced scope, as part of this work.
@@ -73,21 +73,21 @@ the right size for a solo-maintained project.
 2. **Artifact shape: one-file executable** (`--onefile`). One binary per
    platform keeps download, checksum, and install UX simple. Accepted trade-off:
    ~100–300 ms self-extraction startup and a higher chance of antivirus
-   false positives, both documented in the README.
+   false positives, both documented in `README.md`.
 3. **Architecture matrix: four native runners.**
    `windows-latest` (Windows x64), `macos-latest` (macOS ARM64),
    `ubuntu-latest` (Linux x64), `ubuntu-24.04-arm` (Linux ARM64). PyInstaller
    cannot cross-compile, so each target builds and tests on its native runner.
-   Linux binaries carry the build runner's glibc floor; the README states the
+   Linux binaries carry the build runner's glibc floor; `README.md` states the
    expectation instead of promising every distro.
 4. **Windows channel: deferred.** Direct GitHub Release download is the only
    Windows path for now. (WinGet was chosen as primary in discussion, then
    dropped with the scope reduction; the decision is recorded here so it is
    not relitigated.)
-5. **Homebrew: deferred.** No tap repo. (The prebuilt-artifact formula shape
+5. **Homebrew: deferred.** No tap repository. (The prebuilt-artifact formula shape
    was chosen in discussion, then dropped with the scope reduction.)
 6. **Signing/notarization: deferred.** macOS Gatekeeper and Windows SmartScreen
-   will warn on first run. The README documents the workarounds (right-click →
+   will warn on first run. `README.md` documents the workarounds (right-click →
    Open / `xattr -d com.apple.quarantine` on macOS; "More info → Run anyway"
    on Windows) and relies on SHA-256 checksums for integrity. Signing can be
    added later as a pipeline change without altering any user-facing path.
@@ -140,7 +140,7 @@ the right size for a solo-maintained project.
 - Build-only dependencies and any future signing credentials stay confined to
   this workflow; contributor and PR workflows never build release artifacts.
 - Manual local builds are documented **only** as disaster recovery, in the
-  workflow comments and README, not as the normal path.
+  workflow comments and `README.md`, not as the normal path.
 
 ### CI changes
 
@@ -179,7 +179,7 @@ the right size for a solo-maintained project.
   criteria match the reduced scope; mark deferred criteria as deferred with a
   pointer to this design doc.
 - `TODO.md` entry for the milestone and `SUMMARY.md` entries per commit, per
-  repo convention.
+  repository convention.
 
 ## Left to the builder
 
