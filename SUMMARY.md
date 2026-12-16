@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-15 22:01] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/cut-release.yml`, `TODO.md`
+
+**Summary:**
+Add the Cut Release workflow: a `workflow_dispatch` job with no inputs that checks out `develop`, computes the next version by running `scripts/bump-version.sh` on the scratch checkout and discarding its edits, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops; an existing
+release branch fails with a clear message. Merging the PR it opens runs the existing bump → tag → release pipeline → draft; publication stays the owner's click.
+
+**Rationale:**
+The owner chose to automate branch and PR creation while keeping GitFlow's release-branch gate (a `develop` → `main` promote does not bump — the promote merge of PR #48 demonstrated that no-op). No dispatch inputs means the version is fully derived, which also keeps CKV_GHA_7 passing without a skip. The compute step was verified on a scratch clone: the bump path computes 0.3.0 and
+restores clean, the no-bump path outputs empty. Dispatch resolution requires the default branch, so the workflow bootstraps onto `main` via the pending `release/0.3.0` cut.
+
+**References:**
+
+- Owner decision 2026-12-15 (automate branch+PR creation); PR #48 no-op finding; plan Task 8
+
 ## [2026-12-15 21:03] Commit Summary
 
 **Change Type:** Fix
