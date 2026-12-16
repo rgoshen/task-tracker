@@ -1,0 +1,69 @@
+---
+name: Cut Release
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch: null
+
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+permissions: {} # yamllint disable-line rule:braces
+
+jobs:
+  cut:
+    name: Create release branch and pull request
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # to push the release branch
+      pull-requests: write # to open the release pull request
+
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: develop
+          fetch-depth: 0 # bump-version.sh scans history since the last tag
+          persist-credentials: true # to push the release branch
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Compute the next version
+        id: version
+        run: |
+          version=$(./scripts/bump-version.sh)
+          if [[ -z "$version" ]]; then
+            echo "Nothing to release: no feat/fix commits since the last tag."
+          else
+            echo "Next version: $version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The script bumped pyproject.toml, uv.lock, and CHANGELOG.md only to
+          # compute the version; the real bump happens when version-bump.yml
+          # runs on the release merge. Discard the scratch edits.
+          git checkout -- .
+          git clean -fd
+
+      - name: Create and push the release branch
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --heads origin "release/$VERSION" >/dev/null 2>&1; then
+            echo "cut-release: error: branch release/$VERSION already exists" >&2
+            exit 1
+          fi
+          git checkout -b "release/$VERSION"
+          git push origin "release/$VERSION"
+
+      - name: Open the release pull request
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh pr create --base main --head "release/$VERSION" \
+            --title "Release v$VERSION" \
+            --body "Automated release cut. Merging this PR triggers version-bump.yml (version commit and tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and creates a draft GitHub Release. Publication is the owner's approval click."

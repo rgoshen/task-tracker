@@ -8,6 +8,11 @@
 
 [Changelog](CHANGELOG.md)
 
+## How it works
+
+`task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Five commands do the work — `add`, `list`, `list --all`, `update`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
+`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository. Install it from a checkout or download a standalone executable from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) — no Python needed for the download (see [Usage](#usage)).
+
 ## Requirements
 
 - Type: CLI
@@ -160,19 +165,35 @@ From a standalone download: delete the binary and its `.sha256` file. The task f
 
 Releases are produced by the release workflow from a versioned tag; nobody publishes artifacts by hand. As a disaster-recovery path, a maintainer can rebuild one artifact locally — `./scripts/build-artifact.sh <version> <os> <arch>`, with PyInstaller provided by the `native` dev group — and verify it with the commands above. A local build is never the normal release path.
 
+## Releases
+
+Every release is a [GitHub Release](https://github.com/rgoshen/task-tracker/releases) tagged `v<version>`, carrying one standalone executable per platform (Windows x64, macOS Apple Silicon, Linux x64, Linux ARM64) with a `.sha256` checksum file beside each. Versions follow semantic versioning, computed from the Conventional Commits since the last tag: `feat` bumps minor, `fix` bumps
+patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) records each release.
+
+### How a release is cut (maintainers)
+
+1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
+2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
+3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds and smoke-tests the executable on all four platforms, writes the checksums, and creates a **draft** release.
+4. The owner publishes the draft — the approval gate. Nothing is public before that click.
+
+Local rebuilds are disaster recovery only (see [Usage](#usage)).
+
 ## Commands
 
 ### Adding, listing, updating and deleting tasks
 
 ```bash
-uv run task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
-uv run task-tracker list
-uv run task-tracker list --all
-uv run task-tracker update 1 --status DONE
-uv run task-tracker delete 1
+task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
+task-tracker list
+task-tracker list --all
+task-tracker update 1 --status DONE
+task-tracker delete 1
 task-tracker --global add "Renew passport"
 task-tracker --dir ~/groceries list
 ```
+
+These examples use the installed executable (see [Usage](#usage)). From a checkout without installing, run the same commands through `uv run task-tracker …`.
 
 Priority and status values are case-insensitive but restricted to the canonical choices listed under [Requirements](#requirements); canonical uppercase labels are stored.
 

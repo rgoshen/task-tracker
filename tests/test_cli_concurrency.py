@@ -27,26 +27,32 @@ def _commands_at_once(
 ) -> Iterator[list[subprocess.Popen[bytes]]]:
     """Start one child process per command line in `folder`, at the same moment.
 
-    Their streams go to devnull: children sharing one errors file would
-    overwrite it, and none of them may block on a pipe nobody reads. The block
-    ends with every child killed and reaped, so a command that never ends fails
-    the test instead of hanging the run.
+    Each child's standard error goes to its own `errors-<n>.txt` in `folder`:
+    children sharing one errors file would overwrite it, and none of them may
+    block on a pipe nobody reads. A file never blocks, and a failing child's
+    error line survives for the assertion to show. The block ends with every
+    child killed and reaped, so a command that never ends fails the test
+    instead of hanging the run.
     """
     # The console script does the same: it passes the return value to sys.exit.
     code = "import sys, task_tracker; sys.exit(task_tracker.main(sys.argv[1:]))"
     with ExitStack() as stack:
-        children = [
-            stack.enter_context(
-                subprocess.Popen(
-                    [sys.executable, "-c", code, *command],
-                    cwd=folder,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
+        children = []
+        for number, command in enumerate(commands, 1):
+            error_file = stack.enter_context(
+                (folder / f"errors-{number}.txt").open("w", encoding="utf-8")
+            )
+            children.append(
+                stack.enter_context(
+                    subprocess.Popen(
+                        [sys.executable, "-c", code, *command],
+                        cwd=folder,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=error_file,
+                    )
                 )
             )
-            for command in commands
-        ]
         try:
             yield children
         finally:
@@ -67,7 +73,17 @@ def test_twenty_adds_at_once_store_twenty_tasks_with_twenty_ids(tmp_path: Path):
         for child in children:
             child.wait(timeout=60)
 
-        assert [child.returncode for child in children] == [0] * 20
+        codes = [child.returncode for child in children]
+        # A failing child's error line is the diagnosis; without it an
+        # intermittent exit 1 is a blind flake (the Windows finding of
+        # 2026-12-15).
+        diagnostic = "\n".join(
+            f"child {number} (exit {code}): "
+            + (tmp_path / f"errors-{number}.txt").read_text(encoding="utf-8").strip()
+            for number, code in enumerate(codes, 1)
+            if code != 0
+        )
+        assert codes == [0] * 20, diagnostic
 
     tasks = load(tmp_path / "tasks.json")
 

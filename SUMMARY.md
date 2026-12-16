@@ -1,5 +1,74 @@
 # Summary
 
+## [2026-12-15 22:16] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/test_cli_concurrency.py`, `TODO.md`
+
+**Summary:**
+Instrument the intermittent Windows concurrency failure (owner decision: instrument + track). `_commands_at_once` now gives each child its own `errors-<n>.txt` instead of devnull, and the twenty-adds assertion carries the failing children's error lines as its message, so the next reproduction names the exact error instead of a blind exit 1. Verified with a deliberately failing child
+(`add ""` captured the blank-name error line); the full suite stays green at 530 passed, coverage 100%.
+
+**Rationale:**
+The failure reproduced twice in three Windows runs with the failing child's position shifting (index 4, then index 3) — a timing-dependent race in M10's "documented as assumed" `msvcrt` territory. The stop-and-ask policy reserves product changes to the owner; per-child stderr capture is test infrastructure and makes the next occurrence diagnosable. A file never blocks on an unread pipe,
+and per-child files cannot overwrite each other, so the harness's original constraints hold.
+
+**References:**
+
+- CI runs 49723153728 and 49724316605; owner decision 2026-12-15; M10 decided block; tracking issue to follow
+
+## [2026-12-15 22:07] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+Dictionary-safe wording in the two follow-up records: backticked `README.md` and "release-user documentation" replace the terms the terminology gate flagged in CI Lint run 49723153588.
+
+**Rationale:**
+The gate flags bare `README` and `end-user`; the records now follow the same conventions as the rest of both files. No other content changed.
+
+**References:**
+
+- CI Lint run 49723153588; PR #49
+
+## [2026-12-15 22:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`
+
+**Summary:**
+Make `README.md` serve release users, per owner feedback: a new "How it works" overview near the top (lists per directory, `--global`/`--dir`, the five commands, statuses and priorities, atomic saves and locking, install paths); the Commands examples now use the installed `task-tracker` executable instead of `uv run`, with a one-line note that contributors can prefix `uv run` from a
+checkout; and a new "Releases" section documenting what each release carries, the Conventional-Commits versioning, and the four-step cut sequence (Cut Release dispatch → merge → pipeline → owner publishes the draft).
+
+**Rationale:**
+The M11 Usage rewrite covered installation, but the Commands reference still spoke developer (`uv run`) and nothing explained the release story to a user or the new automation to a maintainer. The Releases section documents the Cut Release workflow added in the previous commit, so both land together.
+
+**References:**
+
+- Owner feedback 2026-12-15; previous commit (Cut Release workflow); issue #46
+
+## [2026-12-15 22:01] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `.github/workflows/cut-release.yml`, `TODO.md`
+
+**Summary:**
+Add the Cut Release workflow: a `workflow_dispatch` job with no inputs that checks out `develop`, computes the next version by running `scripts/bump-version.sh` on the scratch checkout and discarding its edits, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops; an existing
+release branch fails with a clear message. Merging the PR it opens runs the existing bump → tag → release pipeline → draft; publication stays the owner's click.
+
+**Rationale:**
+The owner chose to automate branch and PR creation while keeping GitFlow's release-branch gate (a `develop` → `main` promote does not bump — the promote merge of PR #48 demonstrated that no-op). No dispatch inputs means the version is fully derived, which also keeps CKV_GHA_7 passing without a skip. The compute step was verified on a scratch clone: the bump path computes 0.3.0 and
+restores clean, the no-bump path outputs empty. Dispatch resolution requires the default branch, so the workflow bootstraps onto `main` via the pending `release/0.3.0` cut.
+
+**References:**
+
+- Owner decision 2026-12-15 (automate branch+PR creation); PR #48 no-op finding; plan Task 8
+
 ## [2026-12-15 21:03] Commit Summary
 
 **Change Type:** Fix
