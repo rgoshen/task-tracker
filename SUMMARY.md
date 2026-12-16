@@ -1,5 +1,27 @@
 # Summary
 
+## [2026-12-15 20:40] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`
+
+**Summary:**
+Restructure the Usage section into labeled paths per the M11 acceptance criteria: install from a checkout (contributors, content kept verbatim), standalone
+download (asset table for the four platforms, checksum verification with each platform's own tool, `chmod +x` and run), a security note documenting the
+deferred signing with the Gatekeeper and SmartScreen workarounds, the known trade-offs (one-file startup cost, Linux glibc floor), uninstall instructions
+for both paths, and a disaster-recovery-only note for maintainer rebuilds. The deferred PyPI, Homebrew, and WinGet/Scoop channels are stated as not
+available yet.
+
+**Rationale:**
+The issue requires the documentation to distinguish contributor installation from every public path with correct uninstall commands, and to make the
+unsigned-binary trade-off explicit while signing stays deferred. The existing checkout content is preserved verbatim so contributor instructions do not
+drift; prettier normalized the new table and one over-long line was wrapped.
+
+**References:**
+
+- Plan Task 7; issue #46 acceptance criteria
+
 ## [2026-12-15 20:30] Commit Summary
 
 **Change Type:** Fix
