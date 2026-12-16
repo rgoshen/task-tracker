@@ -39,6 +39,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.tag }} # check out the tag, not the caller's frozen event ref
           fetch-depth: 0 # the gate checks the tag and the changelog
           persist-credentials: false
 
@@ -95,6 +96,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.tag }} # build the tagged source, not the caller's frozen event ref
           persist-credentials: false
 
       - name: Install uv
@@ -110,7 +112,8 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           case "$PLATFORM" in
-            *-arm64) expected=arm64 ;;
+            macos-arm64) expected=arm64 ;;
+            linux-arm64) expected=aarch64 ;; # uname -m reports aarch64 on Linux
             *-x64) expected=x86_64 ;;
             *)
               echo "release: error: unknown platform '$PLATFORM'" >&2

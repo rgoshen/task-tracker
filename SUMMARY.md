@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-15 21:03] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `.github/workflows/release.yml`
+
+**Summary:**
+Fix the two Critical findings of the final branch review, both deterministic blockers of the first real release run. The gate and build jobs now check out
+`ref: ${{ inputs.tag }}` instead of the caller's frozen event ref — under a `pull_request: closed` trigger the default checkout is the pre-bump merge
+commit, whose `pyproject.toml` still says the old version, so the gate would always fail and the build would compile untagged source under a tagged label.
+The architecture assertion now maps per platform: `macos-arm64` → `arm64`, `linux-arm64` → `aarch64` (what `uname -m` reports on Graviton), `*-x64` →
+`x86_64`; the old mapping would have failed the linux-arm64 build and blocked every draft release.
+
+**Rationale:**
+Each fix was verified by reproducing the finding first: a simulated pre-bump tree with a post-bump tag makes the gate exit 1 and the tagged checkout make
+it exit 0 (C1); the old mapping fails `linux-arm64`/`aarch64` and the new one passes all four runners while still rejecting a drifted architecture (C2).
+Both were plan defects the implementation inherited — the plan never pinned a checkout ref and said "arm64 on macos/arm runners". The `release` job
+already checked out the tag; the reviewer confirmed the trigger-chain, permissions, and pin details independently.
+
+**References:**
+
+- Final review of 4646b78..5f0873b (C1, C2); plan Task 3; issue #46
+
 ## [2026-12-15 20:40] Commit Summary
 
 **Change Type:** Docs
