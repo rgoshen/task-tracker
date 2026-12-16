@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-16] Fix: Release pipeline deadlock and install instructions
+
+**Objective:**
+`v0.3.0` was tagged but got no GitHub Release, so there was nothing to download except GitHub's source archives. Also, `README.md` presents `uv tool install .` in a way that a reader who is not a developer would take as the way to install the tool.
+
+**Approach:**
+On `hotfix/release-pipeline` (from `main`): give `release.yml` a concurrency group of its own, keyed by the tag (inside a reusable workflow `github.workflow` is the caller's name, so it shared the caller's group and GitHub cancelled the call as a deadlock). In `README.md`, put the standalone download first as the way to install, and label the checkout install as development only. The `v0.3.0` draft was built by dispatching `release.yml`.
+
+**Tests:**
+A test that fails while any reusable workflow builds its concurrency group from `github.workflow`. A real `version-bump.yml` to `release.yml` call can only be proven by the next release merge.
+
+**Risks & Trade-offs:**
+Only `ci:` and `docs:` commits, so merging into `main` creates no new version. `main` must then be merged back into `develop`. The intermittent Windows concurrency failure (issue #50) can still stop a release build and is not addressed here.
+
 ## [2026-12-15] Feature: Concurrency failure diagnostics
 
 **Objective:**

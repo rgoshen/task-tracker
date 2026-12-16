@@ -16,10 +16,12 @@ on: # yamllint disable-line rule:truthy
         required: true
         type: string
 
-# cancel-in-progress is false: a cancelled release build leaves orphan state
-# (uploaded artifacts, a half-made notes file) that nobody cleans up.
+# The group is keyed by the tag, not by github.workflow: in a called workflow
+# that is the caller's name, so the two shared one group and GitHub cancelled the
+# call as a deadlock. cancel-in-progress is false: a cancelled release build
+# leaves orphan state (uploaded artifacts, a half-made notes file) behind.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 permissions: {} # yamllint disable-line rule:braces

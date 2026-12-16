@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-16 16:55] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `.github/workflows/release.yml`, `tests/test_release_workflows.py`, `TODO.md`
+
+**Summary:**
+Give the release workflow a concurrency group of its own, keyed by the tag, and add a test that fails while a reusable workflow builds its group from `github.workflow`.
+
+**Rationale:**
+`release.yml` is called by `version-bump.yml`, and inside a called workflow `github.workflow` is the caller's name. Both resolved to `Version Bump-refs/heads/main`, so GitHub cancelled the call. Keying by tag still stops two builds of one tag running at once. Typed `ci:` so that no version is created.
+
+**Bug Fix Context:**
+`v0.3.0` was committed and tagged, but the release job was never created, so the tag offered only source archives. The draft release was then built by dispatching `release.yml` (run 49935714319).
+
+**References:**
+
+- TODO.md: Fix: Release pipeline deadlock and install instructions
+- Failed run 49807947325
+
 ## [2026-12-15 22:16] Commit Summary
 
 **Change Type:** Fix
