@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-15] Feature: Concurrency failure diagnostics
+
+**Objective:**
+Make the intermittent Windows failure of `test_twenty_adds_at_once_store_twenty_tasks_with_twenty_ids` diagnosable: one of 20 concurrent `add` children exits 1, and the harness sent every child's stderr to devnull, so the error line was unrecoverable. Owner decision 2026-12-15: instrument and track; any product fix still goes to the owner first (M10's assumed `msvcrt` territory).
+
+**Approach:**
+`_commands_at_once` gives each child its own `errors-<n>.txt` in the test folder (a file never blocks on an unread pipe, and per-child files cannot overwrite each other); the twenty-adds assertion carries the failing children's error lines as its message. No product code and no assertion contract changed.
+
+**Tests:**
+A deliberately failing child (`add ""`) captured `task-tracker: error: name must not be blank` with exit 1; the full suite stays green (530 passed, coverage 100%). The next Windows reproduction names the exact error.
+
+**Risks & Trade-offs:**
+Extra files in the test folder — no concurrency test asserts folder contents, verified. The failure itself remains open until a reproduction with diagnostics; tracked in a GitHub issue.
+
 ## [2026-12-15] Feature: Cut Release automation and release-user documentation
 
 **Objective:**

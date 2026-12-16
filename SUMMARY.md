@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-15 22:16] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `tests/test_cli_concurrency.py`, `TODO.md`
+
+**Summary:**
+Instrument the intermittent Windows concurrency failure (owner decision: instrument + track). `_commands_at_once` now gives each child its own `errors-<n>.txt` instead of devnull, and the twenty-adds assertion carries the failing children's error lines as its message, so the next reproduction names the exact error instead of a blind exit 1. Verified with a deliberately failing child
+(`add ""` captured the blank-name error line); the full suite stays green at 530 passed, coverage 100%.
+
+**Rationale:**
+The failure reproduced twice in three Windows runs with the failing child's position shifting (index 4, then index 3) — a timing-dependent race in M10's "documented as assumed" `msvcrt` territory. The stop-and-ask policy reserves product changes to the owner; per-child stderr capture is test infrastructure and makes the next occurrence diagnosable. A file never blocks on an unread pipe,
+and per-child files cannot overwrite each other, so the harness's original constraints hold.
+
+**References:**
+
+- CI runs 49723153728 and 49724316605; owner decision 2026-12-15; M10 decided block; tracking issue to follow
+
 ## [2026-12-15 22:07] Commit Summary
 
 **Change Type:** Docs
