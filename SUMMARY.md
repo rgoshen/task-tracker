@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-17 15:12] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/superpowers/plans/2026-12-17-m14-descriptions-and-show.md`, `TODO.md`, `.gitignore`
+
+**Summary:**
+Recorded the four-task M14 implementation plan and milestone entry for task descriptions and `show ID`, including the owner decisions, legacy storage compatibility, exact output and error contracts, test-first slices, verification, and draft-PR handoff. Added `.worktrees/` to `.gitignore` so the approved isolated implementation workspace cannot pollute the repository.
+
+**Rationale:**
+Issue #60's open questions are resolved: `-m` is the description shorthand on add and update, `list` keeps six columns, descriptions are unlimited and multiline with safe escaping, and `start`/`stop` setters stay separate. The plan maps each acceptance criterion to failing-first tests and real CLI verification. The worktree ignore rule is required before creating the project-local isolated workspace.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: #60
+
 ## [2026-12-17 15:20] Commit Summary
 
 **Change Type:** Docs

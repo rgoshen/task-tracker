@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-17] Feature: M14 task descriptions and show command
+
+**Objective:**
+Let people set, change, clear, and read task descriptions, and inspect every field of one task with `show ID` (#60).
+
+**Approach:**
+On `feature/m14-descriptions-and-show` from `develop`, extend `Task.update` with description support and accept legacy stored records that omit only `description`, defaulting it to empty. Add `--description`/`-m` to `add` and `update`, plus long-only `--clear-description` on `update`; keep `done` on the shared update path with neutral namespace defaults. Add read-only `show ID` with eleven labeled fields and the exact capitalized missing-ID error. Keep `list` at six columns, allow unlimited multiline descriptions with existing terminal escaping, and leave `start`/`stop` setters for separate time-tracking work. Execute `docs/superpowers/plans/2026-12-17-m14-descriptions-and-show.md`, update the user and project documentation, synchronize issue #60, and open a draft PR into `develop`.
+
+**Tests:**
+Domain and storage tests cover description updates, no-op timestamps, and legacy records. CLI tests cover both description spellings, clearing, contradictory options, byte-preserving no-ops, exact eleven-line output, escaping, missing and invalid IDs, chosen lists, corrupt files, and output failures. Run the full suite with coverage, all local and CI-version lint checks, and a real add/show/list/update/clear command sequence in a scratch directory.
+
+**Risks & Trade-offs:**
+`description=None` means not supplied while clear stores `""`; `done` must receive neutral description defaults. Only a missing description gets a legacy default, so every other missing field remains corrupt. `show` translates only the domain lookup error to `No task with ID n`; other errors retain their existing wording. `--clear-description` is long-only, an explicit exception to the older every-option shorthand convention.
+
 ## [2026-12-17] Fix: Close M13 in the plan
 
 **Objective:**
