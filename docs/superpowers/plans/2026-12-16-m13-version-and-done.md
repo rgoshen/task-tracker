@@ -57,23 +57,13 @@ Create `feature/m13-version-and-done` from `develop`. Add `## [2026-12-16] Featu
 
 - [ ] **Step 2: Write failing version tests**
 
-In `tests/test_cli_version.py`, read `project.version` from the root `pyproject.toml` with `tomllib` into `DECLARED_VERSION`; do not duplicate the expected version as a literal. Add:
-
-```python
-@pytest.mark.parametrize("option", ["--version", "-V", "-v"])
-def test_version_option_needs_no_command_and_touches_no_files(
-    option: str, project: Path, capsys: pytest.CaptureFixture[str]
-):
-    with pytest.raises(SystemExit) as exit_info:
-        main([option])
-
-    captured = capsys.readouterr()
-    assert exit_info.value.code == 0
-    assert captured.out == f"task-tracker {DECLARED_VERSION}\n"
-    assert captured.err == ""
-    assert not project.exists()
-    assert not project.with_name(".tasks.json.lock").exists()
-```
+In `tests/test_cli_version.py`, read `project.version` from the root `pyproject.toml` with `tomllib` into
+`DECLARED_VERSION`; do not duplicate the expected version as a literal. Add
+`test_version_option_needs_no_command_and_touches_no_files`, parametrized over all three option strings: it runs
+`main([option])` and pins exit 0, the exact `task-tracker <version>` line on standard output, empty standard error,
+and that neither the task file nor its lockfile exists. The record describes the case and points at the committed
+file instead of quoting it, the M11 precedent: de-duplicating the documents keeps the zero-tolerance clone gate
+instead of weakening it with a custom `.jscpd.json`.
 
 Add `test_top_level_help_lists_every_version_form`: run `main(["--help"])` with `COLUMNS=200`, assert exit 0, and assert one option row contains `--version`, `-V`, `-v`, and `show the installed version`.
 
@@ -257,21 +247,10 @@ Run `uv run pytest tests/test_packaging.py -q`; expect all packaging tests to pa
 
 - [ ] **Step 1: Write failing done behavior and wiring tests**
 
-In `tests/test_cli_done.py`, add these failing-first cases:
-
-```python
-@pytest.mark.usefixtures("fixed_clock")
-def test_done_marks_the_task_done_with_update_output(project, capsys):
-    save([_stored(1, "Buy milk")], project)
-
-    exit_code = main(["done", "1"])
-
-    stored = load(project)[0]
-    assert exit_code == 0
-    assert capsys.readouterr().out == "Updated task 1: Buy milk\n"
-    assert stored.status is Status.DONE
-    assert stored.updated == stored.date_completed == CLOCK
-```
+In `tests/test_cli_done.py`, add the failing-first case `test_done_marks_the_task_done_with_update_output`
+(committed there; described, not quoted, per the Task 1 note): it seeds one stored task, runs
+`main(["done", "1"])`, and pins exit 0, the exact `Updated task 1: Buy milk` output, `Status.DONE`, and
+`updated` and `date_completed` both on the fixed clock.
 
 - `test_done_is_the_update_handler_with_only_status_supplied`: parse `["done", "1"]` with `_build_parser`; assert `args.run is _update`, `args.id == 1`, `args.status == "DONE"`, and `name`, `priority`, and `due` are `None`, with `clear_due is False`.
 - `test_done_when_already_done_preserves_the_file_byte_for_byte`: seed `_done(1, "Buy milk", OCT_5)`, rewrite the JSON with nonstandard indentation, run `done 1`, assert `No change to task 1: Buy milk\n` and unchanged bytes.

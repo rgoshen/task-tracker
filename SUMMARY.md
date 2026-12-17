@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-16 21:56] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/linters/.jscpd.json` (removed), `docs/superpowers/plans/2026-12-16-m13-version-and-done.md`
+
+**Summary:**
+Reverses the exemption commit above: the workspace `.jscpd.json` is removed, and the plan's two quoted test
+blocks become descriptions that point at the committed files, the M11 precedent for plan documents.
+
+**Rationale:**
+The final review found the exemption reverses a recorded decision — M11: "De-duplicating the documents keeps the
+repository zero-tolerance policy instead of weakening it with a custom `.jscpd.json`" — without saying so. The
+precedent needs no sign-off: M11 reshaped its own plan the same way, replacing a verbatim quote with a
+description plus a pointer. The prose pins the same assertions and points at `tests/test_cli_version.py` and
+`tests/test_cli_done.py`, so the record and the code cannot drift into a clone. Verified with the CI-versioned
+image: jscpd at its bundled threshold-0 configuration reports 0 clones on the full file set.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:55] Commit Summary
 
 **Change Type:** Fix
