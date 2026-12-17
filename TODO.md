@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-16] Fix: Ruby lint failure on the Homebrew formula
+
+**Objective:**
+Super-linter's Ruby check fails on `Formula/task-tracker.rb`, which the release committed to `main`. The release bot's pushes trigger no workflows, so the first lint run to see the file was a pull request, and every later pull request would fail the same way.
+
+**Approach:**
+Add `.github/linters/.ruby-lint.yml`: the default configuration plus exclusions of the formula from two style cops. Homebrew requires the file name to match the formula name, hyphen included (`Naming/FileName`), and does not ask for a frozen string literal comment.
+
+**Tests:**
+Reproduced in a container with the CI's rubocop version: two offenses with the default configuration, none with the new one. The Lint check on the pull request.
+
+**Risks & Trade-offs:**
+Other cops still apply to the formula. A change to the generated formula that breaks one of them fails lint, which is the intended check.
+
 ## [2026-12-16] Fix: README.md for people who only want to use the tool
 
 **Objective:**

@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-16 19:50] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `.github/linters/.ruby-lint.yml`, `TODO.md`
+
+**Summary:**
+Exclude `Formula/` from the Ruby file-name and frozen-string-literal cops.
+
+**Rationale:**
+The formula is generated and Homebrew dictates its file name. Without this, Lint fails on every pull request into `main`. Editing the generated file instead would be undone by the next release.
+
+**Bugfix Context:**
+Root cause: the release committed the formula as a bot, so no lint ran on it until this pull request. Rubocop reported `Naming/FileName` and `Style/FrozenStringLiteralComment`.
+
+**References:**
+
+- `TODO.md`: Fix: Ruby lint failure on the Homebrew formula
+
 ## [2026-12-16 19:20] Commit Summary
 
 **Change Type:** Docs
