@@ -11,7 +11,12 @@ from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 
 import pytest
-from helpers import _ERRORS_FILE, _run_in_a_new_process, _stored
+from helpers import (
+    _ERRORS_FILE,
+    _assert_one_line_error,
+    _run_in_a_new_process,
+    _stored,
+)
 
 from task_tracker import main
 from task_tracker.infrastructure.storage import save
@@ -65,6 +70,16 @@ def _no_metadata(name: str) -> str:
     raise PackageNotFoundError(name)
 
 
+def _assert_one_version_error(
+    exit_info: pytest.ExceptionInfo[SystemExit],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The version command's failure shape: exit 1, nothing on standard output,
+    and the one `task-tracker: error:` line the contract allows."""
+    assert exit_info.value.code == 1
+    _assert_one_line_error(capsys, "cannot read the installed version")
+
+
 def test_missing_distribution_metadata_breaks_only_the_version_command(
     project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
@@ -83,11 +98,7 @@ def test_missing_distribution_metadata_breaks_only_the_version_command(
     with pytest.raises(SystemExit) as exit_info:
         main(["--version"])
 
-    captured = capsys.readouterr()
-    assert exit_info.value.code == 1
-    assert captured.out == ""
-    assert captured.err.startswith("task-tracker: error: ")
-    assert len(captured.err.splitlines()) == 1
+    _assert_one_version_error(exit_info, capsys)
 
 
 def test_a_version_that_reads_as_none_reports_like_missing_metadata(
@@ -101,11 +112,7 @@ def test_a_version_that_reads_as_none_reports_like_missing_metadata(
     with pytest.raises(SystemExit) as exit_info:
         main(["--version"])
 
-    captured = capsys.readouterr()
-    assert exit_info.value.code == 1
-    assert captured.out == ""
-    assert captured.err.startswith("task-tracker: error: ")
-    assert len(captured.err.splitlines()) == 1
+    _assert_one_version_error(exit_info, capsys)
 
 
 @pytest.mark.skipif(

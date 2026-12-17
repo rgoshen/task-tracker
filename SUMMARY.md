@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-17 07:10] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_version.py`
+
+**Summary:**
+The two broken-metadata tests now share one assertion helper (`_assert_one_version_error`, built on the
+existing `_assert_one_line_error`), so the exit-1, empty-standard-output, one-error-line shape is pinned once.
+
+**Rationale:**
+The review-fix replica's jscpd run flagged the duplicated six-assertion block the None-version test copied
+from the missing-metadata test (threshold 0; one clone). The helper keeps both tests' premises and the
+contract they pin, and reuses the suite's established error assertion; behavior is unchanged (577 passed,
+2 skipped) and jscpd reports 0 clones.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
 ## [2026-12-17 07:05] Commit Summary
 
 **Change Type:** Docs
