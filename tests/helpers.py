@@ -4,6 +4,7 @@
 # carry the intent.
 # pylint: disable=missing-function-docstring
 
+import json
 import os
 import subprocess
 import sys
@@ -19,6 +20,8 @@ from task_tracker import main
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
+from task_tracker.infrastructure.locking import locked
+from task_tracker.infrastructure.storage import load, save
 
 # D6 chose naive local time on purpose, so DTZ001 does not apply to these values.
 CLOCK = datetime(2026, 10, 31, 9, 30, 0)  # noqa: DTZ001
@@ -192,3 +195,44 @@ def _answer_with(monkeypatch: pytest.MonkeyPatch, reply: str) -> list[str]:
 
     monkeypatch.setattr("builtins.input", fake_input)
     return prompts
+
+
+def _record_lock_seams(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
+    """Patch the `cli.load`, `cli.save`, and `cli.locked` seams to record order.
+
+    The delete and the update/done locking tests prove the same window, so the
+    three recorders are one definition instead of a copy, and each test keeps
+    its own event-order assertion.
+    """
+
+    def recording_load(path: Path) -> list[Task]:
+        events.append("load")
+        return load(path)
+
+    def recording_save(tasks: list[Task], path: Path) -> None:
+        events.append("save")
+        save(tasks, path)
+
+    @contextmanager
+    def recording_locked(path: Path) -> Iterator[None]:
+        events.append("lock")
+        with locked(path):
+            yield
+        events.append("unlock")
+
+    monkeypatch.setattr("task_tracker.cli.load", recording_load)
+    monkeypatch.setattr("task_tracker.cli.save", recording_save)
+    monkeypatch.setattr("task_tracker.cli.locked", recording_locked)
+
+
+def _rewrite_by_hand(path: Path) -> bytes:
+    """Rewrite the stored records with indent=4, which `save` never writes.
+
+    A file `save` wrote would come out the same if a command rewrote it, so a
+    no-op test could not tell the difference. The hand-formatted bytes make an
+    unchanged file proof that nothing was written. Returns them for the test
+    to compare against.
+    """
+    records = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps(records, indent=4), encoding="utf-8")
+    return path.read_bytes()

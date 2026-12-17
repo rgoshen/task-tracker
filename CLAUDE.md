@@ -5,8 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state
 
 `task-tracker` is a Python 3.14 CLI for task management, grown in vertical slices, one milestone at a time.
-`README.md` is the product spec (task fields, status/priority enums, the seven features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10.
-Of the seven features, 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks), 4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`) and 7 (`delete`) exist. Only 1 (install) is not built.
+`README.md` is the product spec (task fields, status/priority enums, the seven features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10, the release distribution of M11 and M12, and the version reporting and `done` shortcut of M13.
+All seven features exist: 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks),
+4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`), 7 (`delete`), and 1 (install: the native installers and
+Homebrew of M11 and M12).
+M13 adds `--version`/`-V`/`-v`, reported from the installed distribution metadata and bundled into the frozen builds,
+and `done ID`, a parser-only shortcut whose handler is `_update` with `status=Status.DONE.value`, so it equals
+`update ID --status DONE` in output, timestamps, locking, and no-ops.
 The two list options belong to the top-level parser and go before the command (`task-tracker --global add ...`): a subcommand that also took `-d` would turn the slip `add Milk -d 2026-11-02` (for `-D`) into a directory.
 The code is three layers under `src/task_tracker/` (`domain`, `infrastructure`, `cli`) that depend only downward. [ARCHITECTURE.md](ARCHITECTURE.md) says what belongs in each, why `cli.py` stays one module, and the known leaks; `tests/test_architecture.py` fails when a layer reaches up or does another layer's work. A layer change updates `ARCHITECTURE.md` in the same pull request.
 
@@ -14,7 +19,7 @@ The code is three layers under `src/task_tracker/` (`domain`, `infrastructure`, 
 
 Labels are reconciled (Q1): users type and see the enum names (`TO_DO`, `IN_PROGRESS`, `DONE`; `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and `Priority.MED` was renamed `MEDIUM` to match `README.md` (M1).
 
-Work is tracked in `docs/implementation-plan.md` (milestones M0 to M10, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues #4 to #13, one per milestone; M10 mirrors issue #27. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
+Work is tracked in `docs/implementation-plan.md` (milestones M0 to M13, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues, one per milestone: M10 mirrors issue #27, M11 #46, M12 #53, and M13 #59. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
 
 ## Commands
 

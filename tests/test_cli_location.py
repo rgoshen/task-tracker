@@ -12,6 +12,7 @@ import pytest
 from helpers import _answer_with, _assert_one_line_error, _listed_names, _set_home
 
 from task_tracker import main
+from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
 from task_tracker.infrastructure.storage import load, save
 
@@ -466,6 +467,20 @@ def test_update_changes_the_task_in_the_chosen_list_only(
     assert exit_code == 0
     assert [task.name for task in load(chosen_list)] == ["Renamed", "Other"]
     assert [task.name for task in load(project)] == ["Project"]
+
+
+def test_done_changes_the_task_in_the_chosen_list_only(
+    project: Path, chosen: tuple[list[str], Path]
+):
+    options, chosen_list = chosen
+
+    exit_code = main([*options, "done", "1"])
+
+    assert exit_code == 0
+    assert [task.status for task in load(chosen_list)] == [Status.DONE, Status.TO_DO]
+    assert [(task.name, task.status) for task in load(project)] == [
+        ("Project", Status.TO_DO)
+    ]
 
 
 def test_delete_removes_the_task_from_the_chosen_list_only(

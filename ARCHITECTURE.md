@@ -1,7 +1,7 @@
 # Architecture
 
 task-tracker is a single-user task-list CLI: Python 3.14, and the standard library only at runtime (`dependencies = []` in `pyproject.toml`). One run parses
-argv with argparse in `cli.py`, picks the list file with `list_path`, loads the list, applies the domain rules, and — for `add`, `update` and `delete` — saves
+argv with argparse in `cli.py`, picks the list file with `list_path`, loads the list, applies the domain rules, and — for `add`, `update`, `done` and `delete` — saves
 it under the lock; `main` prints the lines and returns the exit code: 0 on success, 2 for a bad option value, 1 for anything else, with one
 `task-tracker: error:` line on standard error and never a traceback. `README.md` is the product spec; `docs/implementation-plan.md` holds the milestones and
 the decisions this file links to.
@@ -25,8 +25,9 @@ Three layers under `src/task_tracker/`, depending only downward: `domain`, then 
     `HomeDirectoryError` carries the reason and `main` adds the hint).
   - `locking.py` (`locked`, the exclusive list lock of #27).
   - It may import `domain` and knows nothing of the command line.
-- `cli.py` — `main()`, the parser (`_build_parser`), the `add`, `list` (with `list --all`), `update` and `delete` commands, and the terminal output
-  (`_printable`, `_say`, `_show`). `__init__.py` reexports `main` for the `task_tracker:main` entry point.
+- `cli.py` — `main()`, the parser (`_build_parser`, with the top-level `--version`/`-V`/`-v` option whose `_ShowVersion` action reads the installed distribution
+  metadata when the flag is used), the `add`, `list` (with `list --all`), `update`, `done` (`_update` with `status` defaulted to `DONE`), and `delete` commands, and
+  the terminal output (`_printable`, `_say`, `_show`). `__init__.py` reexports `main` for the `task_tracker:main` entry point.
 
 ## Where new code goes
 
@@ -56,7 +57,7 @@ What a second storage backend would trip on first, from the M8 analysis:
 
 - `Path` is the store handle: `main`, every command, and the message an empty list prints (`No tasks in <path>`) all carry a `Path`, not a store.
 - `main` catches only `ValueError` and `OSError`; `sqlite3.Error` is neither, so a second backend's errors would escape as tracebacks.
-- Every command loads and saves the whole list. #27's lock serialises writers — `add`, `update` and `delete` hold `locked(path)` from load to save, and
+- Every command loads and saves the whole list. #27's lock serialises writers — `add`, `update`, `done` and `delete` hold `locked(path)` from load to save, and
   `list` takes none — but the whole-list load-change-save shape stays.
 
 ## Decisions

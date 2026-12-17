@@ -4,7 +4,10 @@ import argparse
 import os
 import re
 import sys
+from collections.abc import Sequence
 from datetime import date, datetime
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as distribution_version
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -365,8 +368,59 @@ def _directory(text: str) -> Path:
     return Path(text)
 
 
+class _ShowVersion(argparse.Action):
+    """Argparse's version action, minus the eager lookup.
+
+    The version is read from the installed distribution metadata only when the
+    flag is used, so a distribution whose metadata is missing — the frozen
+    build failure mode of #59 — stops just `--version`, with one error line as
+    the contract requires, and never a command that did not ask for it. The
+    lookup stays out of parser construction, where every command would inherit
+    the failure as a traceback.
+    """
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
+        try:
+            version = distribution_version("task-tracker")
+        except PackageNotFoundError:
+            version = None
+        # A partly removed install can read as no version at all — the
+        # dist-info without its METADATA (PR #63 review) — and reports like
+        # missing metadata instead of printing `task-tracker None`.
+        if version is None:
+            _say(
+                f"{parser.prog}: error: cannot read the installed version: "
+                "the distribution metadata is missing",
+                sys.stderr,
+            )
+            parser.exit(1)
+        # `_show` is the module's one way to print and it owns the flush: a
+        # reader that closed the pipe ends the version quietly with exit 1, as
+        # every other command's output does (PR #63 review).
+        parser.exit(_show([f"{parser.prog} {version}"], parser.prog))
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="task-tracker")
+    # The version comes from the installed distribution metadata, so `pyproject.toml`
+    # stays the only version source (#59). The action exits during parsing, before
+    # the required subcommand is enforced, so the three forms need no command and
+    # touch no files.
+    parser.add_argument(
+        "--version",
+        "-V",
+        "-v",
+        action=_ShowVersion,
+        nargs=0,
+        default=argparse.SUPPRESS,
+        help="show the installed version and exit",
+    )
     # On the top-level parser, before the command, on purpose: a location option that
     # a subcommand also accepted would turn a slip such as `add Milk -d 2026-11-02`
     # (for `-D`) into a directory. Here argparse refuses it. The `dest` is explicit
@@ -455,6 +509,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="remove the due date (cannot be used with --due)",
     )
     update.set_defaults(run=_update)
+    # `done` is `update --status DONE` with the status already supplied: the
+    # same handler, lock, timestamps, output, and no-op behavior (#59). One ID
+    # only — a second ID is an argparse error, not a batch request.
+    done = commands.add_parser("done", help="mark a task as done")
+    done.add_argument("id", type=_task_id, help="ID of the task to mark done")
+    done.set_defaults(
+        run=_update,
+        name=None,
+        priority=None,
+        status=Status.DONE.value,
+        due=None,
+        clear_due=False,
+    )
     delete = commands.add_parser("delete", help="delete a task, after asking")
     delete.add_argument("id", type=_task_id, help="ID of the task to delete")
     delete.set_defaults(run=_delete)

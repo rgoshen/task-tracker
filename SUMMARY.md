@@ -1,5 +1,541 @@
 # Summary
 
+## [2026-12-17 07:20] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_version.py`
+
+**Summary:**
+Move the help-row filter's explanation out of the condition chain (above the comprehension) and keep the
+three conditions one per line, so the CI's black and ruff format checks accept the same layout.
+
+**Rationale:**
+The review-fix replica's black run flagged the filter, and black's own fix (joining the first two
+conditions around the comment) is what ruff format then rejects: a comment inside the chain makes the two
+formatters disagree. With the comment outside, both leave the one-condition-per-line layout unchanged —
+verified with black 26.5.1 and the locked ruff — and the strengthened filter still passes.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
+## [2026-12-17 07:10] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_version.py`
+
+**Summary:**
+The two broken-metadata tests now share one assertion helper (`_assert_one_version_error`, built on the
+existing `_assert_one_line_error`), so the exit-1, empty-standard-output, one-error-line shape is pinned once.
+
+**Rationale:**
+The review-fix replica's jscpd run flagged the duplicated six-assertion block the None-version test copied
+from the missing-metadata test (threshold 0; one clone). The helper keeps both tests' premises and the
+contract they pin, and reuses the suite's established error assertion; behavior is unchanged (577 passed,
+2 skipped) and jscpd reports 0 clones.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
+## [2026-12-17 07:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`
+
+**Summary:**
+Keep the review-fix summary entries clean under the CI Markdown gates: prettier 3.8.4's rendering of the
+version-write fix rationale is committed as it wrote it, and one entry says `README.md` where the
+terminology rule needs the suffix.
+
+**Rationale:**
+The review-fix replica flagged SUMMARY.md under MARKDOWN_PRETTIER (the one gate pre-commit does not run
+locally) and textlint flagged a filename written without its `.md` suffix. Prettier's output is the gate, so it
+is committed verbatim; markdownlint and textlint pass over the result. No content changed.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
+## [2026-12-17 06:50] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/user-guide.md`, `README.md`, `ARCHITECTURE.md`
+
+**Summary:**
+Answered four documentation review comments: the guide's version example no longer claims `0.4.0` is the
+current release — it has no `--version`, and the release that ships this feature is 0.5.0 or later — so the
+guide and `README.md` both show the `task-tracker <version>` placeholder instead; the guide's `update`
+paragraph now says an `update` with no option to change is refused, which no longer contradicts the
+"No change" sentence before it; the error section now separates exit 1's single `task-tracker: error:` line
+from exit 2's usage lines followed by a command-prefixed `error:` line; and `ARCHITECTURE.md` records `done`
+in the overview, the `cli.py` bullet, and the lock note, and mentions the `--version` option.
+
+**Rationale:**
+Each comment was verified against real behavior before editing: argparse's exit-2 output shape (usage lines,
+then `task-tracker add: error:`), the README's own "an `update` with no option to change, is refused" rule,
+and v0.4.0's lack of `--version`. The ARCHITECTURE.md updates follow the project rule that a layer change
+updates it in the same pull request. Prettier, markdownlint, and textlint pass over the edited files.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
+## [2026-12-17 06:40] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/workflows/release.yml`, `tests/test_release_workflows.py`
+
+**Summary:**
+The release workflow's two version-taking calls now ask the checked-out script which interface it speaks before
+passing the expected version: the script's own usage output (no-argument run) is grepped for `EXPECTED_VERSION`,
+and a tag cut before the exact-version checks gets the old one-argument / two-argument call instead of a usage
+error.
+
+**Rationale:**
+PR #63 review: the workflow file comes from the dispatching ref but `scripts/` comes from `inputs.tag`, so
+re-running a release for a tag cut before this change (v0.4.0 and earlier — the disaster-recovery path for a
+release that failed to publish or was deleted) sent two arguments to the old one-argument `smoke-test.sh` and
+three to the old `verify-package.sh`, failing on all four platforms. The reviewer's alternatives were an
+environment variable (which the spec's "missing arguments retain usage-error exit 2" pins against) or
+documentation only; passing the version only when the tagged script accepts it keeps the pinned interface,
+needs no maintainer knowledge, and degrades exactly to what the old release had. The wiring tests pin the
+detection line and both call forms. RED: the two workflow tests failed against the unconditional calls.
+GREEN: they pass, the detection was exercised against the current scripts and a simulated old one, and the
+workflow is valid YAML and prettier-clean.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comment
+
+## [2026-12-17 06:30] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`
+
+**Summary:**
+The version output goes through `_show`, the module's one way to print, so `--version` into a reader that has
+closed the pipe ends quietly with exit 1 instead of `Exception ignored ... BrokenPipeError` and exit 120; and a
+version that reads as `None` — a dist-info without its METADATA — reports the same one-line error and exit 1 as
+missing metadata, never `task-tracker None` with exit 0.
+
+**Rationale:**
+PR #63 review reproduced both: `_say` plus `parser.exit()` skips the flush and error handling `_show` owns, and
+the action caught only `PackageNotFoundError` while Python 3.14's `version()` can return `None` for a partly
+removed install. The fix is the reviewer's suggested `parser.exit(_show([...], parser.prog))`, which keeps the
+exact output, exit 0, and the no-files promise. RED: the None case exited 0 printing `task-tracker None`, and
+the dead-pipe case left "Exception ignored while flushing sys.stdout: Broken pipe" on standard error with exit 120. GREEN: both new tests pass, the three flag tests still pin the exact output, and the suite passes (577
+passed, 2 skipped).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
+## [2026-12-17 06:20] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_version.py`
+
+**Summary:**
+The top-level help check now looks for `-v` in the option row with `--version` removed, so a help line that
+lost the short form fails the test.
+
+**Rationale:**
+PR #63 review: `"-v"` is a substring of `"--version"`, so the old filter could not fail when `-v` was missing —
+verified by simulation (the old filter matches a row without `-v`; the new one does not). The row still must
+name all three forms and the help text; the test passes against the current help.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comment
+
+## [2026-12-16 22:10] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/superpowers/specs/2026-12-16-m13-version-and-done-design.md`
+
+**Summary:**
+Run prettier 3.8.4 — the version super-linter v8.7.0 pins — over the two Markdown files it flagged: the
+README's options table and the spec's revision-changelog table are aligned to prettier's column formatting.
+No content changed.
+
+**Rationale:**
+PR #63's Lint check failed on MARKDOWN_PRETTIER: super-linter runs `prettier --check` with default settings
+over every Markdown file, and the repository's pre-commit does not include prettier, so no local check caught
+the hand-aligned tables. Fixed at the CI-pinned version inside the CI image, then prettier, markdownlint, and
+textlint were re-run over the whole Markdown set: all pass. YAML was already prettier-clean.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63
+
+## [2026-12-16 22:02] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_smoke_test.py`
+
+**Summary:**
+Skip the three subprocess-driven smoke-script tests on Windows: the runner's bare `bash` is a stub that exits 1
+with a UTF-16 install message and runs nothing. The text contract test still runs on every platform.
+
+**Rationale:**
+The first CI run of PR #63 showed exactly that on windows-latest: the mismatch case got rc 1 with empty stderr,
+the usage case rc 1 instead of 2, and the CRLF case rc 1 with UTF-16 stdout — the script never executed. The
+repository's existing pattern for platform-bound scripts (the pkgbuild and dpkg markers in test_packaging.py) is
+a skipif, and the release pipeline runs the script on Windows through Git Bash (`shell: bash`) against the real
+`.exe`, where the `tr -d "\r"` hardening is exercised for real. The local suite is unchanged: 575 passed,
+2 skipped.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63
+
+## [2026-12-16 21:58] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`, `docs/implementation-plan.md`
+
+**Summary:**
+Keep the fix-pass records lint-clean: the fresh-reader sentence in the documentation entry says "README.md"
+(terminology), and the new lazy-lookup decision bullet wraps under the 400-character line limit.
+
+**Rationale:**
+The super-linter replica over the committed fix-pass state flagged both: textlint's terminology rule rejects the
+repository file's name written without its `.md` suffix, and markdownlint MD013 caps lines at 400 characters.
+The earlier replica run predated the documentation entry, so neither line had been checked until now. Wording
+and content are unchanged.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:57] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/user-guide.md`
+
+**Summary:**
+The "Change or reopen tasks" examples now rename task 2 to "Pay rent early" instead of a dentist name: in the
+guide's own flow task 2 is "Pay rent" and task 3 is the dentist appointment, which `delete 3` later shows
+unrenamed.
+
+**Rationale:**
+The final review caught the contradiction — following the guide literally renamed the wrong task, and the stated
+outputs did not match what the commands print. The Task 6 fresh-reader check asked for exactly this class of
+finding, so the fix was verified behaviorally: the guide's full command sequence was run against the installed
+CLI in a scratch directory, and every printed line now matches the guide, including the delete prompt's name.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:56] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/linters/.jscpd.json` (removed), `docs/superpowers/plans/2026-12-16-m13-version-and-done.md`
+
+**Summary:**
+Reverses the exemption commit above: the workspace `.jscpd.json` is removed, and the plan's two quoted test
+blocks become descriptions that point at the committed files, the M11 precedent for plan documents.
+
+**Rationale:**
+The final review found the exemption reverses a recorded decision — M11: "De-duplicating the documents keeps the
+repository zero-tolerance policy instead of weakening it with a custom `.jscpd.json`" — without saying so. The
+precedent needs no sign-off: M11 reshaped its own plan the same way, replacing a verbatim quote with a
+description plus a pointer. The prose pins the same assertions and points at `tests/test_cli_version.py` and
+`tests/test_cli_done.py`, so the record and the code cannot drift into a clone. Verified with the CI-versioned
+image: jscpd at its bundled threshold-0 configuration reports 0 clones on the full file set.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:55] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `scripts/smoke-test.sh`, `tests/test_smoke_test.py`
+
+**Summary:**
+The exact-version comparison and the `done` output check now strip carriage returns (`tr -d "\r"`), so the
+windows-latest release leg — where Python pipes carry `\r\n` line endings — agrees with the exact comparison
+instead of failing on a stray `\r`.
+
+**Rationale:**
+The final review flagged that the new end-anchored `grep -qx` and the exact `[[ ... ]]` comparison are the first
+checks in the script a trailing `\r` breaks, and no earlier CI step exercises them on Windows: the first sign
+would be a failed release run after the tag. Root cause: line endings differ by platform and the comparison is
+exact by design (#59), so the script must normalize what the platform adds. RED: the contract test could not find
+the `tr`, and a fake CLI printing `task-tracker 9.9.9\r\n` exited 1 with the mismatch diagnostic. GREEN: both
+pass — the CRLF fake now reaches the next command (exit 99), and the mismatch and usage cases still pin exit 1
+and 2.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:54] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`, `docs/implementation-plan.md`
+
+**Summary:**
+The version lookup now happens inside the argparse action instead of at parser construction: a distribution whose
+metadata is missing stops only `--version`, with one `task-tracker: error:` line and exit 1, and never a command
+that did not ask for it. The exact output, the exit codes, and the no-files promise are unchanged. The M13 record
+notes the deviation from the plan's literal `action="version"`.
+
+**Rationale:**
+The final review found the eager form turned a metadata problem into a total outage: with the lookup in
+`_build_parser`, every command inherited a `PackageNotFoundError` traceback — against the one-line-error contract,
+and one level up from the frozen-build failure Review Focus 2 exists to catch. Root cause: the version string was
+computed for every parse, not for the flag that asks for it. The custom action keeps argparse's exit-during-parse
+behavior, so the required-subcommand rule still never applies to the version forms. RED: the new test failed with
+exactly the traceback the review demonstrated. GREEN: it passes, and the three flag tests still pin the exact
+output with no task file and no lockfile.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:35] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `TODO.md`, the M13 plan and spec
+
+**Summary:**
+Documented `--version`/`-V`/`-v` and `done ID` across `README.md`: the usage section, the command reference (a `done`
+bullet covering exact output, completion timestamps, ID/error equivalence, and the shared lock), exit codes,
+concurrency wording, the options table, and the command count. Added the task-oriented `docs/user-guide.md`, linked
+from Install and Using, with the sections the design requires. Added `### M13.` to `docs/implementation-plan.md` with
+the acceptance boxes and every decision, and brought `CLAUDE.md`'s project state up to date: all seven features exist
+and M11 to M13 are recorded. Wrapped the branch's long Markdown lines and fixed two terminology words in the plan,
+spec, and record files so the CI Markdown linters pass.
+
+**Rationale:**
+Spec gap G2: technically correct options are hard to adopt without a getting-started path, so the guide serves users
+of the installed tool, not maintainers, and `done 1` is stated as the short form of `update 1 --status DONE` whose
+repetition makes no change. A fresh reader given only the guide and the README.md command reference answered all six
+getting-started questions, found no contradictions, and returned SHIP; its suggestions (saying each version form
+"works on its own", naming `IN_PROGRESS` as also reopening, noting a bare `update` is refused, completing both
+exit-code lists) were resolved before this commit. The line wraps and wording fixes change no content; they are what
+markdownlint (MD013, 400 characters) and textlint require of every changed file. Verification: the full suite passes
+(573 passed, 2 skipped, 100% coverage); ruff, pyright, pre-commit, and the CI-versioned ruff 0.15.17 are clean; the
+super-linter v8.7.0 checks replicated at the image's pinned versions (pylint, black, flake8, isort, mypy, markdownlint,
+textlint, codespell, jscpd) all pass; and the rebuilt native artifact passes the exact-version smoke test (exit 0).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:32] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/linters/.jscpd.json`
+
+**Summary:**
+Add the workspace jscpd configuration: super-linter's defaults (threshold 0, consoleFull reporter, the default ignore
+patterns, absolute paths) plus `**/docs/superpowers/**`.
+
+**Rationale:**
+The plan and design records quote the code they specify, so the committed tests necessarily duplicate those quoted
+blocks, and jscpd flagged plan-implementation pairs as clones (two of the five the CI gate reported). Clone detection
+between a record that quotes code and the code it quotes is a false positive by design; the other three clones were
+fixed in content (the shared test helpers, the guide linking to the README's uninstall table instead of copying it).
+Super-linter prefers workspace linter rules from `.github/linters/`, the mechanism the repository already uses for its
+markdownlint, isort, ruff, and rubocop configurations. Verified with the CI-versioned image: all nine replicated
+checks pass, jscpd included.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:30] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/helpers.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_done.py`, `tests/test_cli_update.py`
+
+**Summary:**
+Moved the recording-lock seam patching and the hand-formatted no-op layout rewrite into shared test helpers (`_record_lock_seams`, `_rewrite_by_hand`), so the delete/update/done locking tests and the two byte-preservation tests prove their contracts from one definition each. No production code changed.
+
+**Rationale:**
+The CI clone check (jscpd, threshold 0) flagged the blocks the M13 tests introduced: the delete and update/done
+recording-lock tests in one file, and the update and done file-preservation tests across two files.
+The helpers keep each test's patched seams (`task_tracker.cli.load`/`save`/`locked`) and its own event-order and byte
+assertions unchanged; the duplication, not the proof, is what went.
+Evidence: the clone report went from 5 clones to 0 across the three Task 6 commits, and the full suite passes
+(573 passed, 2 skipped, 100% coverage).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 21:12] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_done.py`, `tests/test_cli_location.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_errors.py`, `tests/test_smoke_test.py`, `scripts/smoke-test.sh`
+
+**Summary:**
+Added `done ID`, a one-ID shortcut that registers directly with the existing `_update` handler through `set_defaults`
+(`run=_update`, neutral update fields, `status=Status.DONE.value`), so completion, locking, timestamps, output, and the
+no-save no-op cannot diverge from `update ID --status DONE`.
+The smoke script now adds a second task, completes it with `done 2` under an exact output check, and verifies
+`list --all` shows `DONE`, keeping the `update` rename coverage.
+Error, chosen-list, corrupt-file, and lock-event contracts are extended over `done`.
+
+**Rationale:**
+Issue #59 requires `done 1` to equal `update 1 --status DONE` exactly; a separate handler would duplicate behavior the
+issue says must stay identical, so the design rejects it.
+One positional parsed by `_task_id` keeps validation shared; a second ID is an argparse error, not batch semantics (the
+single-ID decision).
+The recording-lock test parameterized over both commands proves the `lock, load, save, unlock` sequences are identical.
+RED: 23 new cases failed on `invalid choice: 'done'` and the missing script contract; the `update` locking control
+passed.
+GREEN: the five focused files pass (91 tests), the six command suites pass (142), the full suite passes (573 passed,
+2 skipped), and the rebuilt native artifact passes the extended smoke test through the exact-version check (exit 0).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 20:58] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `scripts/render_formula.py`, `tests/test_packaging.py`
+
+**Summary:**
+The generated Homebrew formula's `test do` block now asserts that `task-tracker --version` reports exactly `task-tracker #{version}`, replacing the help-only `assert_match "usage: task-tracker"` check, with a rendering test that pins the new assertion and the absence of the old one.
+
+**Rationale:**
+`brew test` runs against the published formula at release time, so an exact comparison there closes the last
+version-check gap (#59, spec gap G1): a formula whose installed command reports a different version now fails instead
+of passing on help output alone.
+The Ruby interpolation braces are escaped for Python `.format` exactly as the existing `#{bin}` line was; the rendered
+output was checked to contain literal `#{version}` and `#{bin}` and to pass `ruby -c`.
+The generated `Formula/task-tracker.rb` is untouched — the release automation regenerates it.
+RED: the exact-assertion test failed against the help-only template.
+GREEN: all packaging tests pass (5 passed, 2 skipped — the Linux-only dpkg cases).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 20:52] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `scripts/smoke-test.sh`, `scripts/verify-package.sh`, `scripts/verify-formula.sh`, `.github/workflows/release.yml`, `.github/workflows/package.yml`, `tests/test_smoke_test.py`, `tests/test_release_workflows.py`
+
+**Summary:**
+Made every smoke verification compare the reported version with the expected one exactly.
+`smoke-test.sh COMMAND EXPECTED_VERSION` first runs `COMMAND --version` and requires the complete output to equal
+`task-tracker EXPECTED_VERSION`, failing with one diagnostic naming both outputs before any task command runs.
+`verify-package.sh OS DIST EXPECTED_VERSION` and `verify-formula.sh FORMULA EXPECTED_VERSION` forward the version;
+`release.yml` passes the gate's version to the built-artifact smoke test and the package verifier; `package.yml` passes
+the checkout version to both verifiers and replaces the hand-written contributor smoke sequence with the shared script.
+
+**Rationale:**
+A successful or substring-matching `--version` could ship an artifact whose reported version disagrees with the release
+tag (#59, spec gap G1).
+One shared script with an exact check keeps bare executables, native packages, contributor installs, and formula
+installs on the same contract.
+Command substitution supplies the newline-trimmed comparison the spec requires.
+RED: the mismatch case exited 2 under the old one-argument usage, the missing-argument case exited 99, and the three
+workflow wiring assertions found no version passing.
+GREEN: 7 focused tests pass; the Task 2 native artifact passes `smoke-test.sh ... 0.4.0` (exit 0) and fails `... 9.9.9`
+with the one-line diagnostic (exit 1); the full suite passes (548 passed, 2 skipped).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 20:41] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `scripts/build-artifact.sh`, `tests/test_packaging.py`
+
+**Summary:**
+Added `--copy-metadata task-tracker` to the PyInstaller invocation so the one-file executable bundles the distribution metadata its `--version` reads, with a regression test that pins the flag in the build script.
+
+**Rationale:**
+The real-artifact baseline proved the defect: before the change, `dist/task-tracker-0.4.0-macos-arm64 --version`
+crashed with `importlib.metadata.PackageNotFoundError: No package metadata was found for task-tracker` (exit 1).
+After the change and a rebuild, the executable prints exactly `task-tracker 0.4.0`.
+The explicit flag removes reliance on PyInstaller hook inference for metadata collection.
+RED: the missing-flag assertion failed on the unmodified script.
+GREEN: the focused test, the exact-version check on the rebuilt executable, and `tests/test_cli_version.py` +
+`tests/test_packaging.py` (8 passed, 2 skipped — the Linux-only dpkg cases) all pass.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
+## [2026-12-16 20:34] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`, `TODO.md`
+
+**Summary:**
+Added a top-level `--version`/`-V`/`-v` option that prints exactly `task-tracker <version>` and exits 0.
+The version is read from the installed distribution metadata via `importlib.metadata`, so `pyproject.toml` stays the
+only version source.
+argparse completes the option before the required-subcommand check, so it needs no command and creates no task or
+lockfile.
+Also lands the approved M13 design and plan and the feature's `TODO.md` entry.
+
+**Rationale:**
+Distribution metadata works in a checkout, a wheel, and (with Task 2's `--copy-metadata`) a frozen build, with no
+second hardcoded version string.
+The build-time generated module and runtime `pyproject.toml` read were rejected in the design.
+RED: all four new tests failed — each flag exited 2 because `command` is required, and the help had no version row.
+GREEN: 27 focused tests passed; the full suite passed (542 passed, 2 skipped).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 19:30] Commit Summary
 
 **Change Type:** Docs

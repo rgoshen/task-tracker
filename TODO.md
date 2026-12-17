@@ -1,5 +1,29 @@
 # TODO
 
+## [2026-12-16] Feature: M13 version reporting and done shortcut
+
+**Objective:**
+`task-tracker --version` must report the released version in every supported execution environment, and `task-tracker done ID` must complete a task exactly like `update ID --status DONE` (#59).
+
+**Approach:**
+On `feature/m13-version-and-done` (from `develop`). Read the version from `importlib.metadata` so `pyproject.toml`
+stays the only source, add `--copy-metadata task-tracker` to the PyInstaller build so frozen executables report it too,
+and make every version check exact: smoke tests, package verification, the formula verification, and the generated
+Homebrew formula all compare against the expected version.
+Register `done` as an argparse entry whose handler is the existing `_update`, with a single-ID decision (no batch
+completion) so completion, locking, timestamps, output, and no-op behavior cannot diverge from `update`.
+Update `README.md`, add a task-oriented `docs/user-guide.md`, update `docs/implementation-plan.md`, and synchronize
+issue #59.
+
+**Tests:**
+Version flags print the exact declared version with no command, no task file, and no lockfile; the frozen build's
+`--version` is exercised on a real executable; smoke-test mismatches fail with both versions named; the rendered
+formula asserts exact version equality; `done` matches `update` on output, timestamps, chosen lists, errors, no-op
+byte preservation, and lock event order; documentation checks and a fresh-reader review of the guide.
+
+**Risks & Trade-offs:**
+A frozen build fails version lookup unless the metadata is bundled, so the real-executable smoke test is required. The `-v` short form is taken by version, not verbose. `done` has no batch semantics by decision; several IDs at once stay out of scope.
+
 ## [2026-12-16] Fix: Close M12 in the plan
 
 **Objective:**
