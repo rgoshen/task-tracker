@@ -57,6 +57,7 @@ Versioning is driven entirely by Conventional Commit messages, so commit message
   Any other type (`chore`, `docs`, ...) is ignored, and with nothing to bump the script exits silently with no output. Otherwise it runs `uv version --bump`, prepends a grouped Added/Fixed/Changed entry to `CHANGELOG.md` (created on first bump), and prints the new version.
 - The scope pattern is `[a-z0-9_-]+`, so `feat(API):` or `fix(task.sort):` will not be recognized as a feat/fix. It also looks inside squash-merge bullet lines (`* feat: ...`), so one squashed commit can contribute several entries.
 - `.github/workflows/version-bump.yml` runs the script only when a PR is merged into `main` from a `release/*` or `hotfix/*` branch. It then commits `pyproject.toml`, `uv.lock`, and `CHANGELOG.md` as `chore(release): vX.Y.Z`, tags it, and pushes both straight to `main`. Don't hand-edit the version or `CHANGELOG.md`.
+- `release.yml` publishes the installers, then commits `Formula/task-tracker.rb` (written by `scripts/render_formula.py`) to `main` as `chore(brew):` and fast-forwards `develop`. Don't hand-edit the formula.
 - `scripts/test_bump_version.sh` is the regression suite for the script. Update it whenever the bump rules change.
 
 ## Lint and CI conventions

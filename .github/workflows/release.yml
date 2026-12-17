@@ -139,30 +139,36 @@ jobs:
           artifact=$(./scripts/build-artifact.sh "$VERSION" "$os" "$arch" | tail -1)
           echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke-test the packaged CLI
+      - name: Smoke-test the built CLI
         env:
           ARTIFACT: ${{ steps.build.outputs.artifact }}
+        run: ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT"
+
+      # Windows publishes the .exe as built. macOS and Linux publish only what
+      # a user installs, after installing it here the way a user would.
+      - name: Package and install
+        if: runner.os != 'Windows'
+        env:
+          ARTIFACT: ${{ steps.build.outputs.artifact }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
-          smoke=$(mktemp -d)
-          cd "$smoke"
-          B="$GITHUB_WORKSPACE/$ARTIFACT"
-          "$B" --help >/dev/null
-          "$B" add "Buy milk" -p HIGH
-          "$B" list | grep -q "Buy milk"
-          "$B" update 1 -n "Buy oat milk"
-          echo y | "$B" delete 1
-          if "$B" add x -p URGENT >/dev/null 2>&1; then
-            echo "release: error: expected exit 2 for a bad priority" >&2
-            exit 1
-          fi
+          os="${PLATFORM%%-*}"
+          arch="${PLATFORM##*-}"
+          ./scripts/package-artifact.sh "$VERSION" "$os" "$arch" "$ARTIFACT" dist
+          rm "$ARTIFACT" "$ARTIFACT.sha256"
+          ./scripts/verify-package.sh "$os" dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: artifact-${{ matrix.platform }}
           path: |
-            ${{ steps.build.outputs.artifact }}
-            ${{ steps.build.outputs.artifact }}.sha256
+            dist/*.pkg
+            dist/*.deb
+            dist/*.tar.gz
+            dist/*.exe
+            dist/*.sha256
           if-no-files-found: error
 
   release:
@@ -207,3 +213,75 @@ jobs:
           gh release create "$TAG" --verify-tag --title "$TAG" \
             --notes-file notes.md dist/*
           echo "Release $TAG published."
+
+  formula:
+    name: Update the Homebrew formula
+    needs: [gate, release] # the formula points at files that must be public
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # to commit the formula to main
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0 # to push main's history to develop
+          persist-credentials: true # to push the formula
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: artifact-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write and commit the formula
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          # Rebuilding an older release must not move the formula backwards.
+          if ! grep -qx "version = \"$VERSION\"" pyproject.toml; then
+            echo "main is past $VERSION; the formula stays as it is"
+            exit 0
+          fi
+          mkdir -p Formula
+          python3 scripts/render_formula.py "$VERSION" dist >Formula/task-tracker.rb
+          git add Formula/task-tracker.rb
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(brew): task-tracker v$VERSION"
+          git push origin main
+
+      - name: Bring develop up to main
+        # A plain push: git refuses it unless develop can fast-forward, so
+        # nothing on develop is ever overwritten.
+        run: |
+          git push origin HEAD:develop ||
+            echo "::warning::develop has commits of its own; merge main into it"
+
+  brew:
+    name: Install the release with Homebrew (${{ matrix.os }})
+    needs: formula
+    runs-on: ${{ matrix.os }}
+
+    permissions: {} # yamllint disable-line rule:braces
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+
+    steps:
+      - name: Install the way the README says
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          brew tap rgoshen/task-tracker https://github.com/rgoshen/task-tracker
+          brew install rgoshen/task-tracker/task-tracker
+          brew test rgoshen/task-tracker/task-tracker
