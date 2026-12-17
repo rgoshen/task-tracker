@@ -1,5 +1,29 @@
 # Summary
 
+## [2026-12-16 21:32] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/linters/.jscpd.json`
+
+**Summary:**
+Add the workspace jscpd configuration: super-linter's defaults (threshold 0, consoleFull reporter, the default ignore
+patterns, absolute paths) plus `**/docs/superpowers/**`.
+
+**Rationale:**
+The plan and design records quote the code they specify, so the committed tests necessarily duplicate those quoted
+blocks, and jscpd flagged plan-implementation pairs as clones (two of the five the CI gate reported). Clone detection
+between a record that quotes code and the code it quotes is a false positive by design; the other three clones were
+fixed in content (the shared test helpers, the guide linking to the README's uninstall table instead of copying it).
+Super-linter prefers workspace linter rules from `.github/linters/`, the mechanism the repository already uses for its
+markdownlint, isort, ruff, and rubocop configurations. Verified with the CI-versioned image: all nine replicated
+checks pass, jscpd included.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:30] Commit Summary
 
 **Change Type:** Test
