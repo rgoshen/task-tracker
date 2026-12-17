@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-16 22:02] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_smoke_test.py`
+
+**Summary:**
+Skip the three subprocess-driven smoke-script tests on Windows: the runner's bare `bash` is a stub that exits 1
+with a UTF-16 install message and runs nothing. The text contract test still runs on every platform.
+
+**Rationale:**
+The first CI run of PR #63 showed exactly that on windows-latest: the mismatch case got rc 1 with empty stderr,
+the usage case rc 1 instead of 2, and the CRLF case rc 1 with UTF-16 stdout — the script never executed. The
+repository's existing pattern for platform-bound scripts (the pkgbuild and dpkg markers in test_packaging.py) is
+a skipif, and the release pipeline runs the script on Windows through Git Bash (`shell: bash`) against the real
+`.exe`, where the `tr -d "\r"` hardening is exercised for real. The local suite is unchanged: 575 passed,
+2 skipped.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63
+
 ## [2026-12-16 21:58] Commit Summary
 
 **Change Type:** Docs

@@ -6,10 +6,22 @@ exactly, and refuse to run a task command until it does."""
 
 import stat
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 _SCRIPTS = Path(__file__).parent.parent / "scripts"
 _SMOKE = _SCRIPTS / "smoke-test.sh"
+
+# The windows-latest runner resolves a bare `bash` to a stub, not Git Bash: it
+# exits 1 with a UTF-16 install message and runs nothing. The release pipeline
+# exercises the script on Windows through Git Bash (`shell: bash`), and the
+# text contract below pins it on every platform.
+_NEEDS_BASH = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="the windows runner's bare bash is a stub, not Git Bash",
+)
 
 
 def _fake_cli(tmp_path: Path, log: Path) -> Path:
@@ -33,6 +45,7 @@ def _fake_cli(tmp_path: Path, log: Path) -> Path:
     return cli
 
 
+@_NEEDS_BASH
 def test_a_version_mismatch_fails_before_any_task_command(tmp_path: Path):
     log = tmp_path / "calls.log"
     cli = _fake_cli(tmp_path, log)
@@ -54,6 +67,7 @@ def test_a_version_mismatch_fails_before_any_task_command(tmp_path: Path):
     assert not log.exists()
 
 
+@_NEEDS_BASH
 def test_a_missing_expected_version_is_a_usage_error(tmp_path: Path):
     cli = _fake_cli(tmp_path, tmp_path / "calls.log")
 
@@ -86,6 +100,7 @@ def test_the_script_completes_a_second_task_with_done_and_keeps_update():
     assert 'actual=$("$cli" --version | tr -d "\\r")' in script
 
 
+@_NEEDS_BASH
 def test_a_carriage_return_in_the_version_output_still_matches(tmp_path: Path):
     # The same promise as the wiring above, exercised: a version line ending
     # in \r\n must still match the expected version exactly.
