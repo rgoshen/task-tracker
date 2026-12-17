@@ -73,13 +73,10 @@ jobs:
           PY
 
           # The contributor path from the README, exactly as written there.
+          # The shared smoke script checks the exact version and runs the
+          # commands in its own temporary directory.
           uv tool install . --force
-          smoke=$(mktemp -d)
-          cd "$smoke"
-          task-tracker --help >/dev/null
-          task-tracker add "Smoke"
-          task-tracker list | grep -q "Smoke"
-          cd ..
+          ./scripts/smoke-test.sh task-tracker "$(uv version --short)"
           uv tool uninstall task-tracker
 
   installers:
@@ -120,7 +117,7 @@ jobs:
           arch="${PLATFORM##*-}"
           binary=$(./scripts/build-artifact.sh "$version" "$os" "$arch" | tail -1)
           ./scripts/package-artifact.sh "$version" "$os" "$arch" "$binary" dist
-          ./scripts/verify-package.sh "$os" dist
+          ./scripts/verify-package.sh "$os" dist "$version"
           echo "version=$version" >>"$GITHUB_OUTPUT"
 
       - name: Install through Homebrew
@@ -139,4 +136,4 @@ jobs:
           done
           python3 scripts/render_formula.py "$VERSION" dist \
             --base-url "file://$PWD/dist" >dist/task-tracker.rb
-          ./scripts/verify-formula.sh dist/task-tracker.rb
+          ./scripts/verify-formula.sh dist/task-tracker.rb "$VERSION"

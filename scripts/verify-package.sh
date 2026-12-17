@@ -2,11 +2,11 @@
 # CI only: installs the package in DIST the way a user would, then runs the
 # installed command. It needs sudo and changes the machine it runs on.
 #
-# Usage: verify-package.sh OS DIST
+# Usage: verify-package.sh OS DIST EXPECTED_VERSION
 set -euo pipefail
 
-if [[ $# -ne 2 ]]; then
-	echo "usage: verify-package.sh OS DIST" >&2
+if [[ $# -ne 3 ]]; then
+	echo "usage: verify-package.sh OS DIST EXPECTED_VERSION" >&2
 	exit 2
 fi
 
@@ -28,4 +28,4 @@ linux)
 	;;
 esac
 
-"$scripts/smoke-test.sh" "$installed"
+"$scripts/smoke-test.sh" "$installed" "$3"

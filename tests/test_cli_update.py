@@ -3,7 +3,6 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
-import json
 from datetime import datetime, timedelta
 from itertools import takewhile
 from pathlib import Path
@@ -20,6 +19,7 @@ from helpers import (
     _assert_one_line_error,
     _case_variants,
     _done,
+    _rewrite_by_hand,
     _stored,
     _table_rows,
 )
@@ -280,12 +280,8 @@ def test_a_blank_name_exits_1_with_one_error_line_and_leaves_the_file_unchanged(
 def test_values_a_task_already_has_leave_the_file_unchanged(
     project: Path, capsys: pytest.CaptureFixture[str]
 ):
-    # A file `save` wrote would come out the same if it were rewritten, so the test
-    # could not tell. This layout is not the one `save` writes.
     save([_stored(1, "Buy milk")], project)
-    records = json.loads(project.read_text(encoding="utf-8"))
-    project.write_text(json.dumps(records, indent=4), encoding="utf-8")
-    before = project.read_bytes()
+    before = _rewrite_by_hand(project)
 
     exit_code = main(["update", "1", "--name", "Buy milk", "--priority", "LOW"])
 

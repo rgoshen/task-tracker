@@ -52,7 +52,10 @@ name="task-tracker-${version}-${os}-${arch}${ext}"
 
 # --noconfirm so a rerun over an existing dist/ cannot hang on a prompt (CI
 # re-runs and local disaster-recovery builds both hit this).
+# --copy-metadata bundles the distribution metadata the frozen `--version`
+# reads (#59); without it the executable fails with PackageNotFoundError.
 uv run --group native pyinstaller --onefile --console --noconfirm \
+	--copy-metadata task-tracker \
 	--name task-tracker --distpath dist --workpath build --specpath build \
 	packaging/frozen_main.py
 
