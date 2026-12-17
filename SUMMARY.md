@@ -1,5 +1,27 @@
 # Summary
 
+## [2026-12-16 22:10] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/superpowers/specs/2026-12-16-m13-version-and-done-design.md`
+
+**Summary:**
+Run prettier 3.8.4 — the version super-linter v8.7.0 pins — over the two Markdown files it flagged: the
+README's options table and the spec's revision-changelog table are aligned to prettier's column formatting.
+No content changed.
+
+**Rationale:**
+PR #63's Lint check failed on MARKDOWN_PRETTIER: super-linter runs `prettier --check` with default settings
+over every Markdown file, and the repository's pre-commit does not include prettier, so no local check caught
+the hand-aligned tables. Fixed at the CI-pinned version inside the CI image, then prettier, markdownlint, and
+textlint were re-run over the whole Markdown set: all pass. YAML was already prettier-clean.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63
+
 ## [2026-12-16 22:02] Commit Summary
 
 **Change Type:** Test

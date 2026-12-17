@@ -117,7 +117,7 @@ Add M13 acceptance boxes and these decisions to `docs/implementation-plan.md`, a
 
 ## Revision Changelog
 
-| Gap | Summary | Where closed |
-| --- | --- | --- |
-| G1 | Exact smoke-test, package-verification, formula-verification, and workflow interfaces were underspecified. | Selected Design → Version reporting |
-| G2 | The required separate user-learning document had no path, audience, scope, or reader check. | Goals, Test Strategy, Documentation |
+| Gap | Summary                                                                                                    | Where closed                        |
+| --- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| G1  | Exact smoke-test, package-verification, formula-verification, and workflow interfaces were underspecified. | Selected Design → Version reporting |
+| G2  | The required separate user-learning document had no path, audience, scope, or reader check.                | Goals, Test Strategy, Documentation |

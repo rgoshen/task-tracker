@@ -216,17 +216,17 @@ The rest of this section is the specification the program is built to, for anyon
 
 Every option has a long and a short form; `--version` has two short forms.
 
-| Long          | Short        |
-| ------------- | ------------ |
-| `--dir PATH`  | `-d`         |
-| `--global`    | `-g`         |
-| `--version`   | `-V`, `-v`   |
-| `--priority`  | `-p`         |
-| `--due`       | `-D`         |
-| `--status`    | `-s`         |
-| `--name`      | `-n`         |
-| `--all`       | `-a`         |
-| `--clear-due` | `-C`         |
+| Long          | Short      |
+| ------------- | ---------- |
+| `--dir PATH`  | `-d`       |
+| `--global`    | `-g`       |
+| `--version`   | `-V`, `-v` |
+| `--priority`  | `-p`       |
+| `--due`       | `-D`       |
+| `--status`    | `-s`       |
+| `--name`      | `-n`       |
+| `--all`       | `-a`       |
+| `--clear-due` | `-C`       |
 
 ### App requirements
 
