@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-16] Fix: Windows save retry (#50)
+
+**Objective:**
+One of twenty simultaneous `add` commands failed on Windows about one run in six, with `[WinError 5] Access is denied` on the swap of the temporary file over `tasks.json`. A release builds and tests on Windows, so the failure could stop a release. The owner reserved the decision on this failure (2026-12-15).
+
+**Approach:**
+`save` retries a refused swap, on Windows only, every 50 ms for up to 5 seconds, then raises the refusal as before. Elsewhere a `PermissionError` is raised at once, since waiting does not change it. The cause is not proven: the likely one is that a virus scanner or an indexer briefly has the new file open, and the evidence is the error, which comes from the swap and never from the lock.
+
+**Tests:**
+Three unit tests with a simulated refusal: it passes after a few tries; it stays and the old list survives with no temporary file; it is not retried off Windows. Measured on `windows-latest`: 13 failures in 75 runs of the concurrency test before, 0 in 75 after.
+
+**Risks & Trade-offs:**
+A scanner that holds the file for longer than 5 seconds still fails the command, with the same error and the list intact. The 5 seconds are a guess, not a measurement. The lock in `locking.py` is unchanged.
+
 ## [2026-12-16] Fix: Release pipeline deadlock and install instructions
 
 **Objective:**
