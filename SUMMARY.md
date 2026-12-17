@@ -1,5 +1,42 @@
 # Summary
 
+## [2026-12-16 18:40] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/infrastructure/storage.py`, `tests/test_storage_windows.py`, `TODO.md`
+
+**Summary:**
+`save` retries a refused file swap on Windows for up to 5 seconds, and raises the refusal as before when it does not pass. Other platforms are unchanged.
+
+**Rationale:**
+Windows refuses to replace a file that another program has open. A retry is the usual remedy; a hung scanner still fails after the limit, with the list intact. The lock was left alone, because the error comes from the swap.
+
+**Bugfix Context:**
+Root cause: probably a scanner or indexer opening the new `tasks.json`; the refusal is `ERROR_ACCESS_DENIED` on `os.replace`. Without the retry, 13 of 75 runs failed on `windows-latest`; with it, 0 of 75.
+
+**References:**
+
+- `TODO.md`: Fix: Windows save retry (#50)
+- Issue: #50
+
+## [2026-12-16 17:55] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `scripts/`, `.github/workflows/`, `tests/test_packaging.py`, `README.md`, `docs/`
+
+**Summary:**
+Releases now carry installers (`.pkg`, `.deb`) and a Homebrew formula. Pull requests and releases install each package and run it.
+
+**Rationale:**
+The owner requires something a user can install; a bare executable lost its executable bit on download and could not be double-clicked. This repository is its own tap, which needs no second repository or token. A `.dmg` was rejected: it would only wrap the same blocked file. The release also fast-forwards `develop`, so the two branches no longer need a manual sync.
+
+**References:**
+
+- `TODO.md`: Feature: Native installers and Homebrew
+- Issue: #53
+
 ## [2026-12-16 17:09] Commit Summary
 
 **Change Type:** Fix

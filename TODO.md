@@ -1,5 +1,34 @@
 # TODO
 
+## [2026-12-16] Fix: Windows save retry (#50)
+
+**Objective:**
+One of twenty simultaneous `add` commands failed on Windows about one run in six, with `[WinError 5] Access is denied` on the swap of the temporary file over `tasks.json`. A release builds and tests on Windows, so the failure could stop a release. The owner reserved the decision on this failure (2026-12-15).
+
+**Approach:**
+`save` retries a refused swap, on Windows only, every 50 ms for up to 5 seconds, then raises the refusal as before. Elsewhere a `PermissionError` is raised at once, since waiting does not change it. The cause is not proven: the likely one is that a virus scanner or an indexer briefly has the new file open, and the evidence is the error, which comes from the swap and never from the lock.
+
+**Tests:**
+Three unit tests with a simulated refusal: it passes after a few tries; it stays and the old list survives with no temporary file; it is not retried off Windows. Measured on `windows-latest`: 13 failures in 75 runs of the concurrency test before, 0 in 75 after.
+
+**Risks & Trade-offs:**
+A scanner that holds the file for longer than 5 seconds still fails the command, with the same error and the list intact. The 5 seconds are a guess, not a measurement. The lock in `locking.py` is unchanged.
+
+## [2026-12-16] Feature: Native installers and Homebrew
+
+**Objective:**
+A release offers a bare executable for macOS and Linux, which is not something a user can install. The owner requires unsigned installers and Homebrew, replacing M11's "standalone binaries only" scope.
+
+**Approach:**
+On `feature/native-installers` (from `develop`). `scripts/package-artifact.sh` turns the built executable into a `.pkg` (macOS) or a `.deb` (Linux) plus a `.tar.gz` for Homebrew, each with a checksum; the bare macOS and Linux executables are no longer published, and Windows keeps the `.exe`.
+`scripts/render_formula.py` writes `Formula/task-tracker.rb`, which the release commits to `main`, so this repository is its own tap: no second repository, no token. `scripts/smoke-test.sh` is shared by the pull request and release pipelines, which both install each package and run the installed command.
+
+**Tests:**
+Package contents, names, and checksums; formula URLs and checksums, and a missing checksum. The pull request pipeline installs the `.pkg`, the `.deb` files, and the formula on real runners.
+
+**Risks & Trade-offs:**
+The packages are unsigned, so macOS blocks the `.pkg` until the user allows it in System Settings. Homebrew does not have that step. Installers first appear in the next release, not in `v0.3.0`. The intermittent Windows concurrency failure (#50) can still stop a release.
+
 ## [2026-12-16] Fix: Release pipeline deadlock and install instructions
 
 **Objective:**
