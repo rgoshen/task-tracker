@@ -4,7 +4,6 @@ so completion, locking, timestamps, output, and no-ops cannot diverge."""
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
-import json
 from pathlib import Path
 
 import pytest
@@ -14,6 +13,7 @@ from helpers import (
     OCT_5,
     _assert_one_line_error,
     _done,
+    _rewrite_by_hand,
     _stored,
 )
 
@@ -55,12 +55,8 @@ def test_done_is_the_update_handler_with_only_status_supplied():
 def test_done_when_already_done_preserves_the_file_byte_for_byte(
     project: Path, capsys: pytest.CaptureFixture[str]
 ):
-    # A file `save` wrote would come out the same if it were rewritten, so the
-    # test could not tell. This layout is not the one `save` writes.
     save([_done(1, "Buy milk", OCT_5)], project)
-    records = json.loads(project.read_text(encoding="utf-8"))
-    project.write_text(json.dumps(records, indent=4), encoding="utf-8")
-    before = project.read_bytes()
+    before = _rewrite_by_hand(project)
 
     exit_code = main(["done", "1"])
 

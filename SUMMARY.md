@@ -1,5 +1,27 @@
 # Summary
 
+## [2026-12-16 21:30] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/helpers.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_done.py`, `tests/test_cli_update.py`
+
+**Summary:**
+Moved the recording-lock seam patching and the hand-formatted no-op layout rewrite into shared test helpers (`_record_lock_seams`, `_rewrite_by_hand`), so the delete/update/done locking tests and the two byte-preservation tests prove their contracts from one definition each. No production code changed.
+
+**Rationale:**
+The CI clone check (jscpd, threshold 0) flagged the blocks the M13 tests introduced: the delete and update/done
+recording-lock tests in one file, and the update and done file-preservation tests across two files.
+The helpers keep each test's patched seams (`task_tracker.cli.load`/`save`/`locked`) and its own event-order and byte
+assertions unchanged; the duplication, not the proof, is what went.
+Evidence: the clone report went from 5 clones to 0 across the three Task 6 commits, and the full suite passes
+(573 passed, 2 skipped, 100% coverage).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:12] Commit Summary
 
 **Change Type:** Feature
@@ -7,10 +29,23 @@
 **Scope:** `src/task_tracker/cli.py`, `tests/test_cli_done.py`, `tests/test_cli_location.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_errors.py`, `tests/test_smoke_test.py`, `scripts/smoke-test.sh`
 
 **Summary:**
-Added `done ID`, a one-ID shortcut that registers directly with the existing `_update` handler through `set_defaults` (`run=_update`, neutral update fields, `status=Status.DONE.value`), so completion, locking, timestamps, output, and the no-save no-op cannot diverge from `update ID --status DONE`. The smoke script now adds a second task, completes it with `done 2` under an exact output check, and verifies `list --all` shows `DONE`, keeping the `update` rename coverage. Error, chosen-list, corrupt-file, and lock-event contracts are extended over `done`.
+Added `done ID`, a one-ID shortcut that registers directly with the existing `_update` handler through `set_defaults`
+(`run=_update`, neutral update fields, `status=Status.DONE.value`), so completion, locking, timestamps, output, and the
+no-save no-op cannot diverge from `update ID --status DONE`.
+The smoke script now adds a second task, completes it with `done 2` under an exact output check, and verifies
+`list --all` shows `DONE`, keeping the `update` rename coverage.
+Error, chosen-list, corrupt-file, and lock-event contracts are extended over `done`.
 
 **Rationale:**
-Issue #59 requires `done 1` to equal `update 1 --status DONE` exactly; a separate handler would duplicate behavior the issue says must stay identical, so the design rejects it. One positional parsed by `_task_id` keeps validation shared; a second ID is an argparse error, not batch semantics (the single-ID decision). The recording-lock test parameterized over both commands proves the `lock, load, save, unlock` sequences are identical. RED: 23 new cases failed on `invalid choice: 'done'` and the missing script contract; the `update` locking control passed. GREEN: the five focused files pass (91 tests), the six command suites pass (142), the full suite passes (573 passed, 2 skipped), and the rebuilt native artifact passes the extended smoke test through the exact-version check (exit 0).
+Issue #59 requires `done 1` to equal `update 1 --status DONE` exactly; a separate handler would duplicate behavior the
+issue says must stay identical, so the design rejects it.
+One positional parsed by `_task_id` keeps validation shared; a second ID is an argparse error, not batch semantics (the
+single-ID decision).
+The recording-lock test parameterized over both commands proves the `lock, load, save, unlock` sequences are identical.
+RED: 23 new cases failed on `invalid choice: 'done'` and the missing script contract; the `update` locking control
+passed.
+GREEN: the five focused files pass (91 tests), the six command suites pass (142), the full suite passes (573 passed,
+2 skipped), and the rebuilt native artifact passes the extended smoke test through the exact-version check (exit 0).
 
 **References:**
 
@@ -27,7 +62,14 @@ Issue #59 requires `done 1` to equal `update 1 --status DONE` exactly; a separat
 The generated Homebrew formula's `test do` block now asserts that `task-tracker --version` reports exactly `task-tracker #{version}`, replacing the help-only `assert_match "usage: task-tracker"` check, with a rendering test that pins the new assertion and the absence of the old one.
 
 **Rationale:**
-`brew test` runs against the published formula at release time, so an exact comparison there closes the last version-check gap (#59, spec gap G1): a formula whose installed command reports a different version now fails instead of passing on help output alone. The Ruby interpolation braces are escaped for Python `.format` exactly as the existing `#{bin}` line was; the rendered output was checked to contain literal `#{version}` and `#{bin}` and to pass `ruby -c`. The generated `Formula/task-tracker.rb` is untouched — the release automation regenerates it. RED: the exact-assertion test failed against the help-only template. GREEN: all packaging tests pass (5 passed, 2 skipped — the Linux-only dpkg cases).
+`brew test` runs against the published formula at release time, so an exact comparison there closes the last
+version-check gap (#59, spec gap G1): a formula whose installed command reports a different version now fails instead
+of passing on help output alone.
+The Ruby interpolation braces are escaped for Python `.format` exactly as the existing `#{bin}` line was; the rendered
+output was checked to contain literal `#{version}` and `#{bin}` and to pass `ruby -c`.
+The generated `Formula/task-tracker.rb` is untouched — the release automation regenerates it.
+RED: the exact-assertion test failed against the help-only template.
+GREEN: all packaging tests pass (5 passed, 2 skipped — the Linux-only dpkg cases).
 
 **References:**
 
@@ -41,10 +83,23 @@ The generated Homebrew formula's `test do` block now asserts that `task-tracker 
 **Scope:** `scripts/smoke-test.sh`, `scripts/verify-package.sh`, `scripts/verify-formula.sh`, `.github/workflows/release.yml`, `.github/workflows/package.yml`, `tests/test_smoke_test.py`, `tests/test_release_workflows.py`
 
 **Summary:**
-Made every smoke verification compare the reported version with the expected one exactly. `smoke-test.sh COMMAND EXPECTED_VERSION` first runs `COMMAND --version` and requires the complete output to equal `task-tracker EXPECTED_VERSION`, failing with one diagnostic naming both outputs before any task command runs. `verify-package.sh OS DIST EXPECTED_VERSION` and `verify-formula.sh FORMULA EXPECTED_VERSION` forward the version; `release.yml` passes the gate's version to the built-artifact smoke test and the package verifier; `package.yml` passes the checkout version to both verifiers and replaces the hand-written contributor smoke sequence with the shared script.
+Made every smoke verification compare the reported version with the expected one exactly.
+`smoke-test.sh COMMAND EXPECTED_VERSION` first runs `COMMAND --version` and requires the complete output to equal
+`task-tracker EXPECTED_VERSION`, failing with one diagnostic naming both outputs before any task command runs.
+`verify-package.sh OS DIST EXPECTED_VERSION` and `verify-formula.sh FORMULA EXPECTED_VERSION` forward the version;
+`release.yml` passes the gate's version to the built-artifact smoke test and the package verifier; `package.yml` passes
+the checkout version to both verifiers and replaces the hand-written contributor smoke sequence with the shared script.
 
 **Rationale:**
-A successful or substring-matching `--version` could ship an artifact whose reported version disagrees with the release tag (#59, spec gap G1). One shared script with an exact check keeps bare executables, native packages, contributor installs, and formula installs on the same contract. Command substitution supplies the newline-trimmed comparison the spec requires. RED: the mismatch case exited 2 under the old one-argument usage, the missing-argument case exited 99, and the three workflow wiring assertions found no version passing. GREEN: 7 focused tests pass; the Task 2 native artifact passes `smoke-test.sh ... 0.4.0` (exit 0) and fails `... 9.9.9` with the one-line diagnostic (exit 1); the full suite passes (548 passed, 2 skipped).
+A successful or substring-matching `--version` could ship an artifact whose reported version disagrees with the release
+tag (#59, spec gap G1).
+One shared script with an exact check keeps bare executables, native packages, contributor installs, and formula
+installs on the same contract.
+Command substitution supplies the newline-trimmed comparison the spec requires.
+RED: the mismatch case exited 2 under the old one-argument usage, the missing-argument case exited 99, and the three
+workflow wiring assertions found no version passing.
+GREEN: 7 focused tests pass; the Task 2 native artifact passes `smoke-test.sh ... 0.4.0` (exit 0) and fails `... 9.9.9`
+with the one-line diagnostic (exit 1); the full suite passes (548 passed, 2 skipped).
 
 **References:**
 
@@ -61,7 +116,13 @@ A successful or substring-matching `--version` could ship an artifact whose repo
 Added `--copy-metadata task-tracker` to the PyInstaller invocation so the one-file executable bundles the distribution metadata its `--version` reads, with a regression test that pins the flag in the build script.
 
 **Rationale:**
-The real-artifact baseline proved the defect: before the change, `dist/task-tracker-0.4.0-macos-arm64 --version` crashed with `importlib.metadata.PackageNotFoundError: No package metadata was found for task-tracker` (exit 1). After the change and a rebuild, the executable prints exactly `task-tracker 0.4.0`. The explicit flag removes reliance on PyInstaller hook inference for metadata collection. RED: the missing-flag assertion failed on the unmodified script. GREEN: the focused test, the exact-version check on the rebuilt executable, and `tests/test_cli_version.py` + `tests/test_packaging.py` (8 passed, 2 skipped — the Linux-only dpkg cases) all pass.
+The real-artifact baseline proved the defect: before the change, `dist/task-tracker-0.4.0-macos-arm64 --version`
+crashed with `importlib.metadata.PackageNotFoundError: No package metadata was found for task-tracker` (exit 1).
+After the change and a rebuild, the executable prints exactly `task-tracker 0.4.0`.
+The explicit flag removes reliance on PyInstaller hook inference for metadata collection.
+RED: the missing-flag assertion failed on the unmodified script.
+GREEN: the focused test, the exact-version check on the rebuilt executable, and `tests/test_cli_version.py` +
+`tests/test_packaging.py` (8 passed, 2 skipped — the Linux-only dpkg cases) all pass.
 
 **References:**
 
@@ -75,10 +136,19 @@ The real-artifact baseline proved the defect: before the change, `dist/task-trac
 **Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`, `TODO.md`
 
 **Summary:**
-Added a top-level `--version`/`-V`/`-v` option that prints exactly `task-tracker <version>` and exits 0. The version is read from the installed distribution metadata via `importlib.metadata`, so `pyproject.toml` stays the only version source. argparse completes the option before the required-subcommand check, so it needs no command and creates no task or lockfile. Also lands the approved M13 design and plan and the feature's `TODO.md` entry.
+Added a top-level `--version`/`-V`/`-v` option that prints exactly `task-tracker <version>` and exits 0.
+The version is read from the installed distribution metadata via `importlib.metadata`, so `pyproject.toml` stays the
+only version source.
+argparse completes the option before the required-subcommand check, so it needs no command and creates no task or
+lockfile.
+Also lands the approved M13 design and plan and the feature's `TODO.md` entry.
 
 **Rationale:**
-Distribution metadata works in a checkout, a wheel, and (with Task 2's `--copy-metadata`) a frozen build, with no second hard-coded version string. The build-time generated module and runtime `pyproject.toml` read were rejected in the design. RED: all four new tests failed — each flag exited 2 because `command` is required, and the help had no version row. GREEN: 27 focused tests passed; the full suite passed (542 passed, 2 skipped).
+Distribution metadata works in a checkout, a wheel, and (with Task 2's `--copy-metadata`) a frozen build, with no
+second hardcoded version string.
+The build-time generated module and runtime `pyproject.toml` read were rejected in the design.
+RED: all four new tests failed — each flag exited 2 because `command` is required, and the help had no version row.
+GREEN: 27 focused tests passed; the full suite passed (542 passed, 2 skipped).
 
 **References:**
 
