@@ -3,7 +3,9 @@
 import json
 import os
 import shutil
+import sys
 import tempfile
+import time
 from contextlib import suppress
 from dataclasses import fields
 from datetime import datetime
@@ -11,6 +13,12 @@ from pathlib import Path
 from typing import Any
 
 from task_tracker.domain.task import Task
+
+# Windows refuses to replace a file that another program has open, and a virus
+# scanner or an indexer opens a file just written. The refusal passes in a
+# moment, so `save` tries again for this long before it gives up (#50).
+_SWAP_PATIENCE_SECONDS = 5
+_SWAP_RETRY_SECONDS = 0.05
 
 
 def _to_record(task: Task) -> dict[str, Any]:
@@ -86,6 +94,24 @@ def load(path: Path) -> list[Task]:
     return _restore_all(records, path)
 
 
+def _swap_in(source: Path, target: Path) -> None:
+    """Replace `target` with `source`, waiting out a Windows refusal.
+
+    Elsewhere a `PermissionError` means a directory nobody may write to, and
+    waiting does not change that, so only Windows retries.
+    """
+    deadline = time.monotonic() + _SWAP_PATIENCE_SECONDS
+    while True:
+        try:
+            os.replace(source, target)
+        except PermissionError:
+            if sys.platform != "win32" or time.monotonic() >= deadline:
+                raise
+            time.sleep(_SWAP_RETRY_SECONDS)
+        else:
+            return
+
+
 def save(tasks: list[Task], path: Path) -> None:
     """Write `tasks` to `path`, creating the directories above it.
 
@@ -93,8 +119,10 @@ def save(tasks: list[Task], path: Path) -> None:
 
     Tasks that `load` would reject raise `ValueError` before anything is written.
     The file is replaced in one step, so a failure partway leaves the previous
-    file as it was and no temporary file behind. A symbolic link is followed, so
-    the file it points to is the one replaced, and an existing file keeps its mode.
+    file as it was and no temporary file behind. On Windows, a swap that another
+    program briefly blocks is retried for a few seconds first. A symbolic link is
+    followed, so the file it points to is the one replaced, and an existing file
+    keeps its mode.
     """
     records = [_to_record(task) for task in tasks]
     # The file being replaced is the last good state. Refuse a list that load would
@@ -127,7 +155,7 @@ def save(tasks: list[Task], path: Path) -> None:
         # so a list someone shared does not quietly become private.
         with suppress(FileNotFoundError):
             shutil.copymode(target, temp_path)
-        os.replace(temp_path, target)
+        _swap_in(temp_path, target)
     finally:
         # Gone already after a successful replace; this removes it after a failure.
         temp_path.unlink(missing_ok=True)
