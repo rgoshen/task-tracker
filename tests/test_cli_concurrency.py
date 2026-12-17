@@ -14,6 +14,7 @@ import pytest
 from helpers import _answer_with, _stored
 
 from task_tracker import main
+from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
 from task_tracker.infrastructure.locking import locked
 from task_tracker.infrastructure.storage import load, save
@@ -207,6 +208,46 @@ def test_delete_locks_the_list_between_its_last_read_and_its_save(
     assert exit_code == 0
     assert events == ["load", "lock", "load", "save", "unlock"]
     assert not load(project)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["update", "1", "--status", "DONE"], ["done", "1"]],
+    ids=["update", "done"],
+)
+def test_update_and_done_take_the_lock_in_the_same_order(
+    project: Path, monkeypatch: pytest.MonkeyPatch, argv: list[str]
+):
+    # #59: `done` must hold the lock over the same load-to-save window as
+    # `update`, or two completions at the same moment would each write the
+    # list from the same read and the second save would replace the first.
+    save([_stored(1, "Buy milk")], project)
+    events: list[str] = []
+
+    def recording_load(path: Path) -> list[Task]:
+        events.append("load")
+        return load(path)
+
+    def recording_save(tasks: list[Task], path: Path) -> None:
+        events.append("save")
+        save(tasks, path)
+
+    @contextmanager
+    def recording_locked(path: Path) -> Iterator[None]:
+        events.append("lock")
+        with locked(path):
+            yield
+        events.append("unlock")
+
+    monkeypatch.setattr("task_tracker.cli.load", recording_load)
+    monkeypatch.setattr("task_tracker.cli.save", recording_save)
+    monkeypatch.setattr("task_tracker.cli.locked", recording_locked)
+
+    exit_code = main(argv)
+
+    assert exit_code == 0
+    assert load(project)[0].status is Status.DONE
+    assert events == ["lock", "load", "save", "unlock"]
 
 
 def test_a_task_added_while_delete_asks_stays_when_the_answer_is_yes(

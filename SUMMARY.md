@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 21:12] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_done.py`, `tests/test_cli_location.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_errors.py`, `tests/test_smoke_test.py`, `scripts/smoke-test.sh`
+
+**Summary:**
+Added `done ID`, a one-ID shortcut that registers directly with the existing `_update` handler through `set_defaults` (`run=_update`, neutral update fields, `status=Status.DONE.value`), so completion, locking, timestamps, output, and the no-save no-op cannot diverge from `update ID --status DONE`. The smoke script now adds a second task, completes it with `done 2` under an exact output check, and verifies `list --all` shows `DONE`, keeping the `update` rename coverage. Error, chosen-list, corrupt-file, and lock-event contracts are extended over `done`.
+
+**Rationale:**
+Issue #59 requires `done 1` to equal `update 1 --status DONE` exactly; a separate handler would duplicate behavior the issue says must stay identical, so the design rejects it. One positional parsed by `_task_id` keeps validation shared; a second ID is an argparse error, not batch semantics (the single-ID decision). The recording-lock test parameterized over both commands proves the `lock, load, save, unlock` sequences are identical. RED: 23 new cases failed on `invalid choice: 'done'` and the missing script contract; the `update` locking control passed. GREEN: the five focused files pass (91 tests), the six command suites pass (142), the full suite passes (573 passed, 2 skipped), and the rebuilt native artifact passes the extended smoke test through the exact-version check (exit 0).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 20:58] Commit Summary
 
 **Change Type:** Test

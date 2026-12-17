@@ -468,6 +468,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="remove the due date (cannot be used with --due)",
     )
     update.set_defaults(run=_update)
+    # `done` is `update --status DONE` with the status already supplied: the
+    # same handler, lock, timestamps, output, and no-op behavior (#59). One ID
+    # only — a second ID is an argparse error, not a batch request.
+    done = commands.add_parser("done", help="mark a task as done")
+    done.add_argument("id", type=_task_id, help="ID of the task to mark done")
+    done.set_defaults(
+        run=_update,
+        name=None,
+        priority=None,
+        status=Status.DONE.value,
+        due=None,
+        clear_due=False,
+    )
     delete = commands.add_parser("delete", help="delete a task, after asking")
     delete.add_argument("id", type=_task_id, help="ID of the task to delete")
     delete.set_defaults(run=_delete)

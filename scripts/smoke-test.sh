@@ -31,6 +31,11 @@ cd "$work"
 "$cli" add "Buy milk" -p HIGH
 "$cli" list | grep -q "Buy milk"
 "$cli" update 1 -n "Buy oat milk"
+"$cli" add "Finish report"
+# SC1010: `done` here is the command's name, not a loop terminator.
+# shellcheck disable=SC1010
+"$cli" done 2 | grep -qx "Updated task 2: Finish report"
+"$cli" list --all | grep -q "DONE"
 echo y | "$cli" delete 1
 if "$cli" add x -p URGENT >/dev/null 2>&1; then
 	echo "smoke-test: error: expected a bad priority to fail" >&2

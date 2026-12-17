@@ -66,3 +66,15 @@ def test_a_missing_expected_version_is_a_usage_error(tmp_path: Path):
 
     assert result.returncode == 2
     assert "usage: smoke-test.sh COMMAND EXPECTED_VERSION" in result.stderr
+
+
+def test_the_script_completes_a_second_task_with_done_and_keeps_update():
+    # #59: the packaged-command coverage must prove `done` works in a real
+    # executable, with the exact output it shares with `update`, and the
+    # rename through `update` stays so the underlying path keeps its coverage.
+    script = _SMOKE.read_text(encoding="utf-8")
+
+    assert '"$cli" add "Finish report"' in script
+    assert '"$cli" done 2 | grep -qx "Updated task 2: Finish report"' in script
+    assert '"$cli" list --all | grep -q "DONE"' in script
+    assert '"$cli" update 1 -n "Buy oat milk"' in script
