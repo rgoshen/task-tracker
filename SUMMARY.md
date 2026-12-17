@@ -1,5 +1,30 @@
 # Summary
 
+## [2026-12-16 21:55] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `scripts/smoke-test.sh`, `tests/test_smoke_test.py`
+
+**Summary:**
+The exact-version comparison and the `done` output check now strip carriage returns (`tr -d "\r"`), so the
+windows-latest release leg — where Python pipes carry `\r\n` line endings — agrees with the exact comparison
+instead of failing on a stray `\r`.
+
+**Rationale:**
+The final review flagged that the new end-anchored `grep -qx` and the exact `[[ ... ]]` comparison are the first
+checks in the script a trailing `\r` breaks, and no earlier CI step exercises them on Windows: the first sign
+would be a failed release run after the tag. Root cause: line endings differ by platform and the comparison is
+exact by design (#59), so the script must normalize what the platform adds. RED: the contract test could not find
+the `tr`, and a fake CLI printing `task-tracker 9.9.9\r\n` exited 1 with the mismatch diagnostic. GREEN: both
+pass — the CRLF fake now reaches the next command (exit 99), and the mismatch and usage cases still pin exit 1
+and 2.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:54] Commit Summary
 
 **Change Type:** Fix
