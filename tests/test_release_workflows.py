@@ -43,15 +43,18 @@ def test_the_release_smoke_step_checks_the_gate_version():
     # release version (#59): the step must receive the gate's version and pass
     # it to the script as the expected one. A tag cut before the check has the
     # one-argument script, which refuses it (PR #63 review): the step asks the
-    # script's own usage which interface it speaks, so re-running an old tag
-    # gets the old behavior instead of a usage error on every platform.
+    # script's own usage which interface it speaks. GitHub runs these steps
+    # with `bash -eo pipefail`, so the probe's usage-error exit would poison
+    # the pipeline — its output is captured before the grep (the first v0.5.0
+    # release run failed on all four platforms without the capture).
     release = (_WORKFLOWS / "release.yml").read_text(encoding="utf-8")
     step = release.split("- name: Smoke-test the built CLI")[1].split(
         "\n      - name:"
     )[0]
 
     assert "VERSION: ${{ needs.gate.outputs.version }}" in step
-    assert "./scripts/smoke-test.sh 2>&1 | grep -q EXPECTED_VERSION" in step
+    assert "usage=$(./scripts/smoke-test.sh 2>&1 || true)" in step
+    assert 'if grep -q EXPECTED_VERSION <<<"$usage"; then' in step
     assert './scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT" "$VERSION"' in step
     assert './scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT"\n' in step
 
@@ -60,12 +63,14 @@ def test_every_package_verifier_gets_the_expected_version():
     # Both workflows install a package and verify it; each must tell the
     # verifier which version the installed command has to report (#59). The
     # release workflow checks the checked-out script's own usage first: a tag
-    # cut before the check has the two-argument verifier (PR #63 review).
+    # cut before the check has the two-argument verifier (PR #63 review), and
+    # the probe's output is captured before the grep, for the pipefail reason
+    # above.
     release = (_WORKFLOWS / "release.yml").read_text(encoding="utf-8")
     package = (_WORKFLOWS / "package.yml").read_text(encoding="utf-8")
 
     assert './scripts/verify-package.sh "$os" dist "$VERSION"' in release
-    assert "./scripts/verify-package.sh 2>&1 | grep -q EXPECTED_VERSION" in release
+    assert "usage=$(./scripts/verify-package.sh 2>&1 || true)" in release
     assert './scripts/verify-package.sh "$os" dist\n' in release
     assert './scripts/verify-package.sh "$os" dist "$version"' in package
 

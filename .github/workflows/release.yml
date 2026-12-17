@@ -147,10 +147,12 @@ jobs:
           # The workflow file is newer than the scripts a re-run checks out: a
           # tag cut before the exact-version checks has the one-argument
           # smoke-test.sh, which refuses the version (PR #63 review). Ask the
-          # script's own usage which interface it speaks, so re-running an old
-          # tag gets the old behavior instead of a usage error on every
-          # platform.
-          if ./scripts/smoke-test.sh 2>&1 | grep -q EXPECTED_VERSION; then
+          # script's own usage which interface it speaks. GitHub runs these
+          # steps with `bash -eo pipefail`, so the probe's usage-error exit
+          # would poison the pipeline: capture its output before the grep —
+          # the first v0.5.0 run failed on all four platforms without this.
+          usage=$(./scripts/smoke-test.sh 2>&1 || true)
+          if grep -q EXPECTED_VERSION <<<"$usage"; then
             ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT" "$VERSION"
           else
             ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT"
@@ -169,8 +171,11 @@ jobs:
           arch="${PLATFORM##*-}"
           ./scripts/package-artifact.sh "$VERSION" "$os" "$arch" "$ARTIFACT" dist
           rm "$ARTIFACT" "$ARTIFACT.sha256"
-          # As above: a pre-check tag has the two-argument verify-package.sh.
-          if ./scripts/verify-package.sh 2>&1 | grep -q EXPECTED_VERSION; then
+          # As above: a pre-check tag has the two-argument verify-package.sh,
+          # and the probe's output is captured before the grep so its
+          # usage-error exit cannot poison the pipeline.
+          usage=$(./scripts/verify-package.sh 2>&1 || true)
+          if grep -q EXPECTED_VERSION <<<"$usage"; then
             ./scripts/verify-package.sh "$os" dist "$VERSION"
           else
             ./scripts/verify-package.sh "$os" dist

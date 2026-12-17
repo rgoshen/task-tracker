@@ -1,5 +1,29 @@
 # TODO
 
+## [2026-12-17] Fix: The release workflow's interface probe fails under pipefail
+
+**Objective:**
+The first `v0.5.0` release run stopped before publishing on all four platforms: the release workflow's smoke
+step fell to the one-argument branch on every platform, and the new `smoke-test.sh` refused that call with a
+usage error.
+
+**Approach:**
+GitHub runs `shell: bash` steps with `-eo pipefail`, so the probe's deliberate usage-error exit poisoned the
+pipeline even when the grep matched. The steps now capture the probe's output (`usage=$(... || true)`) and grep
+the captured text; the `verify-package.sh` probe gets the same fix. The wiring tests pin the capture pattern.
+
+**Tests:**
+The two workflow tests went RED against the piped probe and GREEN against the capture. A local
+`bash -eo pipefail` simulation drives the fixed step with both script generations: the current one gets the
+two-argument call, a simulated old one gets the one-argument call. After the hotfix merges, the release is
+re-dispatched against tag `v0.5.0`.
+
+**Risks & Trade-offs:**
+The probe runs the script with no arguments on every release run (harmless: both generations print usage and
+exit before touching anything). The re-dispatched release reuses tag `v0.5.0`; the build checks out the tag,
+so the fixed workflow (from `main`) drives the run and the tag's scripts stay untouched. Nothing was published
+by the failed run, so there is no orphan state to clean.
+
 ## [2026-12-16] Feature: M13 version reporting and done shortcut
 
 **Objective:**
