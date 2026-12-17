@@ -92,6 +92,15 @@ def test_linux_gets_a_deb_that_puts_the_command_on_the_path(
     _assert_runnable_archive(dist / f"task-tracker-1.2.3-linux-{arch}.tar.gz")
 
 
+def test_pyinstaller_bundles_task_tracker_metadata():
+    # The frozen `--version` reads the installed distribution metadata (#59), so
+    # the build must copy it in explicitly instead of relying on PyInstaller
+    # hook inference for a statically visible lookup.
+    script = (_SCRIPTS / "build-artifact.sh").read_text(encoding="utf-8")
+
+    assert "--copy-metadata task-tracker" in script
+
+
 # --- the Homebrew formula ---
 
 _PLATFORMS = ("macos-arm64", "linux-arm64", "linux-x64")

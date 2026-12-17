@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 20:41] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `scripts/build-artifact.sh`, `tests/test_packaging.py`
+
+**Summary:**
+Added `--copy-metadata task-tracker` to the PyInstaller invocation so the one-file executable bundles the distribution metadata its `--version` reads, with a regression test that pins the flag in the build script.
+
+**Rationale:**
+The real-artifact baseline proved the defect: before the change, `dist/task-tracker-0.4.0-macos-arm64 --version` crashed with `importlib.metadata.PackageNotFoundError: No package metadata was found for task-tracker` (exit 1). After the change and a rebuild, the executable prints exactly `task-tracker 0.4.0`. The explicit flag removes reliance on PyInstaller hook inference for metadata collection. RED: the missing-flag assertion failed on the unmodified script. GREEN: the focused test, the exact-version check on the rebuilt executable, and `tests/test_cli_version.py` + `tests/test_packaging.py` (8 passed, 2 skipped — the Linux-only dpkg cases) all pass.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 20:34] Commit Summary
 
 **Change Type:** Feature
