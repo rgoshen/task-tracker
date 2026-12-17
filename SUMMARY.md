@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 19:30] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `TODO.md`
+
+**Summary:**
+Ticked the four M12 acceptance boxes and noted what `v0.4.0` did not cover.
+
+**Rationale:**
+The plan, the issue, and the release should agree. Issue #53 was closed with the evidence for each box.
+
+**References:**
+
+- `TODO.md`: Fix: Close M12 in the plan
+- Issue: #53
+
 ## [2026-12-16 19:50] Commit Summary
 
 **Change Type:** Fix

@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-16] Fix: Close M12 in the plan
+
+**Objective:**
+M12 (#53) was met by `v0.4.0` and its issue is closed, but the four acceptance boxes in the plan were still unticked.
+
+**Approach:**
+Tick the four boxes and record what was not covered. Only `docs` commits, so no release is created.
+
+**Tests:**
+No code changes. The Markdown linters and the terminology check pass.
+
+**Risks & Trade-offs:**
+None; the record now matches the closed issue.
+
 ## [2026-12-16] Fix: Ruby lint failure on the Homebrew formula
 
 **Objective:**

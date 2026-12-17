@@ -530,13 +530,15 @@ PyPI publication and `uv tool install task-tracker` / `uvx task-tracker` (truste
 
 Branch `feature/native-installers` (from `develop`). Replaces M11's "standalone binaries only" scope (owner, 2026-12-16).
 
-- [ ] Each release carries a `.pkg` (macOS ARM64), a `.deb` (Linux x64 and ARM64), and the Windows `.exe`, each with a `.sha256` file; bare macOS and Linux executables are no longer published.
-- [ ] `brew install rgoshen/task-tracker/task-tracker`, after tapping this repository, installs the released version on macOS and Linux.
-- [ ] Pull requests and releases install each package on its own runner and run the installed command.
-- [ ] The release commits `Formula/task-tracker.rb` to `main` and fast-forwards `develop`, with no manual step.
+- [x] Each release carries a `.pkg` (macOS ARM64), a `.deb` (Linux x64 and ARM64), and the Windows `.exe`, each with a `.sha256` file; bare macOS and Linux executables are no longer published.
+- [x] `brew install rgoshen/task-tracker/task-tracker`, after tapping this repository, installs the released version on macOS and Linux.
+- [x] Pull requests and releases install each package on its own runner and run the installed command.
+- [x] The release commits `Formula/task-tracker.rb` to `main` and fast-forwards `develop`, with no manual step.
 
 **Decided (owner, 2026-12-16):**
 
 - Installers and Homebrew are both required; neither is deferred.
 - The installers are unsigned. macOS blocks the `.pkg` until the user allows it.
 - This repository is its own tap: the formula needs no second repository and no token.
+
+**Closed (2026-12-16):** met by `v0.4.0`. Not covered: installing through Homebrew on Linux ARM64 (its `.deb` is tested), and a real `brew upgrade`, which needs a second release.
