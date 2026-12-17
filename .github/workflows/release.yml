@@ -143,7 +143,18 @@ jobs:
         env:
           ARTIFACT: ${{ steps.build.outputs.artifact }}
           VERSION: ${{ needs.gate.outputs.version }}
-        run: ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT" "$VERSION"
+        run: |
+          # The workflow file is newer than the scripts a re-run checks out: a
+          # tag cut before the exact-version checks has the one-argument
+          # smoke-test.sh, which refuses the version (PR #63 review). Ask the
+          # script's own usage which interface it speaks, so re-running an old
+          # tag gets the old behavior instead of a usage error on every
+          # platform.
+          if ./scripts/smoke-test.sh 2>&1 | grep -q EXPECTED_VERSION; then
+            ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT" "$VERSION"
+          else
+            ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$ARTIFACT"
+          fi
 
       # Windows publishes the .exe as built. macOS and Linux publish only what
       # a user installs, after installing it here the way a user would.
@@ -158,7 +169,12 @@ jobs:
           arch="${PLATFORM##*-}"
           ./scripts/package-artifact.sh "$VERSION" "$os" "$arch" "$ARTIFACT" dist
           rm "$ARTIFACT" "$ARTIFACT.sha256"
-          ./scripts/verify-package.sh "$os" dist "$VERSION"
+          # As above: a pre-check tag has the two-argument verify-package.sh.
+          if ./scripts/verify-package.sh 2>&1 | grep -q EXPECTED_VERSION; then
+            ./scripts/verify-package.sh "$os" dist "$VERSION"
+          else
+            ./scripts/verify-package.sh "$os" dist
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,5 +1,34 @@
 # Summary
 
+## [2026-12-17 06:40] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/workflows/release.yml`, `tests/test_release_workflows.py`
+
+**Summary:**
+The release workflow's two version-taking calls now ask the checked-out script which interface it speaks before
+passing the expected version: the script's own usage output (no-argument run) is grepped for `EXPECTED_VERSION`,
+and a tag cut before the exact-version checks gets the old one-argument / two-argument call instead of a usage
+error.
+
+**Rationale:**
+PR #63 review: the workflow file comes from the dispatching ref but `scripts/` comes from `inputs.tag`, so
+re-running a release for a tag cut before this change (v0.4.0 and earlier — the disaster-recovery path for a
+release that failed to publish or was deleted) sent two arguments to the old one-argument `smoke-test.sh` and
+three to the old `verify-package.sh`, failing on all four platforms. The reviewer's alternatives were an
+environment variable (which the spec's "missing arguments retain usage-error exit 2" pins against) or
+documentation only; passing the version only when the tagged script accepts it keeps the pinned interface,
+needs no maintainer knowledge, and degrades exactly to what the old release had. The wiring tests pin the
+detection line and both call forms. RED: the two workflow tests failed against the unconditional calls.
+GREEN: they pass, the detection was exercised against the current scripts and a simulated old one, and the
+workflow is valid YAML and prettier-clean.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comment
+
 ## [2026-12-17 06:30] Commit Summary
 
 **Change Type:** Fix
