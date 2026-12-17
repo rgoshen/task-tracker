@@ -13,6 +13,7 @@ Three unit tests with a simulated refusal: it passes after a few tries; it stays
 
 **Risks & Trade-offs:**
 A scanner that holds the file for longer than 5 seconds still fails the command, with the same error and the list intact. The 5 seconds are a guess, not a measurement. The lock in `locking.py` is unchanged.
+
 ## [2026-12-16] Feature: Native installers and Homebrew
 
 **Objective:**

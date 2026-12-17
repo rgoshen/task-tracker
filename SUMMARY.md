@@ -19,6 +19,7 @@ Root cause: probably a scanner or indexer opening the new `tasks.json`; the refu
 
 - `TODO.md`: Fix: Windows save retry (#50)
 - Issue: #50
+
 ## [2026-12-16 17:55] Commit Summary
 
 **Change Type:** Feature
