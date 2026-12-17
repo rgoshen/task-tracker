@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-16 21:58] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`, `docs/implementation-plan.md`
+
+**Summary:**
+Keep the fix-pass records lint-clean: the fresh-reader sentence in the documentation entry says "README.md"
+(terminology), and the new lazy-lookup decision bullet wraps under the 400-character line limit.
+
+**Rationale:**
+The super-linter replica over the committed fix-pass state flagged both: textlint's terminology rule rejects the
+repository file's name written without its `.md` suffix, and markdownlint MD013 caps lines at 400 characters.
+The earlier replica run predated the documentation entry, so neither line had been checked until now. Wording
+and content are unchanged.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:57] Commit Summary
 
 **Change Type:** Docs
@@ -114,7 +135,7 @@ spec, and record files so the CI Markdown linters pass.
 **Rationale:**
 Spec gap G2: technically correct options are hard to adopt without a getting-started path, so the guide serves users
 of the installed tool, not maintainers, and `done 1` is stated as the short form of `update 1 --status DONE` whose
-repetition makes no change. A fresh reader given only the guide and the README command reference answered all six
+repetition makes no change. A fresh reader given only the guide and the README.md command reference answered all six
 getting-started questions, found no contradictions, and returned SHIP; its suggestions (saying each version form
 "works on its own", naming `IN_PROGRESS` as also reopening, noting a bare `update` is refused, completing both
 exit-code lists) were resolved before this commit. The line wraps and wording fixes change no content; they are what

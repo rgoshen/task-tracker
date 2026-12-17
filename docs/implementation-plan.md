@@ -557,7 +557,10 @@ Branch `feature/m13-version-and-done` (from `develop`). Approved design: [superp
 **Decided (owner, 2026-12-16):**
 
 - The version is read with `importlib.metadata` from the installed distribution; a build-time generated module and a runtime `pyproject.toml` read were rejected (they add a second representation that can disagree with `pyproject.toml`).
-- The version lookup runs inside the argparse action, not at parser construction (the plan specified `action="version"` with an eagerly computed string): a distribution whose metadata is missing stops only `--version`, with one error line and exit 1, and never a command that did not ask for it. The final review found the eager form turned a metadata problem into a total outage, against the one-line-error contract.
+- The version lookup runs inside the argparse action, not at parser construction (the plan specified
+  `action="version"` with an eagerly computed string): a distribution whose metadata is missing stops only
+  `--version`, with one error line and exit 1, and never a command that did not ask for it. The final review
+  found the eager form turned a metadata problem into a total outage, against the one-line-error contract.
 - The frozen build bundles the metadata with PyInstaller's `--copy-metadata task-tracker` instead of relying on hook inference; a real executable proved the failure without it.
 - A successful or substring-matching `--version` is not proof: every smoke caller passes the expected version, and the contributor-install sequence uses the shared script instead of a second command sequence.
 - `done` is parser-only: one positional `id` through `_task_id`, and `set_defaults(run=_update, name=None, priority=None, status=Status.DONE.value, due=None, clear_due=False)`. No separate completion, locking, or no-op logic; one ID per invocation, batch completion excluded.
