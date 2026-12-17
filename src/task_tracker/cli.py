@@ -5,6 +5,7 @@ import os
 import re
 import sys
 from datetime import date, datetime
+from importlib.metadata import version as distribution_version
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -367,6 +368,18 @@ def _directory(text: str) -> Path:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="task-tracker")
+    # The version comes from the installed distribution metadata, so `pyproject.toml`
+    # stays the only version source (#59). argparse's `version` action prints it and
+    # exits during parsing, before the required subcommand is enforced, so the three
+    # forms need no command and touch no files.
+    parser.add_argument(
+        "--version",
+        "-V",
+        "-v",
+        action="version",
+        version=f"%(prog)s {distribution_version('task-tracker')}",
+        help="show the installed version and exit",
+    )
     # On the top-level parser, before the command, on purpose: a location option that
     # a subcommand also accepted would turn a slip such as `add Milk -d 2026-11-02`
     # (for `-D`) into a directory. Here argparse refuses it. The `dest` is explicit

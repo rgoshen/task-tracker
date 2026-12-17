@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 20:34] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`, `TODO.md`
+
+**Summary:**
+Added a top-level `--version`/`-V`/`-v` option that prints exactly `task-tracker <version>` and exits 0. The version is read from the installed distribution metadata via `importlib.metadata`, so `pyproject.toml` stays the only version source. argparse completes the option before the required-subcommand check, so it needs no command and creates no task or lockfile. Also lands the approved M13 design and plan and the feature's `TODO.md` entry.
+
+**Rationale:**
+Distribution metadata works in a checkout, a wheel, and (with Task 2's `--copy-metadata`) a frozen build, with no second hard-coded version string. The build-time generated module and runtime `pyproject.toml` read were rejected in the design. RED: all four new tests failed — each flag exited 2 because `command` is required, and the help had no version row. GREEN: 27 focused tests passed; the full suite passed (542 passed, 2 skipped).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 19:30] Commit Summary
 
 **Change Type:** Docs
