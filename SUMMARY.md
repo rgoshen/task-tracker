@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-17 07:20] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_version.py`
+
+**Summary:**
+Move the help-row filter's explanation out of the condition chain (above the comprehension) and keep the
+three conditions one per line, so the CI's black and ruff format checks accept the same layout.
+
+**Rationale:**
+The review-fix replica's black run flagged the filter, and black's own fix (joining the first two
+conditions around the comment) is what ruff format then rejects: a comment inside the chain makes the two
+formatters disagree. With the comment outside, both leave the one-condition-per-line layout unchanged —
+verified with black 26.5.1 and the locked ruff — and the strengthened filter still passes.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
 ## [2026-12-17 07:10] Commit Summary
 
 **Change Type:** Test
