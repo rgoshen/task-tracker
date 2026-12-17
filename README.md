@@ -11,7 +11,7 @@
 ## How it works
 
 `task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Five commands do the work — `add`, `list`, `list --all`, `update`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
-`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository. Install it from a checkout or download a standalone executable from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) — no Python needed for the download (see [Usage](#usage)).
+`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository. To install it, download a standalone executable from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) — no Python needed (see [Usage](#usage)).
 
 ## Requirements
 
@@ -91,15 +91,9 @@ Every option has a long and a short form.
 
 ## Usage
 
-### Install from a checkout (contributors)
+### Install (no Python needed)
 
-From the checkout root, install the CLI:
-
-```bash
-uv tool install .
-```
-
-### Install a standalone download (no Python needed)
+This is the way to install `task-tracker` for use.
 
 Every versioned [GitHub Release](https://github.com/rgoshen/task-tracker/releases/latest) carries one executable per platform:
 
@@ -117,14 +111,18 @@ sha256sum -c task-tracker-<version>-linux-x64.sha256       # Linux and Windows
 shasum -a 256 -c task-tracker-<version>-macos-arm64.sha256 # macOS
 ```
 
-On macOS and Linux, make the binary executable and run it:
+Then name the binary `task-tracker` and put it in a directory on your `PATH`, so that the commands below work as written. On macOS and Linux, for example (use your platform's asset name):
 
 ```bash
 chmod +x task-tracker-<version>-linux-x64
-./task-tracker-<version>-linux-x64 --help
+mkdir -p ~/.local/bin
+mv task-tracker-<version>-linux-x64 ~/.local/bin/task-tracker
+task-tracker --help
 ```
 
-Other architectures and operating systems have no standalone binary yet. The PyPI package (`uv tool install task-tracker`), a Homebrew tap, and WinGet or Scoop are deferred channels and are not available yet; the checkout install above works everywhere Python 3.14 or newer runs.
+On Windows, rename the file to `task-tracker.exe` and move it to a folder on your `PATH`.
+
+Other architectures and operating systems have no standalone binary yet. The PyPI package (`uv tool install task-tracker`), a Homebrew tap, and WinGet or Scoop are deferred channels and are not available yet.
 
 ### Security note: the standalone binaries are unsigned
 
@@ -137,7 +135,7 @@ One-file builds unpack themselves at startup, which adds roughly 100–300 ms to
 
 ### Using the CLI
 
-Use the installed `task-tracker` executable. Double-quote task names that contain spaces:
+Use the `task-tracker` command. Double-quote task names that contain spaces:
 
 ```bash
 task-tracker add "Pay rent" --priority hIgH --due 2099-01-15
@@ -151,15 +149,16 @@ task-tracker --dir ~/groceries list
 
 ### Uninstalling
 
-From a checkout:
+Delete the binary and its `.sha256` file. Uninstalling does not remove your task files: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
+
+### Install from a checkout (development only)
+
+This is for working on `task-tracker`, not for installing it to use. It needs [uv](https://docs.astral.sh/uv/), Python 3.14 or newer, and a clone of this repository. From the checkout root:
 
 ```bash
+uv tool install .          # install the code in this checkout
 uv tool uninstall task-tracker
 ```
-
-Uninstalling does not remove project task files or the global task file: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
-
-From a standalone download: delete the binary and its `.sha256` file. The task files it wrote — `tasks.json` in each project directory and `~/.task-tracker/tasks.json` — remain, as with the checkout install.
 
 ### Disaster recovery (maintainers only)
 
@@ -174,8 +173,7 @@ patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) re
 
 1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
 2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
-3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds and smoke-tests the executable on all four platforms, writes the checksums, and creates a **draft** release.
-4. The owner publishes the draft — the approval gate. Nothing is public before that click.
+3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds and smoke-tests the executable on all four platforms, writes the checksums, and publishes the release. Merging the pull request is the approval: there is no further step.
 
 Local rebuilds are disaster recovery only (see [Usage](#usage)).
 
@@ -193,7 +191,7 @@ task-tracker --global add "Renew passport"
 task-tracker --dir ~/groceries list
 ```
 
-These examples use the installed executable (see [Usage](#usage)). From a checkout without installing, run the same commands through `uv run task-tracker …`.
+These examples use the installed executable (see [Usage](#usage)). Developers working in a checkout can run the same commands through `uv run task-tracker …`.
 
 Priority and status values are case-insensitive but restricted to the canonical choices listed under [Requirements](#requirements); canonical uppercase labels are stored.
 

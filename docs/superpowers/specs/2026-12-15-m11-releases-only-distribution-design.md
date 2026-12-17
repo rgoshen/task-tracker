@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-15
 **Status:** Approved in conversation with the project owner (scope reduced 2026-12-15)
+**Amended:** 2026-12-16 — the draft release and its human approval gate, described below, are withdrawn by the owner: the workflow publishes the release, and merging the release pull request is the approval.
 **Issue:** rgoshen/task-tracker#46 — must be amended to match this reduced scope when implemented.
 
 ## Intent and why

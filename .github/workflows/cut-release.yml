@@ -66,4 +66,4 @@ jobs:
         run: |
           gh pr create --base main --head "release/$VERSION" \
             --title "Release v$VERSION" \
-            --body "Automated release cut. Merging this PR triggers version-bump.yml (version commit and tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and creates a draft GitHub Release. Publication is the owner's approval click."
+            --body "Automated release cut. Merging this PR triggers version-bump.yml (version commit and tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and publishes the GitHub Release. Merging is the approval: the release goes public with no further step."
