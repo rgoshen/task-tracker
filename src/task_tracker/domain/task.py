@@ -109,13 +109,16 @@ class Task:  # pylint: disable=too-many-instance-attributes
 
         The constructor stamps `created` and `updated` with the clock, so it cannot
         build a task that already existed. This runs every other rule the
-        constructor does and fills nothing in, so a record must hold every field
-        and no other. The field list is the dataclass's own.
+        constructor does. A legacy record may omit only `description`, which
+        defaults to empty; every other field is required and unknown fields are
+        rejected. The field list is the dataclass's own.
 
         The record is one argument, not spread into keyword arguments, so a stored
         key can never collide with a parameter: a key named `cls` is an unknown
         field like any other, whatever parameters `restore` gains later.
         """
+        if "description" not in record:
+            record = {**record, "description": ""}
         names = {field.name for field in fields(cls)}
         if missing := names - record.keys():
             raise ValueError(f"missing field(s): {', '.join(sorted(missing))}")
@@ -133,15 +136,17 @@ class Task:  # pylint: disable=too-many-instance-attributes
         self,
         *,
         name: str | None = None,
+        description: str | None = None,
         priority: Priority | None = None,
         status: Status | None = None,
         due: datetime | None = _UNSET,
     ) -> bool:
         """Change the given fields of an existing task and say whether any changed.
 
-        `None` means "not given" for name, priority, and status. For `due`, `None`
-        clears the date and leaving it out keeps it. A rule the result breaks leaves
-        the task exactly as it was. A caller that gets `False` has nothing to save.
+        `None` means "not given" for name, description, priority, and status. For
+        `due`, `None` clears the date and leaving it out keeps it. A rule the result
+        breaks leaves the task exactly as it was. A caller that gets `False` has
+        nothing to save.
         """
         # One reading for everything, so `updated` and a new date completed agree.
         now = _now()
@@ -149,6 +154,8 @@ class Task:  # pylint: disable=too-many-instance-attributes
         try:
             if name is not None:
                 self.name = name
+            if description is not None:
+                self.description = description
             if priority is not None:
                 self.priority = priority
             if status is not None:

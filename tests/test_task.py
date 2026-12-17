@@ -375,9 +375,19 @@ def test_restore_needs_every_field_and_fills_none_in(missing: list[str], message
         Task.restore(record)
 
 
-@pytest.mark.parametrize("field_name", list(stored()))
+def test_restore_defaults_only_a_missing_description_to_empty():
+    record = stored()
+    del record["description"]
+
+    task = Task.restore(record)
+
+    assert task.description == ""
+
+
+@pytest.mark.parametrize("field_name", list(stored().keys() - {"description"}))
 def test_restore_requires_each_field_in_turn(field_name: str):
-    # Every field is required, including the ones that have a default in __init__.
+    # Every field except the legacy description is required, including the ones
+    # that have a default in __init__.
     record = stored()
     del record[field_name]
 
@@ -609,6 +619,27 @@ def test_update_changes_the_given_fields_and_stamps_updated_only():
 
 
 @pytest.mark.usefixtures("readings")
+def test_update_changes_description_and_stamps_updated():
+    task = original_task(description="old")
+    before = asdict(task)
+
+    assert task.update(description="First line\nSecond line") is True
+    assert asdict(task) == before | {
+        "description": "First line\nSecond line",
+        "updated": FIRST_READING,
+    }
+
+
+@pytest.mark.usefixtures("readings")
+def test_update_with_the_same_description_changes_nothing():
+    task = original_task(description="same")
+    before = asdict(task)
+
+    assert task.update(description="same") is False
+    assert asdict(task) == before
+
+
+@pytest.mark.usefixtures("readings")
 @pytest.mark.parametrize("status", [Status.TO_DO, Status.IN_PROGRESS])
 def test_marking_a_task_done_sets_date_completed_to_the_clock_reading(status: Status):
     task = original_task(status=status)
@@ -763,9 +794,7 @@ def test_a_task_marked_done_while_the_clock_is_behind_its_stop_completes_at_the_
     assert (task.status, task.date_completed) == (Status.DONE, LATER_THAN_CLOCK)
 
 
-@pytest.mark.parametrize(
-    "field_name", ["id", "created", "updated", "description", "start", "stop"]
-)
+@pytest.mark.parametrize("field_name", ["id", "created", "updated", "start", "stop"])
 def test_update_has_no_parameter_for_a_field_the_model_owns(field_name: str):
     # The model stamps or keeps these, so a caller cannot change them through update.
     task = original_task()

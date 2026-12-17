@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-17 15:38] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/domain/task.py`, `tests/test_task.py`, `tests/test_storage.py`, `TODO.md`, `docs/superpowers/plans/2026-12-17-m14-descriptions-and-show.md`
+
+**Summary:**
+Extended `Task.update` with `description`, where `None` means not supplied and a string replaces the stored value, while existing snapshot comparison keeps same-value updates byte-preserving and leaves `updated` unchanged. Allowed legacy stored records to omit only `description`, defaulting it to `""`; every other field remains required and unknown fields remain rejected. Added domain and real-file storage coverage for replacement, multiline text, no-op timestamps, required fields, and byte-identical legacy loads.
+
+**Rationale:**
+Task 1 of the M14 plan establishes the model interface needed by the later `add`, `update`, and `show` slices without adding runtime dependencies or impurities to the domain. RED: `uv run pytest tests/test_task.py tests/test_storage.py -q` produced the expected four failures (two missing-description restore/load errors and two unexpected-argument `TypeError` results), with 199 passing. GREEN: the same command passed all 203 tests. The full suite passed 579 tests with 2 skipped and 100% coverage; Ruff, Pyright, and the CI-pinned Ruff format check also passed.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- `docs/superpowers/plans/2026-12-17-m14-descriptions-and-show.md`: Task 1
+- Issue: #60
+
 ## [2026-12-17 15:12] Commit Summary
 
 **Change Type:** Docs

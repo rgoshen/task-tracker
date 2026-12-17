@@ -173,6 +173,17 @@ def contents(*records: object) -> str:
     return json.dumps(list(records))
 
 
+def test_a_record_without_a_description_loads_as_empty_without_a_write(tmp_path: Path):
+    path = tmp_path / "tasks.json"
+    text = contents(without("description"))
+    path.write_text(text, encoding="utf-8")
+
+    loaded = load(path)
+
+    assert loaded[0].description == ""
+    assert path.read_text(encoding="utf-8") == text
+
+
 @pytest.mark.parametrize(
     ("text", "message"),
     [
