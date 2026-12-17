@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0] - 2026-12-17
+
+### Added
+
+- ship installers and a Homebrew formula
+- ship installers and a Homebrew formula
+
+### Fixed
+
+- retry a refused file swap on Windows
+- retry a refused file swap on Windows
+
 ## [0.3.0] - 2026-12-16
 
 ### Added
