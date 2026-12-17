@@ -1,5 +1,23 @@
 # TODO
 
+## [2026-12-17] Fix: Close M13 in the plan
+
+**Objective:**
+M13 (#59) was met by `v0.5.0` and its issue is closed, but the plan's M13 section still carries its
+status line deferring to a release that has now happened.
+
+**Approach:**
+Replace the status line with the M12-pattern Closed record: what `v0.5.0` met, the pipefail-unsafe
+interface probe the first release run exposed (fixed in #65, re-dispatched against the same tag), and the one
+gap no live run covered (the old-tag probe branch, exercised by simulation). Only `docs` commits, so no
+release is created.
+
+**Tests:**
+No code changes. The Markdown linters and the terminology check pass.
+
+**Risks & Trade-offs:**
+None; the record now matches the closed issue and the published release.
+
 ## [2026-12-17] Fix: The release workflow's interface probe fails under pipefail
 
 **Objective:**

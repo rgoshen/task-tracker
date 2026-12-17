@@ -1,5 +1,27 @@
 # Summary
 
+## [2026-12-17 15:20] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `TODO.md`
+
+**Summary:**
+Closed M13 in the plan: the status line became the M12-pattern record that `v0.5.0` met its criteria,
+including the pipefail-unsafe interface probe the first release run exposed, its fix (#65), the re-dispatch
+against the same tag, and the one gap no live run covered (the old-tag probe branch, exercised by
+simulation).
+
+**Rationale:**
+The plan, the issue, and the release should agree: issue #59 closed at the merge of #63, and `v0.5.0` is
+published with the exact-version checks and the regenerated formula verified by the release run (the
+Homebrew installs ran the formula's new exact-version test). Only `docs` commits, so no release is created.
+
+**References:**
+
+- `TODO.md`: Fix: Close M13 in the plan
+- Issue: #59
+
 ## [2026-12-17 15:05] Commit Summary
 
 **Change Type:** CI
