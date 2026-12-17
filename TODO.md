@@ -1,5 +1,33 @@
 # TODO
 
+## [2026-12-16] Fix: Ruby lint failure on the Homebrew formula
+
+**Objective:**
+Super-linter's Ruby check fails on `Formula/task-tracker.rb`, which the release committed to `main`. The release bot's pushes trigger no workflows, so the first lint run to see the file was a pull request, and every later pull request would fail the same way.
+
+**Approach:**
+Add `.github/linters/.ruby-lint.yml`: the default configuration plus exclusions of the formula from two style cops. Homebrew requires the filename to match the formula name, hyphen included (`Naming/FileName`), and does not ask for a frozen string literal comment.
+
+**Tests:**
+Reproduced in a container with the CI's rubocop version: two offenses with the default configuration, none with the new one. The Lint check on the pull request.
+
+**Risks & Trade-offs:**
+Other cops still apply to the formula. A change to the generated formula that breaks one of them fails lint, which is the intended check.
+
+## [2026-12-16] Fix: README.md for people who only want to use the tool
+
+**Objective:**
+The owner asked that someone who is not a developer can read `README.md` and install the tool correctly. Only the install steps had been fixed: installation started at line 95 of 256, after a specification full of developer terms, and maintainer procedures sat between the user sections.
+
+**Approach:**
+Reorder and reword, losing no content. The order is now a plain-language introduction, install, quick start, uninstalling, the command reference, then the technical reference and the developer and maintainer sections. Jargon moves out of the first screen, and the links between sections are updated.
+
+**Tests:**
+No code changes. The Markdown linters and Prettier pass; a diff of the old and new lines shows only moved headings and deliberate rewording.
+
+**Risks & Trade-offs:**
+Anyone with a bookmark to an old section anchor (such as `#usage`) lands at the top of the page. Nothing else in the repository linked to one.
+
 ## [2026-12-16] Fix: Windows save retry (#50)
 
 **Objective:**

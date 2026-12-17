@@ -1,0 +1,16 @@
+---
+# super-linter v8.7.0's default (TEMPLATES/.ruby-lint.yml) plus the exclusions
+# below.
+inherit_gem:
+  rubocop-github:
+    - config/default.yml
+
+# Formula/task-tracker.rb is written by scripts/render_formula.py. Homebrew
+# requires a formula's file name to match its name, hyphen included, and its own
+# style rules do not ask for a frozen string literal comment.
+Naming/FileName:
+  Exclude:
+    - Formula/**/*
+Style/FrozenStringLiteralComment:
+  Exclude:
+    - Formula/**/*

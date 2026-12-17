@@ -8,12 +8,150 @@
 
 [Changelog](CHANGELOG.md)
 
-## How it works
+## What it does
+
+`task-tracker` is a task list you use from the terminal (the Terminal app on a Mac, a command prompt on Windows). You add tasks, give them a priority and a due date, mark them done, and list what is left to do.
+
+Your tasks are kept in an ordinary text file called `tasks.json`: one per project folder, or one personal list in your home folder. The program works entirely on your own computer.
+
+## Install
+
+You do not need Python or any other tool. Choose one way to install; each gives you a `task-tracker` command.
+
+### Homebrew (macOS Apple Silicon and Linux)
+
+[Homebrew](https://brew.sh) is a popular installer for Mac and Linux. If you do not use it, use the installer files below instead.
+
+```bash
+brew tap rgoshen/task-tracker https://github.com/rgoshen/task-tracker
+brew install rgoshen/task-tracker/task-tracker
+```
+
+Type the full name in the second command: Homebrew trusts a third-party formula only when it is named in full.
+
+### Installers
+
+Download the file for your platform from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest):
+
+| Platform            | File                                     |
+| ------------------- | ---------------------------------------- |
+| macOS Apple Silicon | `task-tracker-<version>-macos-arm64.pkg` |
+| Linux x64           | `task-tracker-<version>-linux-x64.deb`   |
+| Linux ARM64         | `task-tracker-<version>-linux-arm64.deb` |
+| Windows x64         | `task-tracker-<version>-windows-x64.exe` |
+
+The `.tar.gz` files in the release are what Homebrew downloads; you do not need them.
+
+**macOS:** open the `.pkg`. It is not signed, so macOS blocks it the first time. Open System Settings > Privacy & Security, scroll to Security, choose **Open Anyway**, and run the installer again.
+
+**Linux (Debian, Ubuntu, and relatives):**
+
+```bash
+sudo apt install ./task-tracker-<version>-linux-x64.deb
+```
+
+**Windows:** the `.exe` is the program itself, not an installer. Rename it to `task-tracker.exe` and move it to a folder on your `PATH`. SmartScreen shows an unknown-publisher warning: choose "More info", then "Run anyway".
+
+Other architectures and operating systems have no package yet, and there is none on PyPI, WinGet, or Scoop.
+
+### Verifying a download
+
+Each file has a `.sha256` file beside it. Download both into the same directory:
+
+```bash
+sha256sum -c task-tracker-<version>-linux-x64.deb.sha256       # Linux and Windows
+shasum -a 256 -c task-tracker-<version>-macos-arm64.pkg.sha256 # macOS
+```
+
+The packages are not signed, by decision. A checksum shows that the file arrived intact, not who published it.
+
+### Good to know
+
+The program unpacks itself each time it starts, which adds roughly 100–300 ms to every command. On Linux it needs a system at least as new as Ubuntu 24.04 (a glibc at least that new).
+
+## Using task-tracker
+
+Open a terminal in the folder where you want your list and use the `task-tracker` command. Put task names that contain spaces in double quotes:
+
+```bash
+task-tracker add "Pay rent" --priority hIgH --due 2099-01-15
+task-tracker list
+task-tracker list --all
+task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
+task-tracker delete 1
+task-tracker --global add "Renew passport" --priority critical
+task-tracker --dir ~/groceries list
+```
+
+`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, `update` changes a task, and `delete` removes one (after asking you first). With no option, the list is the `tasks.json` in the current folder; `--global` uses your personal list instead, and `--dir` picks another folder. Every command and option is described in the [command reference](#command-reference).
+
+## Uninstalling
+
+| Installed with | Remove with                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Homebrew       | `brew uninstall task-tracker && brew untap rgoshen/task-tracker`                              |
+| `.deb`         | `sudo apt remove task-tracker`                                                                |
+| `.pkg`         | `sudo rm /usr/local/bin/task-tracker && sudo pkgutil --forget io.github.rgoshen.task-tracker` |
+| Windows        | delete `task-tracker.exe`                                                                     |
+
+Uninstalling does not remove your task files: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
+
+## Command reference
+
+### Adding, listing, updating and deleting tasks
+
+```bash
+task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
+task-tracker list
+task-tracker list --all
+task-tracker update 1 --status DONE
+task-tracker delete 1
+task-tracker --global add "Renew passport"
+task-tracker --dir ~/groceries list
+```
+
+These examples use the installed executable (see [Install](#install)). Developers working in a checkout can run the same commands through `uv run task-tracker …`.
+
+Priority and status values are case-insensitive but restricted to the canonical choices listed under [Requirements](#requirements); canonical uppercase labels are stored.
+
+- Which list a command works on: with no option, `tasks.json` in the current directory. `--global` (`-g`) selects `tasks.json` in `~/.task-tracker/`, and `--dir PATH` (`-d`) selects `tasks.json` in `PATH`. They cannot be given together.
+  `--dir` takes a relative `PATH` from the current directory and expands a leading `~` (a shell does not expand it in `--dir=~/x`). The first `add` creates a missing directory for its owner only (the file is owner-only too); `list` on one that does not exist prints the empty-list message and creates nothing.
+  Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
+- `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused, and the date cannot be before today.
+- `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
+  Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders.
+- `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
+  Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
+  When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
+- `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
+  `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), and `--due` (`-D`) change those fields, and `--clear-due` (`-C`) removes the due date. `--due` may be a past date. `--due` and `--clear-due` cannot be given together. `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
+  Giving a task the values it already has changes nothing: the file is not written, `updated` does not move, and the line is `No change to task ID: NAME` (exit code 0). Moving a task to `DONE` sets its date completed to now, or to its stop time if the clock is behind it (after a change of time zone, for one). `updated` likewise never moves back.
+  Moving a `DONE` task to `TO_DO` or `IN_PROGRESS` clears it, and `DONE` to `DONE` keeps the original. `created`, the ID, `description`, `start`, and `stop` cannot be changed by `update`.
+  A change the task rules refuse, or an `update` with no option to change, is refused and the file is left unchanged.
+- `delete ID` removes one stored task from the chosen list. It first asks `Delete task 2: Buy milk? [y/N]`, with the ID and the name, because an ID can be reused: deleting the highest-numbered task frees its ID, so the next `add` gets it again, and the name is the check that you mean the right task.
+  Answer `y` or `yes` in any case to delete; any other answer, an empty one included, keeps the task. The line is `Deleted task 2: Buy milk` or `Kept task 2: Buy milk`, and a kept task leaves the file unchanged.
+  The prompt goes to standard output, so it is not visible when standard output is redirected to a file. A script can answer on standard input (`echo y | task-tracker delete 1`); a `--yes` flag is not built.
+  With no answer (standard input empty, at its end, not valid text or closed; standard output or error closed; Ctrl-C), nothing is deleted and the command exits with code 1. On a terminal the error starts on its own line.
+  If the task changed or was removed while the prompt was open, nothing is deleted and the command exits with code 1.
+- Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
+  1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
+  a home directory that cannot be found or is not an absolute path, for `--global` or for the `~` of a `--dir`, or a `~name` with no such user).
+  An error prints one line on standard error and never a traceback.
+- `add`, `update` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update` and `list` finish with exit code 0.
+  `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
+- Two `add`, `update` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` takes no lock, because a save replaces
+  the file in one step, and `delete` holds no lock while its prompt waits on a person.
+
+## Technical reference
+
+The rest of this section is the specification the program is built to, for anyone who wants the details.
+
+### How it works
 
 `task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Five commands do the work — `add`, `list`, `list --all`, `update`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
-`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository. Install it with Homebrew or with an installer from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) — no Python needed (see [Usage](#usage)).
+`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository.
 
-## Requirements
+### Requirements
 
 - Type: CLI
 
@@ -46,7 +184,7 @@
   - stop time (datetime, default current, or the start time if that is later; never before the start time, never after the date completed)
   - every datetime is local time with whole seconds and is stored and shown as `YYYY-MM-DDTHH:MM:SS`, however it is typed (a bare date such as `2026-11-02` means midnight)
 
-## Features
+### Features
 
 1. install cli app
 2. using a flag, create a either project level (default) task listing or a global task listing. The project level listing is `tasks.json` in the current directory unless `--dir PATH` (`-d PATH`) names another directory
@@ -56,7 +194,7 @@
 6. user should be able update a created task using the `update` command
 7. user should be able to delete a created task using the `delete` command, after a confirmation prompt that shows the task name
 
-## Options
+### Options
 
 Every option has a long and a short form.
 
@@ -71,7 +209,7 @@ Every option has a long and a short form.
 | `--all`       | `-a`  |
 | `--clear-due` | `-C`  |
 
-## App requirements
+### App requirements
 
 - Python version: >=3.14
 - Storage format: JSON
@@ -83,92 +221,16 @@ Every option has a long and a short form.
 - Concurrent writes: `add`, `update` and `delete` hold an exclusive lock — a hidden, owner-only `.tasks.json.lock` beside the list — from reading the list to writing it back, so commands running at the same moment serialise instead of replacing one another. The lockfile stays; it is safe to delete only when no command is running, and it belongs in `.gitignore` beside
   `.tasks.json.*.tmp`. On Linux and macOS the lock is `fcntl.flock`; on Windows it is `msvcrt` locking, retried until it can be taken
 
+## For developers
+
+Everything below is for people working on `task-tracker` itself, not for using it.
+
 ### Developer requirements
 
 - ruff version: >=0.16.6
 - pyright version: >=1.1.411
 - Test runner: pytest with pytest-cov (added in M1)
 - Architecture: see [ARCHITECTURE.md](ARCHITECTURE.md) for the three layers and where new code goes
-
-## Usage
-
-### Install (no Python needed)
-
-This is the way to install `task-tracker` for use. Choose one method. Each gives you a `task-tracker` command.
-
-#### Homebrew (macOS Apple Silicon and Linux)
-
-```bash
-brew tap rgoshen/task-tracker https://github.com/rgoshen/task-tracker
-brew install rgoshen/task-tracker/task-tracker
-```
-
-Type the full name in the second command: Homebrew trusts a third-party formula only when it is named in full.
-
-#### Installers
-
-Download the file for your platform from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest):
-
-| Platform            | File                                     |
-| ------------------- | ---------------------------------------- |
-| macOS Apple Silicon | `task-tracker-<version>-macos-arm64.pkg` |
-| Linux x64           | `task-tracker-<version>-linux-x64.deb`   |
-| Linux ARM64         | `task-tracker-<version>-linux-arm64.deb` |
-| Windows x64         | `task-tracker-<version>-windows-x64.exe` |
-
-The `.tar.gz` files in the release are what Homebrew downloads; you do not need them.
-
-**macOS:** open the `.pkg`. It is not signed, so macOS blocks it the first time. Open System Settings > Privacy & Security, scroll to Security, choose **Open Anyway**, and run the installer again.
-
-**Linux (Debian, Ubuntu, and relatives):**
-
-```bash
-sudo apt install ./task-tracker-<version>-linux-x64.deb
-```
-
-**Windows:** the `.exe` is the program itself, not an installer. Rename it to `task-tracker.exe` and move it to a folder on your `PATH`. SmartScreen shows an unknown-publisher warning: choose "More info", then "Run anyway".
-
-Other architectures and operating systems have no package yet. PyPI (`uv tool install task-tracker`), WinGet, and Scoop are not available.
-
-### Verifying a download
-
-Each file has a `.sha256` file beside it. Download both into the same directory:
-
-```bash
-sha256sum -c task-tracker-<version>-linux-x64.deb.sha256       # Linux and Windows
-shasum -a 256 -c task-tracker-<version>-macos-arm64.pkg.sha256 # macOS
-```
-
-The packages are not signed, by decision. A checksum shows that the file arrived intact, not who published it.
-
-### Known trade-offs of standalone builds
-
-One-file builds unpack themselves at startup, which adds roughly 100–300 ms to every run. Linux binaries carry the glibc floor of the machine that built them (an Ubuntu 24.04-generation runner): run them on a glibc at least that new.
-
-### Using the CLI
-
-Use the `task-tracker` command. Double-quote task names that contain spaces:
-
-```bash
-task-tracker add "Pay rent" --priority hIgH --due 2099-01-15
-task-tracker list
-task-tracker list --all
-task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
-task-tracker delete 1
-task-tracker --global add "Renew passport" --priority critical
-task-tracker --dir ~/groceries list
-```
-
-### Uninstalling
-
-| Installed with | Remove with                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| Homebrew       | `brew uninstall task-tracker && brew untap rgoshen/task-tracker`                              |
-| `.deb`         | `sudo apt remove task-tracker`                                                                |
-| `.pkg`         | `sudo rm /usr/local/bin/task-tracker && sudo pkgutil --forget io.github.rgoshen.task-tracker` |
-| Windows        | delete `task-tracker.exe`                                                                     |
-
-Uninstalling does not remove your task files: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
 
 ### Install from a checkout (development only)
 
@@ -178,71 +240,6 @@ This is for working on `task-tracker`, not for installing it to use. It needs [u
 uv tool install .          # install the code in this checkout
 uv tool uninstall task-tracker
 ```
-
-### Disaster recovery (maintainers only)
-
-Releases are produced by the release workflow from a versioned tag; nobody publishes artifacts by hand. As a disaster-recovery path, a maintainer can rebuild one artifact locally — `./scripts/build-artifact.sh <version> <os> <arch>`, with PyInstaller provided by the `native` dev group — and verify it with the commands above. A local build is never the normal release path.
-
-## Releases
-
-Every release is a [GitHub Release](https://github.com/rgoshen/task-tracker/releases) tagged `v<version>`, carrying a `.pkg` for macOS Apple Silicon, a `.deb` for Linux x64 and ARM64, an `.exe` for Windows x64, and the `.tar.gz` files Homebrew uses, each with a `.sha256` checksum file.
-Versions follow semantic versioning, computed from the Conventional Commits since the last tag: `feat` bumps minor, `fix` bumps
-patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) records each release.
-
-### How a release is cut (maintainers)
-
-1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
-2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
-3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds, packages, installs, and smoke-tests on all four platforms, and publishes the release.
-   It then commits the Homebrew formula to `main`, fast-forwards `develop` to it, and installs the release with Homebrew. Merging the pull request is the approval: there is no further step.
-
-Local rebuilds are disaster recovery only (see [Usage](#usage)).
-
-## Commands
-
-### Adding, listing, updating and deleting tasks
-
-```bash
-task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
-task-tracker list
-task-tracker list --all
-task-tracker update 1 --status DONE
-task-tracker delete 1
-task-tracker --global add "Renew passport"
-task-tracker --dir ~/groceries list
-```
-
-These examples use the installed executable (see [Usage](#usage)). Developers working in a checkout can run the same commands through `uv run task-tracker …`.
-
-Priority and status values are case-insensitive but restricted to the canonical choices listed under [Requirements](#requirements); canonical uppercase labels are stored.
-
-- Which list a command works on: with no option, `tasks.json` in the current directory. `--global` (`-g`) selects `tasks.json` in `~/.task-tracker/`, and `--dir PATH` (`-d`) selects `tasks.json` in `PATH`. They cannot be given together.
-  `--dir` takes a relative `PATH` from the current directory and expands a leading `~` (a shell does not expand it in `--dir=~/x`). The first `add` creates a missing directory for its owner only (the file is owner-only too); `list` on one that does not exist prints the empty-list message and creates nothing.
-  Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
-- `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused, and the date cannot be before today.
-- `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
-  Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders.
-- `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
-  Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
-  When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
-- `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
-  `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), and `--due` (`-D`) change those fields, and `--clear-due` (`-C`) removes the due date. `--due` may be a past date. `--due` and `--clear-due` cannot be given together. `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
-  Giving a task the values it already has changes nothing: the file is not written, `updated` does not move, and the line is `No change to task ID: NAME` (exit code 0). Moving a task to `DONE` sets its date completed to now, or to its stop time if the clock is behind it (after a change of time zone, for one). `updated` likewise never moves back.
-  Moving a `DONE` task to `TO_DO` or `IN_PROGRESS` clears it, and `DONE` to `DONE` keeps the original. `created`, the ID, `description`, `start`, and `stop` cannot be changed by `update`.
-  A change the task rules refuse, or an `update` with no option to change, is refused and the file is left unchanged.
-- `delete ID` removes one stored task from the chosen list. It first asks `Delete task 2: Buy milk? [y/N]`, with the ID and the name, because an ID can be reused: deleting the highest-numbered task frees its ID, so the next `add` gets it again, and the name is the check that you mean the right task.
-  Answer `y` or `yes` in any case to delete; any other answer, an empty one included, keeps the task. The line is `Deleted task 2: Buy milk` or `Kept task 2: Buy milk`, and a kept task leaves the file unchanged.
-  The prompt goes to standard output, so it is not visible when standard output is redirected to a file. A script can answer on standard input (`echo y | task-tracker delete 1`); a `--yes` flag is not built.
-  With no answer (standard input empty, at its end, not valid text or closed; standard output or error closed; Ctrl-C), nothing is deleted and the command exits with code 1. On a terminal the error starts on its own line.
-  If the task changed or was removed while the prompt was open, nothing is deleted and the command exits with code 1.
-- Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
-  1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
-  a home directory that cannot be found or is not an absolute path, for `--global` or for the `~` of a `--dir`, or a `~name` with no such user).
-  An error prints one line on standard error and never a traceback.
-- `add`, `update` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update` and `list` finish with exit code 0.
-  `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
-- Two `add`, `update` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` takes no lock, because a save replaces
-  the file in one step, and `delete` holds no lock while its prompt waits on a person.
 
 ### Running GitHub Actions locally
 
@@ -254,3 +251,22 @@ act push -j build \
   --env RUN_LOCAL=true \
   --env DEFAULT_BRANCH=main
 ```
+
+### Releases
+
+Every release is a [GitHub Release](https://github.com/rgoshen/task-tracker/releases) tagged `v<version>`, carrying a `.pkg` for macOS Apple Silicon, a `.deb` for Linux x64 and ARM64, an `.exe` for Windows x64, and the `.tar.gz` files Homebrew uses, each with a `.sha256` checksum file.
+Versions follow semantic versioning, computed from the Conventional Commits since the last tag: `feat` bumps minor, `fix` bumps
+patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) records each release.
+
+#### How a release is cut (maintainers)
+
+1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
+2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
+3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds, packages, installs, and smoke-tests on all four platforms, and publishes the release.
+   It then commits the Homebrew formula to `main`, fast-forwards `develop` to it, and installs the release with Homebrew. Merging the pull request is the approval: there is no further step.
+
+Local rebuilds are disaster recovery only (see [Disaster recovery](#disaster-recovery-maintainers-only)).
+
+### Disaster recovery (maintainers only)
+
+Releases are produced by the release workflow from a versioned tag; nobody publishes artifacts by hand. As a disaster-recovery path, a maintainer can rebuild one artifact locally — `./scripts/build-artifact.sh <version> <os> <arch>`, with PyInstaller provided by the `native` dev group — and verify it with the commands above. A local build is never the normal release path.

@@ -1,5 +1,40 @@
 # Summary
 
+## [2026-12-16 19:50] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `.github/linters/.ruby-lint.yml`, `TODO.md`
+
+**Summary:**
+Exclude `Formula/` from the Ruby filename and frozen-string-literal cops.
+
+**Rationale:**
+The formula is generated and Homebrew dictates its filename. Without this, Lint fails on every pull request into `main`. Editing the generated file instead would be undone by the next release.
+
+**Bugfix Context:**
+Root cause: the release committed the formula as a bot, so no lint ran on it until this pull request. Rubocop reported `Naming/FileName` and `Style/FrozenStringLiteralComment`.
+
+**References:**
+
+- `TODO.md`: Fix: Ruby lint failure on the Homebrew formula
+
+## [2026-12-16 19:20] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `TODO.md`
+
+**Summary:**
+Restructured `README.md` for a reader who only wants to use the tool: a plain-language introduction, then install, quick start, and uninstalling, then the command reference. The specification and the developer and maintainer material moved below, under their own headings.
+
+**Rationale:**
+The earlier fix changed only the install steps. The page still opened with a specification of enums and datetimes and a paragraph about locks, and installation began at line 95. Content was moved and reworded, not removed.
+
+**References:**
+
+- `TODO.md`: Fix: README.md for people who only want to use the tool
+
 ## [2026-12-16 18:40] Commit Summary
 
 **Change Type:** Fix
