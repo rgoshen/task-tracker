@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 20:52] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `scripts/smoke-test.sh`, `scripts/verify-package.sh`, `scripts/verify-formula.sh`, `.github/workflows/release.yml`, `.github/workflows/package.yml`, `tests/test_smoke_test.py`, `tests/test_release_workflows.py`
+
+**Summary:**
+Made every smoke verification compare the reported version with the expected one exactly. `smoke-test.sh COMMAND EXPECTED_VERSION` first runs `COMMAND --version` and requires the complete output to equal `task-tracker EXPECTED_VERSION`, failing with one diagnostic naming both outputs before any task command runs. `verify-package.sh OS DIST EXPECTED_VERSION` and `verify-formula.sh FORMULA EXPECTED_VERSION` forward the version; `release.yml` passes the gate's version to the built-artifact smoke test and the package verifier; `package.yml` passes the checkout version to both verifiers and replaces the hand-written contributor smoke sequence with the shared script.
+
+**Rationale:**
+A successful or substring-matching `--version` could ship an artifact whose reported version disagrees with the release tag (#59, spec gap G1). One shared script with an exact check keeps bare executables, native packages, contributor installs, and formula installs on the same contract. Command substitution supplies the newline-trimmed comparison the spec requires. RED: the mismatch case exited 2 under the old one-argument usage, the missing-argument case exited 99, and the three workflow wiring assertions found no version passing. GREEN: 7 focused tests pass; the Task 2 native artifact passes `smoke-test.sh ... 0.4.0` (exit 0) and fails `... 9.9.9` with the one-line diagnostic (exit 1); the full suite passes (548 passed, 2 skipped).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 20:41] Commit Summary
 
 **Change Type:** Feature

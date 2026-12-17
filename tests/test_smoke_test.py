@@ -1,0 +1,68 @@
+"""The smoke test must compare the reported version with the expected one
+exactly, and refuse to run a task command until it does."""
+
+# Test names state the intent, so per-test docstrings would only repeat them.
+# pylint: disable=missing-function-docstring
+
+import stat
+import subprocess
+from pathlib import Path
+
+_SCRIPTS = Path(__file__).parent.parent / "scripts"
+_SMOKE = _SCRIPTS / "smoke-test.sh"
+
+
+def _fake_cli(tmp_path: Path, log: Path) -> Path:
+    """A CLI that reports version 9.9.8 and records every other call in `log`.
+
+    The log is the proof that the version check runs first: a command the script
+    ran after it would appear here, and the 99 exit would change the result.
+    """
+    cli = tmp_path / "task-tracker"
+    cli.write_text(
+        "#!/usr/bin/env bash\n"
+        'if [[ "$1" == "--version" ]]; then\n'
+        '\techo "task-tracker 9.9.8"\n'
+        "\texit 0\n"
+        "fi\n"
+        f'echo "$@" >>"{log}"\n'
+        "exit 99\n",
+        encoding="utf-8",
+    )
+    cli.chmod(cli.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return cli
+
+
+def test_a_version_mismatch_fails_before_any_task_command(tmp_path: Path):
+    log = tmp_path / "calls.log"
+    cli = _fake_cli(tmp_path, log)
+
+    result = subprocess.run(
+        ["bash", _SMOKE, str(cli), "9.9.9"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    # One diagnostic line naming the complete expected and actual outputs.
+    lines = result.stderr.splitlines()
+    assert len(lines) == 1
+    assert "task-tracker 9.9.9" in lines[0]
+    assert "task-tracker 9.9.8" in lines[0]
+    # The check comes before --help, add, and every other command.
+    assert not log.exists()
+
+
+def test_a_missing_expected_version_is_a_usage_error(tmp_path: Path):
+    cli = _fake_cli(tmp_path, tmp_path / "calls.log")
+
+    result = subprocess.run(
+        ["bash", _SMOKE, str(cli)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 2
+    assert "usage: smoke-test.sh COMMAND EXPECTED_VERSION" in result.stderr
