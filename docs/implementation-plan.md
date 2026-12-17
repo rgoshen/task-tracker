@@ -479,7 +479,8 @@ reduced acceptance criteria on 2026-12-15.
 
 - [ ] The decision record exists and selects the packaging tool, artifact shape, architecture matrix, and all deferrals.
 - [ ] Packaging setup: a `native` dev group with PyInstaller (build-only), `packaging/frozen_main.py` as the frozen entry, and `scripts/build-artifact.sh VERSION OS ARCH` producing `dist/task-tracker-<version>-<os>-<arch>[.exe]` plus a sibling `.sha256` file; verified by a real build and smoke test including exit codes.
-- [ ] `release.yml`: `workflow_call` + `workflow_dispatch(tag)` triggers; version-consistency gate (tag == `pyproject.toml` == leading `CHANGELOG.md` entry, tag exists); four-runner matrix running the test suite, the packaged-CLI smoke test (`--help`, `add`, `list`, `update`, `delete`), and an architecture assertion; SHA-256 checksums; publishes the GitHub Release with no manual step (changed 2026-12-16, see Decided).
+- [ ] `release.yml`: `workflow_call` + `workflow_dispatch(tag)` triggers; version-consistency gate (tag == `pyproject.toml` == leading `CHANGELOG.md` entry, tag exists); four-runner matrix running the test suite, the packaged-CLI smoke test (`--help`, `add`, `list`, `update`, `delete`), and an architecture assertion; SHA-256 checksums;
+      publishes the GitHub Release with no manual step (changed 2026-12-16, see Decided).
 - [ ] `version-bump.yml` invokes `release.yml` as a reusable workflow after tagging, because GitHub suppresses workflow runs for tag pushes made with `GITHUB_TOKEN`.
 - [ ] `tests.yml` runs the suite on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, and `windows-latest` with `fail-fast: false`.
 - [ ] `package.yml`: the PR pipeline validates package metadata (`uv build`; name, `Requires-Python >=3.14`, no runtime `Requires-Dist`) and the contributor `uv tool install .` path, without publishing artifacts.

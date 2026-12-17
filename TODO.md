@@ -6,7 +6,9 @@
 `v0.3.0` was tagged but got no GitHub Release, so there was nothing to download except GitHub's source archives. Also, `README.md` presents `uv tool install .` in a way that a reader who is not a developer would take as the way to install the tool.
 
 **Approach:**
-On `hotfix/release-pipeline` (from `main`): give `release.yml` a concurrency group of its own, keyed by the tag (inside a reusable workflow `github.workflow` is the caller's name, so it shared the caller's group and GitHub cancelled the call as a deadlock). In `README.md`, put the standalone download first as the way to install, and label the checkout install as development only. The `v0.3.0` release was built by dispatching `release.yml` and published by hand. The owner then ruled that publishing must not be manual: `release.yml` now publishes, replacing M11's draft gate, and the plan, `README.md`, and issue #46 say so.
+On `hotfix/release-pipeline` (from `main`): give `release.yml` a concurrency group of its own, keyed by the tag (inside a reusable workflow `github.workflow` is the caller's name, so it shared the caller's group and GitHub cancelled the call as a deadlock).
+In `README.md`, put the standalone download first as the way to install, and label the checkout install as development only. The `v0.3.0` release was built by dispatching `release.yml` and published by hand.
+The owner then ruled that publishing must not be manual: `release.yml` now publishes, replacing M11's draft gate, and the plan, `README.md`, and issue #46 say so.
 
 **Tests:**
 Tests that fail while any reusable workflow builds its concurrency group from `github.workflow`, or while `release.yml` creates a draft. A real `version-bump.yml` to `release.yml` call can only be proven by the next release merge.

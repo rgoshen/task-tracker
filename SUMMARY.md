@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-16 17:09] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `.github/linters/.markdown-lint.yml`, `TODO.md`, `docs/implementation-plan.md`
+
+**Summary:**
+Allow repeated version subheadings in the changelog, and wrap two over-long lines.
+
+**Rationale:**
+The `v0.3.0` release commit gave `CHANGELOG.md` a second "Added" and "Fixed", which the default MD024 rejects. The bot's push triggers no workflows, so it surfaced only on this pull request and would have failed every later one. The config copies super-linter v8.7.0's template and adds `siblings_only`; hand-editing the generated changelog would not have held for the next release.
+
+**References:**
+
+- Lint run 49936484243
+
 ## [2026-12-16 16:59] Commit Summary
 
 **Change Type:** Feature
