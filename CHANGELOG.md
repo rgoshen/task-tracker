@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- add version reporting and a done shortcut
+- add a done shortcut
+- bundle version metadata
+- report the installed version
+
+### Fixed
+
+- keep the version output on the write contract
+- keep the smoke checks CRLF-proof
+- read the installed version only when asked
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
