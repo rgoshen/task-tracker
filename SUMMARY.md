@@ -1,5 +1,26 @@
 # Summary
 
+## [2026-12-17 07:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`
+
+**Summary:**
+Keep the review-fix summary entries clean under the CI Markdown gates: prettier 3.8.4's rendering of the
+version-write fix rationale is committed as it wrote it, and one entry says `README.md` where the
+terminology rule needs the suffix.
+
+**Rationale:**
+The review-fix replica flagged SUMMARY.md under MARKDOWN_PRETTIER (the one gate pre-commit does not run
+locally) and textlint flagged a filename written without its `.md` suffix. Prettier's output is the gate, so it
+is committed verbatim; markdownlint and textlint pass over the result. No content changed.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
 ## [2026-12-17 06:50] Commit Summary
 
 **Change Type:** Docs
@@ -9,7 +30,7 @@
 **Summary:**
 Answered four documentation review comments: the guide's version example no longer claims `0.4.0` is the
 current release — it has no `--version`, and the release that ships this feature is 0.5.0 or later — so the
-guide and the README both show the `task-tracker <version>` placeholder instead; the guide's `update`
+guide and `README.md` both show the `task-tracker <version>` placeholder instead; the guide's `update`
 paragraph now says an `update` with no option to change is refused, which no longer contradicts the
 "No change" sentence before it; the error section now separates exit 1's single `task-tracker: error:` line
 from exit 2's usage lines followed by a command-prefixed `error:` line; and `ARCHITECTURE.md` records `done`
@@ -72,8 +93,7 @@ PR #63 review reproduced both: `_say` plus `parser.exit()` skips the flush and e
 the action caught only `PackageNotFoundError` while Python 3.14's `version()` can return `None` for a partly
 removed install. The fix is the reviewer's suggested `parser.exit(_show([...], parser.prog))`, which keeps the
 exact output, exit 0, and the no-files promise. RED: the None case exited 0 printing `task-tracker None`, and
-the dead-pipe case left "Exception ignored while flushing sys.stdout: Broken pipe" on standard error with exit
-120. GREEN: both new tests pass, the three flag tests still pin the exact output, and the suite passes (577
+the dead-pipe case left "Exception ignored while flushing sys.stdout: Broken pipe" on standard error with exit 120. GREEN: both new tests pass, the three flag tests still pin the exact output, and the suite passes (577
 passed, 2 skipped).
 
 **References:**
