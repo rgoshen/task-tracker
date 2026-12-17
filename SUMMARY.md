@@ -1,5 +1,32 @@
 # Summary
 
+## [2026-12-17 15:05] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** `.github/workflows/release.yml`, `tests/test_release_workflows.py`, `TODO.md`
+
+**Summary:**
+Make the release workflow's interface probes pipefail-safe: capture the no-argument probe's output
+(`usage=$(... || true)`) and grep the captured text, for both the `smoke-test.sh` and the `verify-package.sh`
+probe.
+
+**Rationale:**
+The first `v0.5.0` release run failed before publishing on all four platforms: GitHub runs `shell: bash` steps
+with `-eo pipefail`, so the probe's deliberate usage-error exit (2) poisoned the pipeline even when the grep
+matched `EXPECTED_VERSION`, and every platform fell to the one-argument branch, where the new two-argument
+script refuses the call with a usage error. Root cause: the probe piped the script into grep and let the
+script's exit status decide the branch. RED: the two wiring tests failed against the piped probe. GREEN: they
+pass against the capture, a `bash -eo pipefail` simulation drives the fixed step with both script generations
+(current → two-argument call, simulated old → one-argument call), and the full suite passes (577 passed,
+2 skipped). The release is re-dispatched against tag `v0.5.0` after this merges; the failed run published
+nothing, so no state needs cleaning.
+
+**References:**
+
+- `TODO.md`: Fix: The release workflow's interface probe fails under pipefail
+- Release run 50080630493 (v0.5.0, failed before publishing)
+
 ## [2026-12-17 07:20] Commit Summary
 
 **Change Type:** Test
