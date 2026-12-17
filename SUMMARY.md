@@ -1,5 +1,25 @@
 # Summary
 
+## [2026-12-17 06:20] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `tests/test_cli_version.py`
+
+**Summary:**
+The top-level help check now looks for `-v` in the option row with `--version` removed, so a help line that
+lost the short form fails the test.
+
+**Rationale:**
+PR #63 review: `"-v"` is a substring of `"--version"`, so the old filter could not fail when `-v` was missing —
+verified by simulation (the old filter matches a row without `-v`; the new one does not). The row still must
+name all three forms and the help text; the test passes against the current help.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comment
+
 ## [2026-12-16 22:10] Commit Summary
 
 **Change Type:** Docs

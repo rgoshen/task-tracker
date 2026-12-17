@@ -47,7 +47,11 @@ def test_top_level_help_lists_every_version_form(
     rows = [
         line
         for line in capsys.readouterr().out.splitlines()
-        if "--version" in line and "-V" in line and "-v" in line
+        if "--version" in line
+        and "-V" in line
+        # `"-v"` alone is a substring of `"--version"`, so the row is checked
+        # with that form removed (PR #63 review): a help that lost `-v` fails.
+        and "-v" in line.replace("--version", "")
     ]
     assert exit_info.value.code == 0
     # One option row names all three forms and says what the option does.
