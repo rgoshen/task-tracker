@@ -7,10 +7,10 @@
 **Scope:** `.github/linters/.ruby-lint.yml`, `TODO.md`
 
 **Summary:**
-Exclude `Formula/` from the Ruby file-name and frozen-string-literal cops.
+Exclude `Formula/` from the Ruby filename and frozen-string-literal cops.
 
 **Rationale:**
-The formula is generated and Homebrew dictates its file name. Without this, Lint fails on every pull request into `main`. Editing the generated file instead would be undone by the next release.
+The formula is generated and Homebrew dictates its filename. Without this, Lint fails on every pull request into `main`. Editing the generated file instead would be undone by the next release.
 
 **Bugfix Context:**
 Root cause: the release committed the formula as a bot, so no lint ran on it until this pull request. Rubocop reported `Naming/FileName` and `Style/FrozenStringLiteralComment`.

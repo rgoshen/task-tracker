@@ -6,7 +6,7 @@
 Super-linter's Ruby check fails on `Formula/task-tracker.rb`, which the release committed to `main`. The release bot's pushes trigger no workflows, so the first lint run to see the file was a pull request, and every later pull request would fail the same way.
 
 **Approach:**
-Add `.github/linters/.ruby-lint.yml`: the default configuration plus exclusions of the formula from two style cops. Homebrew requires the file name to match the formula name, hyphen included (`Naming/FileName`), and does not ask for a frozen string literal comment.
+Add `.github/linters/.ruby-lint.yml`: the default configuration plus exclusions of the formula from two style cops. Homebrew requires the filename to match the formula name, hyphen included (`Naming/FileName`), and does not ask for a frozen string literal comment.
 
 **Tests:**
 Reproduced in a container with the CI's rubocop version: two offenses with the default configuration, none with the new one. The Lint check on the pull request.
