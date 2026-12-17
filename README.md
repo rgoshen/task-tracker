@@ -11,7 +11,7 @@
 ## How it works
 
 `task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Five commands do the work — `add`, `list`, `list --all`, `update`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
-`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository. To install it, download a standalone executable from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) — no Python needed (see [Usage](#usage)).
+`MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository. Install it with Homebrew or with an installer from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) — no Python needed (see [Usage](#usage)).
 
 ## Requirements
 
@@ -93,41 +93,52 @@ Every option has a long and a short form.
 
 ### Install (no Python needed)
 
-This is the way to install `task-tracker` for use.
+This is the way to install `task-tracker` for use. Choose one method. Each gives you a `task-tracker` command.
 
-Every versioned [GitHub Release](https://github.com/rgoshen/task-tracker/releases/latest) carries one executable per platform:
+#### Homebrew (macOS Apple Silicon and Linux)
 
-| Platform            | Asset                                    |
+```bash
+brew tap rgoshen/task-tracker https://github.com/rgoshen/task-tracker
+brew install rgoshen/task-tracker/task-tracker
+```
+
+Type the full name in the second command: Homebrew trusts a third-party formula only when it is named in full.
+
+#### Installers
+
+Download the file for your platform from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest):
+
+| Platform            | File                                     |
 | ------------------- | ---------------------------------------- |
+| macOS Apple Silicon | `task-tracker-<version>-macos-arm64.pkg` |
+| Linux x64           | `task-tracker-<version>-linux-x64.deb`   |
+| Linux ARM64         | `task-tracker-<version>-linux-arm64.deb` |
 | Windows x64         | `task-tracker-<version>-windows-x64.exe` |
-| macOS Apple Silicon | `task-tracker-<version>-macos-arm64`     |
-| Linux x64           | `task-tracker-<version>-linux-x64`       |
-| Linux ARM64         | `task-tracker-<version>-linux-arm64`     |
 
-Download the asset and its `.sha256` file into the same directory, then verify the download:
+The `.tar.gz` files in the release are what Homebrew downloads; you do not need them.
 
-```bash
-sha256sum -c task-tracker-<version>-linux-x64.sha256       # Linux and Windows
-shasum -a 256 -c task-tracker-<version>-macos-arm64.sha256 # macOS
-```
+**macOS:** open the `.pkg`. It is not signed, so macOS blocks it the first time. Open System Settings > Privacy & Security, scroll to Security, choose **Open Anyway**, and run the installer again.
 
-Then name the binary `task-tracker` and put it in a directory on your `PATH`, so that the commands below work as written. On macOS and Linux, for example (use your platform's asset name):
+**Linux (Debian, Ubuntu, and relatives):**
 
 ```bash
-chmod +x task-tracker-<version>-linux-x64
-mkdir -p ~/.local/bin
-mv task-tracker-<version>-linux-x64 ~/.local/bin/task-tracker
-task-tracker --help
+sudo apt install ./task-tracker-<version>-linux-x64.deb
 ```
 
-On Windows, rename the file to `task-tracker.exe` and move it to a folder on your `PATH`.
+**Windows:** the `.exe` is the program itself, not an installer. Rename it to `task-tracker.exe` and move it to a folder on your `PATH`. SmartScreen shows an unknown-publisher warning: choose "More info", then "Run anyway".
 
-Other architectures and operating systems have no standalone binary yet. The PyPI package (`uv tool install task-tracker`), a Homebrew tap, and WinGet or Scoop are deferred channels and are not available yet.
+Other architectures and operating systems have no package yet. PyPI (`uv tool install task-tracker`), WinGet, and Scoop are not available.
 
-### Security note: the standalone binaries are unsigned
+### Verifying a download
 
-macOS Gatekeeper reports that the binary cannot be opened because the developer cannot be verified. Right-click the binary and choose Open, or run `xattr -d com.apple.quarantine <file>` once. Windows SmartScreen shows an unknown-publisher warning: choose "More info", then "Run anyway". The checksums verify integrity, not publisher identity; signing is deferred by decision and can be
-added later without changing these paths.
+Each file has a `.sha256` file beside it. Download both into the same directory:
+
+```bash
+sha256sum -c task-tracker-<version>-linux-x64.deb.sha256       # Linux and Windows
+shasum -a 256 -c task-tracker-<version>-macos-arm64.pkg.sha256 # macOS
+```
+
+The packages are not signed, by decision. A checksum shows that the file arrived intact, not who published it.
 
 ### Known trade-offs of standalone builds
 
@@ -149,7 +160,14 @@ task-tracker --dir ~/groceries list
 
 ### Uninstalling
 
-Delete the binary and its `.sha256` file. Uninstalling does not remove your task files: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
+| Installed with | Remove with                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Homebrew       | `brew uninstall task-tracker && brew untap rgoshen/task-tracker`                              |
+| `.deb`         | `sudo apt remove task-tracker`                                                                |
+| `.pkg`         | `sudo rm /usr/local/bin/task-tracker && sudo pkgutil --forget io.github.rgoshen.task-tracker` |
+| Windows        | delete `task-tracker.exe`                                                                     |
+
+Uninstalling does not remove your task files: `tasks.json` in each project directory and `~/.task-tracker/tasks.json` remain in place.
 
 ### Install from a checkout (development only)
 
@@ -166,14 +184,16 @@ Releases are produced by the release workflow from a versioned tag; nobody publi
 
 ## Releases
 
-Every release is a [GitHub Release](https://github.com/rgoshen/task-tracker/releases) tagged `v<version>`, carrying one standalone executable per platform (Windows x64, macOS Apple Silicon, Linux x64, Linux ARM64) with a `.sha256` checksum file beside each. Versions follow semantic versioning, computed from the Conventional Commits since the last tag: `feat` bumps minor, `fix` bumps
+Every release is a [GitHub Release](https://github.com/rgoshen/task-tracker/releases) tagged `v<version>`, carrying a `.pkg` for macOS Apple Silicon, a `.deb` for Linux x64 and ARM64, an `.exe` for Windows x64, and the `.tar.gz` files Homebrew uses, each with a `.sha256` checksum file.
+Versions follow semantic versioning, computed from the Conventional Commits since the last tag: `feat` bumps minor, `fix` bumps
 patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) records each release.
 
 ### How a release is cut (maintainers)
 
 1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
 2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
-3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds and smoke-tests the executable on all four platforms, writes the checksums, and publishes the release. Merging the pull request is the approval: there is no further step.
+3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds, packages, installs, and smoke-tests on all four platforms, and publishes the release.
+   It then commits the Homebrew formula to `main`, fast-forwards `develop` to it, and installs the release with Homebrew. Merging the pull request is the approval: there is no further step.
 
 Local rebuilds are disaster recovery only (see [Usage](#usage)).
 

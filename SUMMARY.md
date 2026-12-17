@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 17:55] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `scripts/`, `.github/workflows/`, `tests/test_packaging.py`, `README.md`, `docs/`
+
+**Summary:**
+Releases now carry installers (`.pkg`, `.deb`) and a Homebrew formula. Pull requests and releases install each package and run it.
+
+**Rationale:**
+The owner requires something a user can install; a bare executable lost its executable bit on download and could not be double-clicked. This repository is its own tap, which needs no second repository or token. A `.dmg` was rejected: it would only wrap the same blocked file. The release also fast-forwards `develop`, so the two branches no longer need a manual sync.
+
+**References:**
+
+- `TODO.md`: Feature: Native installers and Homebrew
+- Issue: #53
+
 ## [2026-12-16 17:09] Commit Summary
 
 **Change Type:** Fix

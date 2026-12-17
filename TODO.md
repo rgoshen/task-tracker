@@ -1,5 +1,20 @@
 # TODO
 
+## [2026-12-16] Feature: Native installers and Homebrew
+
+**Objective:**
+A release offers a bare executable for macOS and Linux, which is not something a user can install. The owner requires unsigned installers and Homebrew, replacing M11's "standalone binaries only" scope.
+
+**Approach:**
+On `feature/native-installers` (from `develop`). `scripts/package-artifact.sh` turns the built executable into a `.pkg` (macOS) or a `.deb` (Linux) plus a `.tar.gz` for Homebrew, each with a checksum; the bare macOS and Linux executables are no longer published, and Windows keeps the `.exe`.
+`scripts/render_formula.py` writes `Formula/task-tracker.rb`, which the release commits to `main`, so this repository is its own tap: no second repository, no token. `scripts/smoke-test.sh` is shared by the pull request and release pipelines, which both install each package and run the installed command.
+
+**Tests:**
+Package contents, names, and checksums; formula URLs and checksums, and a missing checksum. The pull request pipeline installs the `.pkg`, the `.deb` files, and the formula on real runners.
+
+**Risks & Trade-offs:**
+The packages are unsigned, so macOS blocks the `.pkg` until the user allows it in System Settings. Homebrew does not have that step. Installers first appear in the next release, not in `v0.3.0`. The intermittent Windows concurrency failure (#50) can still stop a release.
+
 ## [2026-12-16] Fix: Release pipeline deadlock and install instructions
 
 **Objective:**
