@@ -16,7 +16,7 @@ Your tasks are kept in an ordinary text file called `tasks.json`: one per projec
 
 ## Install
 
-You do not need Python or any other tool. Choose one way to install; each gives you a `task-tracker` command.
+You do not need Python or any other tool. Choose one way to install; each gives you a `task-tracker` command. New to the tool? The [user guide](docs/user-guide.md) starts at installation and walks through a first task list.
 
 ### Homebrew (macOS Apple Silicon and Linux)
 
@@ -77,13 +77,20 @@ Open a terminal in the folder where you want your list and use the `task-tracker
 task-tracker add "Pay rent" --priority hIgH --due 2099-01-15
 task-tracker list
 task-tracker list --all
+task-tracker done 1
 task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
 task-tracker delete 1
 task-tracker --global add "Renew passport" --priority critical
 task-tracker --dir ~/groceries list
 ```
 
-`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, `update` changes a task, and `delete` removes one (after asking you first). With no option, the list is the `tasks.json` in the current folder; `--global` uses your personal list instead, and `--dir` picks another folder. Every command and option is described in the [command reference](#command-reference).
+`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, `done` marks a task done,
+`update` changes a task, and `delete` removes one (after asking you first). With no option, the list is the `tasks.json`
+in the current folder; `--global` uses your personal list instead, and `--dir` picks another folder.
+New to the terminal? The [user guide](docs/user-guide.md) walks through a first list step by step. Every command and
+option is described in the [command reference](#command-reference).
+
+To check which version you installed, run `task-tracker --version`. `-V` and `-v` do the same. The output is one line, `task-tracker <version>` — for example `task-tracker 0.4.0` — and the exit code is 0. Each form works on its own, with no command after it, and never reads or writes a task file.
 
 ## Uninstalling
 
@@ -98,12 +105,13 @@ Uninstalling does not remove your task files: `tasks.json` in each project direc
 
 ## Command reference
 
-### Adding, listing, updating and deleting tasks
+### Adding, listing, completing, updating and deleting tasks
 
 ```bash
 task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
 task-tracker list
 task-tracker list --all
+task-tracker done 1
 task-tracker update 1 --status DONE
 task-tracker delete 1
 task-tracker --global add "Renew passport"
@@ -128,18 +136,28 @@ Priority and status values are case-insensitive but restricted to the canonical 
   Giving a task the values it already has changes nothing: the file is not written, `updated` does not move, and the line is `No change to task ID: NAME` (exit code 0). Moving a task to `DONE` sets its date completed to now, or to its stop time if the clock is behind it (after a change of time zone, for one). `updated` likewise never moves back.
   Moving a `DONE` task to `TO_DO` or `IN_PROGRESS` clears it, and `DONE` to `DONE` keeps the original. `created`, the ID, `description`, `start`, and `stop` cannot be changed by `update`.
   A change the task rules refuse, or an `update` with no option to change, is refused and the file is left unchanged.
+- `done ID` marks one stored task done: it is the short form of `update ID --status DONE`, routed through the same
+  handler, so nothing about the two can diverge. The success line is the same `Updated task ID: NAME`; the completion
+  date is set the same way (now, or the task's stop time if the clock is behind it).
+  `done` on a task that is already `DONE` changes nothing: the line is `No change to task ID: NAME`, the file is not
+  written, and the exit code is 0. The ID rules and errors are the same as `update`'s (a second ID is a bad value,
+  exit code 2; a missing ID is `no task with ID N`, exit code 1), and `done` holds the list's write lock over the same
+  read-to-write window as `update`.
 - `delete ID` removes one stored task from the chosen list. It first asks `Delete task 2: Buy milk? [y/N]`, with the ID and the name, because an ID can be reused: deleting the highest-numbered task frees its ID, so the next `add` gets it again, and the name is the check that you mean the right task.
   Answer `y` or `yes` in any case to delete; any other answer, an empty one included, keeps the task. The line is `Deleted task 2: Buy milk` or `Kept task 2: Buy milk`, and a kept task leaves the file unchanged.
   The prompt goes to standard output, so it is not visible when standard output is redirected to a file. A script can answer on standard input (`echo y | task-tracker delete 1`); a `--yes` flag is not built.
   With no answer (standard input empty, at its end, not valid text or closed; standard output or error closed; Ctrl-C), nothing is deleted and the command exits with code 1. On a terminal the error starts on its own line.
   If the task changed or was removed while the prompt was open, nothing is deleted and the command exits with code 1.
-- Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
+- Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local
+  date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, an extra
+  argument a command does not take, such as a second ID after `done`, `--due` given with `--clear-due`, `--dir` given
+  with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
   1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
   a home directory that cannot be found or is not an absolute path, for `--global` or for the `~` of a `--dir`, or a `~name` with no such user).
   An error prints one line on standard error and never a traceback.
-- `add`, `update` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update` and `list` finish with exit code 0.
+- `add`, `update`, `done` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update`, `done` and `list` finish with exit code 0.
   `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
-- Two `add`, `update` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` takes no lock, because a save replaces
+- Two `add`, `update`, `done` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` takes no lock, because a save replaces
   the file in one step, and `delete` holds no lock while its prompt waits on a person.
 
 ## Technical reference
@@ -148,7 +166,7 @@ The rest of this section is the specification the program is built to, for anyon
 
 ### How it works
 
-`task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Five commands do the work — `add`, `list`, `list --all`, `update`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
+`task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Six commands do the work — `add`, `list`, `list --all`, `update`, `done`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
 `MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository.
 
 ### Requirements
@@ -196,18 +214,19 @@ The rest of this section is the specification the program is built to, for anyon
 
 ### Options
 
-Every option has a long and a short form.
+Every option has a long and a short form; `--version` has two short forms.
 
-| Long          | Short |
-| ------------- | ----- |
-| `--dir PATH`  | `-d`  |
-| `--global`    | `-g`  |
-| `--priority`  | `-p`  |
-| `--due`       | `-D`  |
-| `--status`    | `-s`  |
-| `--name`      | `-n`  |
-| `--all`       | `-a`  |
-| `--clear-due` | `-C`  |
+| Long          | Short        |
+| ------------- | ------------ |
+| `--dir PATH`  | `-d`         |
+| `--global`    | `-g`         |
+| `--version`   | `-V`, `-v`   |
+| `--priority`  | `-p`         |
+| `--due`       | `-D`         |
+| `--status`    | `-s`         |
+| `--name`      | `-n`         |
+| `--all`       | `-a`         |
+| `--clear-due` | `-C`         |
 
 ### App requirements
 
@@ -218,7 +237,7 @@ Every option has a long and a short form.
 - Dates and times: naive local time, stored as ISO 8601 strings
 - Interrupted saves: a save writes a temporary file next to the list and renames it over the list. If the process is killed at that moment, a hidden `.tasks.json.*.tmp` file is left behind. It is safe to delete, and `.tasks.json.*.tmp` belongs in `.gitignore` when the list lives in a Git repository
 - Windows file swaps: a save that another program (a virus scanner, say) briefly blocks is retried for up to 5 seconds before it fails
-- Concurrent writes: `add`, `update` and `delete` hold an exclusive lock — a hidden, owner-only `.tasks.json.lock` beside the list — from reading the list to writing it back, so commands running at the same moment serialise instead of replacing one another. The lockfile stays; it is safe to delete only when no command is running, and it belongs in `.gitignore` beside
+- Concurrent writes: `add`, `update`, `done` and `delete` hold an exclusive lock — a hidden, owner-only `.tasks.json.lock` beside the list — from reading the list to writing it back, so commands running at the same moment serialise instead of replacing one another. The lockfile stays; it is safe to delete only when no command is running, and it belongs in `.gitignore` beside
   `.tasks.json.*.tmp`. On Linux and macOS the lock is `fcntl.flock`; on Windows it is `msvcrt` locking, retried until it can be taken
 
 ## For developers

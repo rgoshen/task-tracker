@@ -4,7 +4,10 @@
 
 **Goal:** Add exact installed-version reporting and a one-ID `done` shortcut, verify both through the distribution pipeline, and teach users how to use them.
 
-**Architecture:** Read the version from installed distribution metadata and explicitly include that metadata in the PyInstaller build. Register `done` as another argparse entry into the existing `_update` handler so completion, locking, timestamps, output, and no-op behavior cannot diverge. Keep verification in the existing smoke/package/formula scripts and user documentation in `README.md` plus a task-oriented guide.
+**Architecture:** Read the version from installed distribution metadata and explicitly include that metadata in the
+PyInstaller build. Register `done` as another argparse entry into the existing `_update` handler so completion,
+locking, timestamps, output, and no-op behavior cannot diverge. Keep verification in the existing
+smoke/package/formula scripts and user documentation in `README.md` plus a task-oriented guide.
 
 **Tech Stack:** Python 3.14 standard library (argparse, importlib.metadata, tomllib in tests), pytest/pytest-cov, Bash, PyInstaller 6.22.3+, GitHub Actions, Homebrew formula DSL, uv, ruff, pyright, Markdown.
 
@@ -50,7 +53,7 @@
 
 - [ ] **Step 1: Prepare the branch and feature record**
 
-Create `feature/m13-version-and-done` from `develop`. Add `## [2026-12-16] Feature: M13 version reporting and done shortcut` to `TODO.md` with Objective, Approach, Tests, and Risks & Trade-offs. Include the single-ID decision, exact version verification, README updates, and the new `docs/user-guide.md`.
+Create `feature/m13-version-and-done` from `develop`. Add `## [2026-12-16] Feature: M13 version reporting and done shortcut` to `TODO.md` with Objective, Approach, Tests, and Risks & Trade-offs. Include the single-ID decision, exact version verification, README.md updates, and the new `docs/user-guide.md`.
 
 - [ ] **Step 2: Write failing version tests**
 
@@ -123,7 +126,11 @@ version=$(uv version --short)
 "dist/task-tracker-${version}-macos-arm64" --version
 ```
 
-Record the result. A failure with `importlib.metadata.PackageNotFoundError` proves the packaging defect. PyInstaller can also auto-collect metadata for some statically visible lookups; if this baseline already prints the right version, do not manufacture a failure—the missing-explicit-flag regression above is the RED, and the change removes reliance on hook inference. On another supported host, substitute its native `macos|linux|windows` and `arm64|x64` pair; never cross-compile.
+Record the result. A failure with `importlib.metadata.PackageNotFoundError` proves the packaging defect. PyInstaller
+can also auto-collect metadata for some statically visible lookups; if this baseline already prints the right version,
+do not manufacture a failure—the missing-explicit-flag regression above is the RED, and the change removes reliance on
+hook inference. On another supported host, substitute its native `macos|linux|windows` and `arm64|x64` pair; never
+cross-compile.
 
 - [ ] **Step 3: Add explicit metadata collection**
 
@@ -163,7 +170,10 @@ Prepend `SUMMARY.md`, including the regression RED/GREEN and real frozen before/
 
 - [ ] **Step 1: Write failing smoke and workflow tests**
 
-In `tests/test_smoke_test.py`, create an executable fake CLI that prints `task-tracker 9.9.8` for `--version` and exits 99 for every other argument. Run the script with expected version `9.9.9`; assert return code 1, one stderr line containing both `task-tracker 9.9.9` and `task-tracker 9.9.8`, and proof that no later command ran. Add a missing-second-argument test asserting exit 2 and `usage: smoke-test.sh COMMAND EXPECTED_VERSION`.
+In `tests/test_smoke_test.py`, create an executable fake CLI that prints `task-tracker 9.9.8` for `--version` and
+exits 99 for every other argument. Run the script with expected version `9.9.9`; assert return code 1, one stderr line
+containing both `task-tracker 9.9.9` and `task-tracker 9.9.8`, and proof that no later command ran. Add a
+missing-second-argument test asserting exit 2 and `usage: smoke-test.sh COMMAND EXPECTED_VERSION`.
 
 In `tests/test_release_workflows.py`, add wiring assertions that:
 
@@ -181,7 +191,10 @@ Expected: the current one-argument usage and absent workflow wiring fail the new
 
 At the start of `smoke-test.sh`, require two arguments, capture `actual=$("$cli" --version)`, and compare it with `task-tracker $expected_version`. On mismatch, print one `smoke-test: error:` line naming expected and actual complete outputs and exit 1; perform this check before `--help`, `add`, or other mutations. Command substitution supplies the newline-trimmed comparison required by the spec.
 
-Change both verifier usage strings and argument counts, then forward the expected version to `smoke-test.sh`. In `release.yml`, pass the gate version to the built-artifact smoke test and to `verify-package.sh`. In `package.yml`, pass the checkout version to package/formula verifiers and replace the separate contributor smoke sequence with the shared script and exact expected version. Preserve all existing artifact, permissions, and installation behavior.
+Change both verifier usage strings and argument counts, then forward the expected version to `smoke-test.sh`. In
+`release.yml`, pass the gate version to the built-artifact smoke test and to `verify-package.sh`. In `package.yml`,
+pass the checkout version to package/formula verifiers and replace the separate contributor smoke sequence with the
+shared script and exact expected version. Preserve all existing artifact, permissions, and installation behavior.
 
 - [ ] **Step 4: Run focused and native verification**
 
@@ -268,7 +281,11 @@ def test_done_marks_the_task_done_with_update_output(project, capsys):
 
 Extend `test_cli_location.py` so `done 1` changes only the `chosen` list to `DONE` and leaves the project task untouched. Extend the corrupt-file and directory-at-list-path parameter lists in `test_cli_errors.py` with `done 1`.
 
-In `tests/test_cli_concurrency.py`, parameterize a recording-lock test over `update 1 --status DONE` and `done 1`; patch the existing `task_tracker.cli.load`, `save`, and `locked` seam and assert both produce `lock, load, save, unlock` in that order for a task that changes. In `tests/test_smoke_test.py`, add a script-contract test requiring a second task `Finish report`, a `done 2` invocation, its exact `Updated task 2: Finish report` output check, a `list --all` check for `DONE`, and retention of the existing `update` command.
+In `tests/test_cli_concurrency.py`, parameterize a recording-lock test over `update 1 --status DONE` and `done 1`;
+patch the existing `task_tracker.cli.load`, `save`, and `locked` seam and assert both produce `lock, load, save,
+unlock` in that order for a task that changes. In `tests/test_smoke_test.py`, add a script-contract test requiring a
+second task `Finish report`, a `done 2` invocation, its exact `Updated task 2: Finish report` output check, a
+`list --all` check for `DONE`, and retention of the existing `update` command.
 
 - [ ] **Step 2: Run done tests and verify RED**
 
@@ -326,7 +343,7 @@ grep -nF '### M13.' docs/implementation-plan.md
 
 Expected before edits: every command exits 1. These checks fail for missing documentation, not implementation behavior.
 
-- [ ] **Step 2: Write the README, guide, and milestone updates**
+- [ ] **Step 2: Write the README.md, guide, and milestone updates**
 
 In `README.md`:
 
@@ -335,15 +352,27 @@ In `README.md`:
 - Add `task-tracker done 1` to quick-start and command-reference examples. Explain exact success/no-op output, completion timestamp behavior, ID and error equivalence with `update`, and the shared write lock.
 - Update command counts, command summaries, exit-code lists, concurrency wording, and the options table (`--version`; short forms `-V`, `-v`). Keep existing case-insensitive `update` examples where they teach that behavior.
 
-Create `docs/user-guide.md` with these sections: Welcome and installation; Check the installed version; Create a first task list; Add and list tasks; Finish tasks with `done`; Change or reopen tasks; Delete safely; Choose project, global, or named-directory lists; Dates, priorities, and statuses; Common errors and exit codes; Uninstall and retained data; Next step/link to the full README command reference. Use installed `task-tracker` commands, future due dates, quoted multiword names, and no maintainer/release instructions. State that `done 1` is the short form of `update 1 --status DONE` and that repeating it makes no change.
+Create `docs/user-guide.md` with these sections: Welcome and installation; Check the installed version; Create a first
+task list; Add and list tasks; Finish tasks with `done`; Change or reopen tasks; Delete safely; Choose project, global,
+or named-directory lists; Dates, priorities, and statuses; Common errors and exit codes; Uninstall and retained data;
+Next step/link to the full README.md command reference. Use installed `task-tracker` commands, future due dates,
+quoted multiword names, and no maintainer/release instructions. State that `done 1` is the short form of
+`update 1 --status DONE` and that repeating it makes no change.
 
-Add `### M13. Version reporting and done shortcut (#59)` to `docs/implementation-plan.md`, linking the approved design and this plan. Check off the implemented acceptance boxes and record the metadata/`--copy-metadata` choice, required expected-version smoke interfaces, exact formula assertion, one-ID `_update` parser defaults, and user-guide decision. Update `CLAUDE.md`'s project-state summary so it no longer says installation is unbuilt and includes M13; do not change architecture guidance.
+Add `### M13. Version reporting and done shortcut (#59)` to `docs/implementation-plan.md`, linking the approved design
+and this plan. Check off the implemented acceptance boxes and record the metadata/`--copy-metadata` choice, required
+expected-version smoke interfaces, exact formula assertion, one-ID `_update` parser defaults, and user-guide decision.
+Update `CLAUDE.md`'s project-state summary so it no longer says installation is unbuilt and includes M13; do not
+change architecture guidance.
 
 - [ ] **Step 3: Verify links and fresh-reader usability**
 
 Re-run Step 1; expect every check to succeed. Check all relative Markdown links from `README.md` and `docs/user-guide.md`.
 
-Give a fresh reader/subagent only `docs/user-guide.md` and the relevant README command reference. Ask it to answer: How do I check my version? How do I create and complete a first task? How do I reopen one? Which list am I changing? What happens if I repeat `done`? Where do I find installation, uninstall, and exact option rules? Also ask for ambiguity, unsupported assumptions, and contradictions. Resolve any finding in the documentation before continuing.
+Give a fresh reader/subagent only `docs/user-guide.md` and the relevant README.md command reference. Ask it to answer:
+How do I check my version? How do I create and complete a first task? How do I reopen one? Which list am I changing?
+What happens if I repeat `done`? Where do I find installation, uninstall, and exact option rules? Also ask for
+ambiguity, unsupported assumptions, and contradictions. Resolve any finding in the documentation before continuing.
 
 - [ ] **Step 4: Run full verification**
 
@@ -358,7 +387,10 @@ uv run pre-commit run --all-files
 uvx ruff==0.15.17 format --config .github/linters/.ruff.toml --check
 ```
 
-Expected: every command passes with total coverage at least 95%. Run the remaining super-linter Python and Markdown checks at the versions pinned in CI, using `git ls-files -co --exclude-standard '*.py'` for Python. Rebuild and run the native artifact smoke test with the exact checkout version as in Task 3. Let the package workflow perform real privileged package/Homebrew installation; do not run those machine-changing verifiers silently on a developer machine.
+Expected: every command passes with total coverage at least 95%. Run the remaining super-linter Python and Markdown
+checks at the versions pinned in CI, using `git ls-files -co --exclude-standard '*.py'` for Python. Rebuild and run
+the native artifact smoke test with the exact checkout version as in Task 3. Let the package workflow perform real
+privileged package/Homebrew installation; do not run those machine-changing verifiers silently on a developer machine.
 
 - [ ] **Step 5: Synchronize the issue, record, and commit**
 

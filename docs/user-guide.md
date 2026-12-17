@@ -1,0 +1,142 @@
+# User guide
+
+A step-by-step introduction to using `task-tracker` from the terminal. Every command and rule is also described in full in the [command reference](../README.md#command-reference) of `README.md`.
+
+## Welcome
+
+`task-tracker` keeps your task list in an ordinary text file, `tasks.json`, on your own computer. You add tasks, give them a priority and a due date, mark them done, and list what is left to do. Nothing is uploaded anywhere, and the file is plain JSON you can read, back up, or keep in a Git repository.
+
+## Installation
+
+Install it once, whichever way suits you:
+
+- **Homebrew (macOS Apple Silicon and Linux):**
+
+  ```bash
+  brew tap rgoshen/task-tracker https://github.com/rgoshen/task-tracker
+  brew install rgoshen/task-tracker/task-tracker
+  ```
+
+- **Installer files:** download the `.pkg` (macOS Apple Silicon) or the `.deb` (Linux) for your platform from the [latest release](https://github.com/rgoshen/task-tracker/releases/latest) and run it. The macOS installer is not signed: the first time, macOS blocks it until you choose **Open Anyway** in System Settings > Privacy & Security, then run the installer again.
+
+Instructions for every platform, including Windows, are in [README.md](../README.md#install).
+
+## Check the installed version
+
+```bash
+task-tracker --version
+task-tracker 0.4.0
+```
+
+The output is one line: the program name and your installed version — `task-tracker 0.4.0` on the current release. `--version`, `-V`, and `-v` all do the same thing. Each works on its own, with no other command after it, never reads or writes a task file, and exits with code 0. If the shell says the command is not found, the installation did not finish; see [Installation](#installation).
+
+## Create a first task list
+
+Open a terminal in the folder where you want the list — a project folder, or any folder you choose — and add your first task:
+
+```bash
+task-tracker add "Buy domain name"
+Added task 1: Buy domain name
+```
+
+That first `add` creates `tasks.json` in the current folder. Every task you add there joins that list; another folder keeps its own. Put task names that contain spaces in double quotes.
+
+## Add and list tasks
+
+```bash
+task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
+task-tracker add "Book dentist appointment"
+task-tracker list
+```
+
+`list` shows the tasks you have not finished as a table: ID, Status, Priority, Due, Completed, and Name. The earliest due date comes first, and tasks without one come last. `list --all` (or `list -a`) shows the finished tasks too, after the current ones.
+
+## Finish tasks with done
+
+When you finish a task, mark it done with its ID:
+
+```bash
+task-tracker done 1
+Updated task 1: Buy domain name
+```
+
+`done 1` is the short form of `update 1 --status DONE`: the same output, the same completion timestamp, and the same rules. The task leaves the current list, and `list --all` shows it with its Completed date.
+
+Repeating it makes no change:
+
+```bash
+task-tracker done 1
+No change to task 1: Buy domain name
+```
+
+The file is not rewritten and the completion date stays the one from the first time. To reopen the task, see the next section.
+
+## Change or reopen tasks
+
+`update` changes one task's name, priority, status, or due date:
+
+```bash
+task-tracker update 2 --name "Book dentist appointment for June"
+task-tracker update 2 --status IN_PROGRESS
+task-tracker update 2 --clear-due
+```
+
+To reopen a finished task, move its status back:
+
+```bash
+task-tracker update 1 --status TO_DO
+Updated task 1: Buy domain name
+```
+
+`TO_DO` and `IN_PROGRESS` both reopen: either one clears the completion date, so the task is current again. Giving a task the values it already has changes nothing: the line is `No change to task ID: NAME`, and the file stays exactly as it is. An `update` with no option that would change something is refused, and the file is left unchanged.
+
+## Delete safely
+
+`delete` asks before it removes a task, because an ID can be reused after the task that had it is deleted:
+
+```bash
+task-tracker delete 3
+Delete task 3: Book dentist appointment? [y/N] y
+Deleted task 3: Book dentist appointment
+```
+
+Answer `y` or `yes` (any case) to delete; any other answer keeps the task. When in doubt which task an ID is, run `task-tracker list` first — the prompt and the list both show the name.
+
+## Choose project, global, or named-directory lists
+
+With no option, a command works on `tasks.json` in the current folder. Two options pick another list, and both go before the command:
+
+```bash
+task-tracker --global add "Renew passport" --priority CRITICAL
+task-tracker --dir ~/groceries add "Buy coffee"
+```
+
+`--global` (or `-g`) uses your personal list, `~/.task-tracker/tasks.json`, wherever you run it — handy for errands that belong to no project. `--dir PATH` (or `-d PATH`) uses `PATH/tasks.json`, for a list that lives somewhere other than the current folder. The two cannot be given together, and after the command they are refused.
+
+## Dates, priorities, and statuses
+
+- Due dates are `YYYY-MM-DD` or a date and time `YYYY-MM-DDTHH:MM:SS`, in your local time; a bare date means midnight. When adding, the date cannot be before today. Updating accepts a past date, and `--clear-due` removes one.
+- Priorities are `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW`; new tasks default to `LOW`.
+- Statuses are `TO_DO`, `IN_PROGRESS`, or `DONE`.
+- All of them are case-insensitive: `--priority hIgH` works. The canonical uppercase label is what gets stored.
+
+## Common errors and exit codes
+
+An error prints one line starting with `task-tracker: error:`, and it names the file or value at fault. The exit code says what happened:
+
+- `0` — success. A command that changed nothing also exits 0, with `No change to task ID: NAME`.
+- `1` — the work could not be done: no task with that ID, a corrupt or unreadable task file, a blank name, an `update` with no option to change, or a `delete` that got no answer.
+- `2` — a bad option value: an unknown priority or status, a due date that is not a local date, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--global` given with `--dir`, an empty `--dir`, or a location option placed after the command.
+
+## Uninstall and retained data
+
+Remove the program with the tool that installed it: Homebrew, `apt`, the macOS installer receipt, or the Windows
+executable. The exact removal commands for each platform are in the
+[uninstalling table](../README.md#uninstalling) of `README.md`.
+
+Uninstalling does not remove your task files. `tasks.json` stays in every folder that has one, and
+`~/.task-tracker/tasks.json` stays in place. Delete them yourself if you want them gone.
+
+## Next step
+
+The [command reference](../README.md#command-reference) in `README.md` describes every command, option, rule, and exit code in full, and [installation](../README.md#install) and [uninstalling](../README.md#uninstalling) have the complete steps for every platform.

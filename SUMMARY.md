@@ -1,5 +1,37 @@
 # Summary
 
+## [2026-12-16 21:35] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `TODO.md`, the M13 plan and spec
+
+**Summary:**
+Documented `--version`/`-V`/`-v` and `done ID` across `README.md`: the usage section, the command reference (a `done`
+bullet covering exact output, completion timestamps, ID/error equivalence, and the shared lock), exit codes,
+concurrency wording, the options table, and the command count. Added the task-oriented `docs/user-guide.md`, linked
+from Install and Using, with the sections the design requires. Added `### M13.` to `docs/implementation-plan.md` with
+the acceptance boxes and every decision, and brought `CLAUDE.md`'s project state up to date: all seven features exist
+and M11 to M13 are recorded. Wrapped the branch's long Markdown lines and fixed two terminology words in the plan,
+spec, and record files so the CI Markdown linters pass.
+
+**Rationale:**
+Spec gap G2: technically correct options are hard to adopt without a getting-started path, so the guide serves users
+of the installed tool, not maintainers, and `done 1` is stated as the short form of `update 1 --status DONE` whose
+repetition makes no change. A fresh reader given only the guide and the README command reference answered all six
+getting-started questions, found no contradictions, and returned SHIP; its suggestions (saying each version form
+"works on its own", naming `IN_PROGRESS` as also reopening, noting a bare `update` is refused, completing both
+exit-code lists) were resolved before this commit. The line wraps and wording fixes change no content; they are what
+markdownlint (MD013, 400 characters) and textlint require of every changed file. Verification: the full suite passes
+(573 passed, 2 skipped, 100% coverage); ruff, pyright, pre-commit, and the CI-versioned ruff 0.15.17 are clean; the
+super-linter v8.7.0 checks replicated at the image's pinned versions (pylint, black, flake8, isort, mypy, markdownlint,
+textlint, codespell, jscpd) all pass; and the rebuilt native artifact passes the exact-version smoke test (exit 0).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:32] Commit Summary
 
 **Change Type:** CI

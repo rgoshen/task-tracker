@@ -542,3 +542,24 @@ Branch `feature/native-installers` (from `develop`). Replaces M11's "standalone 
 - This repository is its own tap: the formula needs no second repository and no token.
 
 **Closed (2026-12-16):** met by `v0.4.0`. Not covered: installing through Homebrew on Linux ARM64 (its `.deb` is tested), and a real `brew upgrade`, which needs a second release.
+
+### M13. Version reporting and done shortcut (#59)
+
+Branch `feature/m13-version-and-done` (from `develop`). Approved design: [superpowers/specs/2026-12-16-m13-version-and-done-design.md](superpowers/specs/2026-12-16-m13-version-and-done-design.md); implementation plan: [superpowers/plans/2026-12-16-m13-version-and-done.md](superpowers/plans/2026-12-16-m13-version-and-done.md).
+
+- [x] `--version`, `-V`, and `-v` print exactly `task-tracker <version>` and exit 0 without a command, without reading or creating a task file or a lockfile.
+- [x] The version comes from the installed distribution metadata produced from `pyproject.toml`, in a checkout, a wheel, and the PyInstaller executable; `pyproject.toml` stays the only version source.
+- [x] Smoke verification compares reported versions exactly: `smoke-test.sh COMMAND EXPECTED_VERSION` fails before any task command on a mismatch, and `verify-package.sh OS DIST EXPECTED_VERSION` and `verify-formula.sh FORMULA EXPECTED_VERSION` forward the expected version from the release gate and the checkout.
+- [x] The generated Homebrew formula's `test do` asserts exact version equality.
+- [x] `done ID` takes one ID and routes through the existing `_update`: identical output, completion timestamps, chosen-list behavior, errors, no-save no-op, and lock event order with `update ID --status DONE`.
+- [x] `README.md`, `docs/implementation-plan.md`, and the new task-oriented `docs/user-guide.md` are updated together.
+
+**Decided (owner, 2026-12-16):**
+
+- The version is read with `importlib.metadata` from the installed distribution; a build-time generated module and a runtime `pyproject.toml` read were rejected (they add a second representation that can disagree with `pyproject.toml`).
+- The frozen build bundles the metadata with PyInstaller's `--copy-metadata task-tracker` instead of relying on hook inference; a real executable proved the failure without it.
+- A successful or substring-matching `--version` is not proof: every smoke caller passes the expected version, and the contributor-install sequence uses the shared script instead of a second command sequence.
+- `done` is parser-only: one positional `id` through `_task_id`, and `set_defaults(run=_update, name=None, priority=None, status=Status.DONE.value, due=None, clear_due=False)`. No separate completion, locking, or no-op logic; one ID per invocation, batch completion excluded.
+- A separate user guide exists because technically correct options are hard to adopt when there is no getting-started path (spec gap G2); it is for users of the installed tool, not release maintainers.
+
+**Status:** implemented on the branch (2026-12-16). The exact-version checks first act on the next release, whose artifacts and formula they verify; issue #59 stays open until the implementation pull request merges.

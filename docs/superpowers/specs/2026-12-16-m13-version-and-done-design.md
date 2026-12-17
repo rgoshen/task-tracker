@@ -29,7 +29,7 @@ Issue: [#59](https://github.com/rgoshen/task-tracker/issues/59).
 
 ## Anti-goals
 
-- Maintaining a second hard-coded version string.
+- Maintaining a second hardcoded version string.
 - Implementing separate completion, locking, or no-op logic for `done`.
 - Treating a version substring or any successful `--version` invocation as proof that the version matches the release.
 - Leaving partial batch updates or per-ID batch errors unspecified; batch completion is excluded instead.
@@ -77,7 +77,11 @@ Generate a Python module containing the build version and import it from the CLI
 - Keep the option independent of list selection and subcommands; no task file or lockfile is read or created.
 - Obtain the distribution version with `importlib.metadata.version("task-tracker")` and bundle that distribution's metadata in `scripts/build-artifact.sh`.
 - Change the smoke-test interface to `scripts/smoke-test.sh COMMAND EXPECTED_VERSION`. It first runs `COMMAND --version` and requires the complete, newline-trimmed output to equal `task-tracker EXPECTED_VERSION`; a mismatch prints one diagnostic naming expected and actual output and exits 1. Missing arguments retain usage-error exit 2. [G1]
-- Pass the expected version through every smoke-test caller: `verify-package.sh OS DIST EXPECTED_VERSION` and `verify-formula.sh FORMULA EXPECTED_VERSION` forward it, while `package.yml` and `release.yml` supply `uv version --short` or the release gate's tag-derived version as appropriate. The contributor-install smoke sequence uses the same script instead of maintaining a second command sequence. Thus bare executables, native packages, contributor installs, and local formula installs all check exact versions. [G1]
+- Pass the expected version through every smoke-test caller: `verify-package.sh OS DIST EXPECTED_VERSION` and
+  `verify-formula.sh FORMULA EXPECTED_VERSION` forward it, while `package.yml` and `release.yml` supply
+  `uv version --short` or the release gate's tag-derived version as appropriate. The contributor-install smoke sequence
+  uses the same script instead of maintaining a second command sequence. Thus bare executables, native packages,
+  contributor installs, and local formula installs all check exact versions. [G1]
 - Update the formula template to compare newline-trimmed `task-tracker --version` output exactly with `task-tracker #{version}`. Keep formula generation in `scripts/render_formula.py`; the release-time `brew test` then checks the published formula.
 
 ### Done shortcut
@@ -103,7 +107,11 @@ Work failing-first for each slice:
 
 Add version and `done` examples and rules to `README.md`, including the options table, command reference, command count, and exit behavior. Link the new guide prominently from the user-facing installation and usage material.
 
-Create `docs/user-guide.md` for people using the installed tool, not developing it. Keep it task-oriented and concise: installation and version checks; a first project list; adding and listing tasks; completing work with `done` and the equivalent `update --status DONE`; updating and deleting; project, global, and `--dir` lists; date and priority examples; reading errors and exit codes; and links back to installation, uninstall, and the full command reference. Do not duplicate the technical specification or release-maintainer procedures. [G2]
+Create `docs/user-guide.md` for people using the installed tool, not developing it. Keep it task-oriented and concise:
+installation and version checks; a first project list; adding and listing tasks; completing work with `done` and the
+equivalent `update --status DONE`; updating and deleting; project, global, and `--dir` lists; date and priority
+examples; reading errors and exit codes; and links back to installation, uninstall, and the full command reference.
+Do not duplicate the technical specification or release-maintainer procedures. [G2]
 
 Add M13 acceptance boxes and these decisions to `docs/implementation-plan.md`, and bring `CLAUDE.md`'s project-state summary up to date without changing its architecture rules. Record the implementation work in `TODO.md` and each commit in `SUMMARY.md`; keep issue #59 synchronized with any decision changes.
 
