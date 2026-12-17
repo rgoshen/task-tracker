@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-16 19:20] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `TODO.md`
+
+**Summary:**
+Restructured `README.md` for a reader who only wants to use the tool: a plain-language introduction, then install, quick start, and uninstalling, then the command reference. The specification and the developer and maintainer material moved below, under their own headings.
+
+**Rationale:**
+The earlier fix changed only the install steps. The page still opened with a specification of enums and datetimes and a paragraph about locks, and installation began at line 95. Content was moved and reworded, not removed.
+
+**References:**
+
+- `TODO.md`: Fix: README.md for people who only want to use the tool
+
 ## [2026-12-16 18:40] Commit Summary
 
 **Change Type:** Fix

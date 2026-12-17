@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-16] Fix: README.md for people who only want to use the tool
+
+**Objective:**
+The owner asked that someone who is not a developer can read `README.md` and install the tool correctly. Only the install steps had been fixed: installation started at line 95 of 256, after a specification full of developer terms, and maintainer procedures sat between the user sections.
+
+**Approach:**
+Reorder and reword, losing no content. The order is now a plain-language introduction, install, quick start, uninstalling, the command reference, then the technical reference and the developer and maintainer sections. Jargon moves out of the first screen, and the links between sections are updated.
+
+**Tests:**
+No code changes. The Markdown linters and Prettier pass; a diff of the old and new lines shows only moved headings and deliberate rewording.
+
+**Risks & Trade-offs:**
+Anyone with a bookmark to an old section anchor (such as `#usage`) lands at the top of the page. Nothing else in the repository linked to one.
+
 ## [2026-12-16] Fix: Windows save retry (#50)
 
 **Objective:**
