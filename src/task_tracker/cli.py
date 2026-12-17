@@ -4,7 +4,9 @@ import argparse
 import os
 import re
 import sys
+from collections.abc import Sequence
 from datetime import date, datetime
+from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as distribution_version
 from pathlib import Path
 from typing import Any, TextIO
@@ -366,18 +368,53 @@ def _directory(text: str) -> Path:
     return Path(text)
 
 
+class _ShowVersion(argparse.Action):
+    """Argparse's version action, minus the eager lookup.
+
+    The version is read from the installed distribution metadata only when the
+    flag is used, so a distribution whose metadata is missing — the frozen
+    build failure mode of #59 — stops just `--version`, with one error line as
+    the contract requires, and never a command that did not ask for it. The
+    lookup stays out of parser construction, where every command would inherit
+    the failure as a traceback.
+    """
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
+        try:
+            version = distribution_version("task-tracker")
+        except PackageNotFoundError:
+            _say(
+                f"{parser.prog}: error: cannot read the installed version: "
+                "the distribution metadata is missing",
+                sys.stderr,
+            )
+            parser.exit(1)
+        # Written through `_say`, the module's one way to print, because
+        # `parser.exit(message=...)` sends its message to standard error in
+        # Python 3.14, and the version belongs on standard output.
+        _say(f"{parser.prog} {version}", sys.stdout)
+        parser.exit()
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="task-tracker")
     # The version comes from the installed distribution metadata, so `pyproject.toml`
-    # stays the only version source (#59). argparse's `version` action prints it and
-    # exits during parsing, before the required subcommand is enforced, so the three
-    # forms need no command and touch no files.
+    # stays the only version source (#59). The action exits during parsing, before
+    # the required subcommand is enforced, so the three forms need no command and
+    # touch no files.
     parser.add_argument(
         "--version",
         "-V",
         "-v",
-        action="version",
-        version=f"%(prog)s {distribution_version('task-tracker')}",
+        action=_ShowVersion,
+        nargs=0,
+        default=argparse.SUPPRESS,
         help="show the installed version and exit",
     )
     # On the top-level parser, before the command, on purpose: a location option that

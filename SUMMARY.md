@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-16 21:54] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`, `docs/implementation-plan.md`
+
+**Summary:**
+The version lookup now happens inside the argparse action instead of at parser construction: a distribution whose
+metadata is missing stops only `--version`, with one `task-tracker: error:` line and exit 1, and never a command
+that did not ask for it. The exact output, the exit codes, and the no-files promise are unchanged. The M13 record
+notes the deviation from the plan's literal `action="version"`.
+
+**Rationale:**
+The final review found the eager form turned a metadata problem into a total outage: with the lookup in
+`_build_parser`, every command inherited a `PackageNotFoundError` traceback — against the one-line-error contract,
+and one level up from the frozen-build failure Review Focus 2 exists to catch. Root cause: the version string was
+computed for every parse, not for the flag that asks for it. The custom action keeps argparse's exit-during-parse
+behavior, so the required-subcommand rule still never applies to the version forms. RED: the new test failed with
+exactly the traceback the review demonstrated. GREEN: it passes, and the three flag tests still pin the exact
+output with no task file and no lockfile.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:35] Commit Summary
 
 **Change Type:** Docs
