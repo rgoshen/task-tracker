@@ -138,6 +138,20 @@ def test_the_formula_points_each_platform_at_its_own_archive(tmp_path: Path):
         assert following.strip() == f'sha256 "{str(number) * 64}"'
 
 
+def test_the_formula_test_asserts_the_exact_version(tmp_path: Path):
+    # `brew test` runs against the published formula: a help-only check would
+    # pass even when the installed command reports the wrong version (#59).
+    _write_checksums(tmp_path, _PLATFORMS)
+
+    formula = _render(tmp_path).stdout
+
+    assert (
+        'assert_equal "task-tracker #{version}", '
+        'shell_output("#{bin}/task-tracker --version").strip'
+    ) in formula
+    assert 'assert_match "usage: task-tracker"' not in formula
+
+
 def test_the_formula_is_not_written_when_a_checksum_is_missing(tmp_path: Path):
     _write_checksums(tmp_path, _PLATFORMS[:2])
 

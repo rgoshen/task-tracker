@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-16 20:58] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `scripts/render_formula.py`, `tests/test_packaging.py`
+
+**Summary:**
+The generated Homebrew formula's `test do` block now asserts that `task-tracker --version` reports exactly `task-tracker #{version}`, replacing the help-only `assert_match "usage: task-tracker"` check, with a rendering test that pins the new assertion and the absence of the old one.
+
+**Rationale:**
+`brew test` runs against the published formula at release time, so an exact comparison there closes the last version-check gap (#59, spec gap G1): a formula whose installed command reports a different version now fails instead of passing on help output alone. The Ruby interpolation braces are escaped for Python `.format` exactly as the existing `#{bin}` line was; the rendered output was checked to contain literal `#{version}` and `#{bin}` and to pass `ruby -c`. The generated `Formula/task-tracker.rb` is untouched — the release automation regenerates it. RED: the exact-assertion test failed against the help-only template. GREEN: all packaging tests pass (5 passed, 2 skipped — the Linux-only dpkg cases).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 20:52] Commit Summary
 
 **Change Type:** CI

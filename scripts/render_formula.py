@@ -45,7 +45,7 @@ class TaskTracker < Formula
   end
 
   test do
-    assert_match "usage: task-tracker", shell_output("#{{bin}}/task-tracker --help")
+    assert_equal "task-tracker #{{version}}", shell_output("#{{bin}}/task-tracker --version").strip
   end
 end
 """
