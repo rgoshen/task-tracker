@@ -25,10 +25,10 @@ Instructions for every platform, including Windows, are in [README.md](../README
 
 ```bash
 task-tracker --version
-task-tracker 0.4.0
+task-tracker <version>
 ```
 
-The output is one line: the program name and your installed version — `task-tracker 0.4.0` on the current release. `--version`, `-V`, and `-v` all do the same thing. Each works on its own, with no other command after it, never reads or writes a task file, and exits with code 0. If the shell says the command is not found, the installation did not finish; see [Installation](#installation).
+The output is one line: the program name and your installed version — `task-tracker <version>`, where the number you see is the one you installed. `--version`, `-V`, and `-v` all do the same thing. Each works on its own, with no other command after it, never reads or writes a task file, and exits with code 0. If the shell says the command is not found, the installation did not finish; see [Installation](#installation).
 
 ## Create a first task list
 
@@ -88,7 +88,7 @@ task-tracker update 1 --status TO_DO
 Updated task 1: Buy domain name
 ```
 
-`TO_DO` and `IN_PROGRESS` both reopen: either one clears the completion date, so the task is current again. Giving a task the values it already has changes nothing: the line is `No change to task ID: NAME`, and the file stays exactly as it is. An `update` with no option that would change something is refused, and the file is left unchanged.
+`TO_DO` and `IN_PROGRESS` both reopen: either one clears the completion date, so the task is current again. Giving a task the values it already has changes nothing: the line is `No change to task ID: NAME`, and the file stays exactly as it is. An `update` with no option to change is refused, and the file is left unchanged.
 
 ## Delete safely
 
@@ -122,7 +122,7 @@ task-tracker --dir ~/groceries add "Buy coffee"
 
 ## Common errors and exit codes
 
-An error prints one line starting with `task-tracker: error:`, and it names the file or value at fault. The exit code says what happened:
+The exit code says what happened, and the shape of the message matches it. An exit code of 1 prints one line starting with `task-tracker: error:`, and it usually names the file or value at fault. An exit code of 2 comes from argparse: the usage lines print first, then one `error:` line names the bad argument, with the command's name in the prefix — `task-tracker add: error:`, not `task-tracker: error:`.
 
 - `0` — success. A command that changed nothing also exits 0, with `No change to task ID: NAME`.
 - `1` — the work could not be done: no task with that ID, a corrupt or unreadable task file, a blank name, an `update` with no option to change, or a `delete` that got no answer.

@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-17 06:50] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/user-guide.md`, `README.md`, `ARCHITECTURE.md`
+
+**Summary:**
+Answered four documentation review comments: the guide's version example no longer claims `0.4.0` is the
+current release — it has no `--version`, and the release that ships this feature is 0.5.0 or later — so the
+guide and the README both show the `task-tracker <version>` placeholder instead; the guide's `update`
+paragraph now says an `update` with no option to change is refused, which no longer contradicts the
+"No change" sentence before it; the error section now separates exit 1's single `task-tracker: error:` line
+from exit 2's usage lines followed by a command-prefixed `error:` line; and `ARCHITECTURE.md` records `done`
+in the overview, the `cli.py` bullet, and the lock note, and mentions the `--version` option.
+
+**Rationale:**
+Each comment was verified against real behavior before editing: argparse's exit-2 output shape (usage lines,
+then `task-tracker add: error:`), the README's own "an `update` with no option to change, is refused" rule,
+and v0.4.0's lack of `--version`. The ARCHITECTURE.md updates follow the project rule that a layer change
+updates it in the same pull request. Prettier, markdownlint, and textlint pass over the edited files.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
 ## [2026-12-17 06:40] Commit Summary
 
 **Change Type:** CI

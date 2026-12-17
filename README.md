@@ -90,7 +90,7 @@ in the current folder; `--global` uses your personal list instead, and `--dir` p
 New to the terminal? The [user guide](docs/user-guide.md) walks through a first list step by step. Every command and
 option is described in the [command reference](#command-reference).
 
-To check which version you installed, run `task-tracker --version`. `-V` and `-v` do the same. The output is one line, `task-tracker <version>` — for example `task-tracker 0.4.0` — and the exit code is 0. Each form works on its own, with no command after it, and never reads or writes a task file.
+To check which version you installed, run `task-tracker --version`. `-V` and `-v` do the same. The output is one line, `task-tracker <version>` — the program name and your installed version — and the exit code is 0. Each form works on its own, with no command after it, and never reads or writes a task file.
 
 ## Uninstalling
 
