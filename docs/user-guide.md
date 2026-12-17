@@ -76,7 +76,7 @@ The file is not rewritten and the completion date stays the one from the first t
 `update` changes one task's name, priority, status, or due date:
 
 ```bash
-task-tracker update 2 --name "Book dentist appointment for June"
+task-tracker update 2 --name "Pay rent early"
 task-tracker update 2 --status IN_PROGRESS
 task-tracker update 2 --clear-due
 ```

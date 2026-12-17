@@ -1,5 +1,27 @@
 # Summary
 
+## [2026-12-16 21:57] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/user-guide.md`
+
+**Summary:**
+The "Change or reopen tasks" examples now rename task 2 to "Pay rent early" instead of a dentist name: in the
+guide's own flow task 2 is "Pay rent" and task 3 is the dentist appointment, which `delete 3` later shows
+unrenamed.
+
+**Rationale:**
+The final review caught the contradiction — following the guide literally renamed the wrong task, and the stated
+outputs did not match what the commands print. The Task 6 fresh-reader check asked for exactly this class of
+finding, so the fix was verified behaviorally: the guide's full command sequence was run against the installed
+CLI in a scratch directory, and every printed line now matches the guide, including the delete prompt's name.
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59
+
 ## [2026-12-16 21:56] Commit Summary
 
 **Change Type:** CI
