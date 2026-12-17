@@ -566,4 +566,9 @@ Branch `feature/m13-version-and-done` (from `develop`). Approved design: [superp
 - `done` is parser-only: one positional `id` through `_task_id`, and `set_defaults(run=_update, name=None, priority=None, status=Status.DONE.value, due=None, clear_due=False)`. No separate completion, locking, or no-op logic; one ID per invocation, batch completion excluded.
 - A separate user guide exists because technically correct options are hard to adopt when there is no getting-started path (spec gap G2); it is for users of the installed tool, not release maintainers.
 
-**Status:** implemented on the branch (2026-12-16). The exact-version checks first act on the next release, whose artifacts and formula they verify; issue #59 stays open until the implementation pull request merges.
+**Closed (2026-12-17):** met by `v0.5.0`. The first release run stopped before publishing on all four
+platforms — the workflow's interface probe was not pipefail-safe (GitHub runs `shell: bash` steps with
+`-eo pipefail`) — fixed in #65 and re-dispatched against the same tag; the exact-version checks, the
+regenerated formula, and the Homebrew installs verified the release. Not covered in a live run: the old-tag
+branch of the probe (exercised by simulation; it acts only when rebuilding a pre-`v0.5.0` tag). Issue #59
+closed at the merge of #63.
