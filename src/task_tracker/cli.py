@@ -389,17 +389,21 @@ class _ShowVersion(argparse.Action):
         try:
             version = distribution_version("task-tracker")
         except PackageNotFoundError:
+            version = None
+        # A partly removed install can read as no version at all — the
+        # dist-info without its METADATA (PR #63 review) — and reports like
+        # missing metadata instead of printing `task-tracker None`.
+        if version is None:
             _say(
                 f"{parser.prog}: error: cannot read the installed version: "
                 "the distribution metadata is missing",
                 sys.stderr,
             )
             parser.exit(1)
-        # Written through `_say`, the module's one way to print, because
-        # `parser.exit(message=...)` sends its message to standard error in
-        # Python 3.14, and the version belongs on standard output.
-        _say(f"{parser.prog} {version}", sys.stdout)
-        parser.exit()
+        # `_show` is the module's one way to print and it owns the flush: a
+        # reader that closed the pipe ends the version quietly with exit 1, as
+        # every other command's output does (PR #63 review).
+        parser.exit(_show([f"{parser.prog} {version}"], parser.prog))
 
 
 def _build_parser() -> argparse.ArgumentParser:

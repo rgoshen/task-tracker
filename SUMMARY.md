@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-17 06:30] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `src/task_tracker/cli.py`, `tests/test_cli_version.py`
+
+**Summary:**
+The version output goes through `_show`, the module's one way to print, so `--version` into a reader that has
+closed the pipe ends quietly with exit 1 instead of `Exception ignored ... BrokenPipeError` and exit 120; and a
+version that reads as `None` — a dist-info without its METADATA — reports the same one-line error and exit 1 as
+missing metadata, never `task-tracker None` with exit 0.
+
+**Rationale:**
+PR #63 review reproduced both: `_say` plus `parser.exit()` skips the flush and error handling `_show` owns, and
+the action caught only `PackageNotFoundError` while Python 3.14's `version()` can return `None` for a partly
+removed install. The fix is the reviewer's suggested `parser.exit(_show([...], parser.prog))`, which keeps the
+exact output, exit 0, and the no-files promise. RED: the None case exited 0 printing `task-tracker None`, and
+the dead-pipe case left "Exception ignored while flushing sys.stdout: Broken pipe" on standard error with exit
+120. GREEN: both new tests pass, the three flag tests still pin the exact output, and the suite passes (577
+passed, 2 skipped).
+
+**References:**
+
+- `TODO.md`: Feature: M13 version reporting and done shortcut
+- Issue: #59, PR #63 review comments
+
 ## [2026-12-17 06:20] Commit Summary
 
 **Change Type:** Test

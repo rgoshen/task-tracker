@@ -4,12 +4,14 @@ promise that it needs no command and touches no files."""
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import os
+import sys
 import tomllib
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 
 import pytest
-from helpers import _stored
+from helpers import _ERRORS_FILE, _run_in_a_new_process, _stored
 
 from task_tracker import main
 from task_tracker.infrastructure.storage import save
@@ -86,3 +88,43 @@ def test_missing_distribution_metadata_breaks_only_the_version_command(
     assert captured.out == ""
     assert captured.err.startswith("task-tracker: error: ")
     assert len(captured.err.splitlines()) == 1
+
+
+def test_a_version_that_reads_as_none_reports_like_missing_metadata(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    # A partly removed install leaves the dist-info without its METADATA, and
+    # `version()` reads that as None (PR #63 review): the error line and exit
+    # 1, never `task-tracker None` with exit 0.
+    monkeypatch.setattr("task_tracker.cli.distribution_version", lambda name: None)
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--version"])
+
+    captured = capsys.readouterr()
+    assert exit_info.value.code == 1
+    assert captured.out == ""
+    assert captured.err.startswith("task-tracker: error: ")
+    assert len(captured.err.splitlines()) == 1
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason=(
+        "Windows maps a write to a dead pipe to an OSError the product "
+        "reports; the quiet exit is POSIX SIGPIPE semantics (M3)"
+    ),
+)
+def test_a_pipe_that_is_already_closed_ends_the_version_quietly(tmp_path: Path):
+    # The version is one short line that sits in the buffer until the flush,
+    # exactly like a short list (PR #63 review): a reader that has gone must
+    # end it quietly with exit 1, never "Exception ignored" and exit 120.
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+
+    with _run_in_a_new_process(tmp_path, ["--version"], write_end) as child:
+        os.close(write_end)
+        child.wait(timeout=30)
+
+    assert (tmp_path / _ERRORS_FILE).read_text(encoding="utf-8") == ""
+    assert child.returncode == 1
