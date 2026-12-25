@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 14:17] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** cut-release workflow — the synced-main cut case
+
+**Summary:** The v0.7.0 cut proved the gap: a sync merged first leaves the release branch with no commits ahead of `main`, and GitHub refuses an empty pull request. The step now fetches `origin/main` and, when nothing is ahead, adds one `--allow-empty` commit before pushing; bump, changelog, tag, and publish stay automation-owned on merge. A structural test pins the logic, written failing first.
+
+**Rationale:** Codifying the manual workaround keeps the documented flow order-independent — sync-then-cut and cut-then-sync both work — and the empty commit touches no content, so the release automation still owns everything it owns today.
+
+**References:** `TODO.md`: Cut Release when main is already synced; the failed cut run; PR #75.
+
 ## [2026-12-25 13:32] Commit Summary
 
 **Change Type:** Docs

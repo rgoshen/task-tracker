@@ -1,5 +1,15 @@
 # TODO
 
+## [2026-12-25] Fix: Cut Release when main is already synced
+
+**Objective:** Make the Cut Release workflow finish on its own when a develop→main sync merged first (the v0.7.0 cut computed its version and pushed `release/0.7.0`, then GitHub refused an empty pull request, and a maintainer finished it by hand).
+
+**Approach:** In the release-branch step, compare the branch with `origin/main` and add one `--allow-empty` `chore(release)` commit when nothing is ahead; no content changes, and `version-bump.yml` and `release.yml` still own the bump, changelog, tag, and publish on merge.
+
+**Tests:** A structural assertion in `tests/test_release_workflows.py`, written failing first, pins the sync check, the empty commit, the bot identity, and the commit-before-push order.
+
+**Risks & Trade-offs:** The empty commit rides into main's history when the release PR merges; its message says why. The alternative — refusing the cut until main moves — would make the documented flow order-dependent.
+
 ## [2026-12-24] Feature: M15 filter and search in list (plan)
 
 **Objective:**
