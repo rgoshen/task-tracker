@@ -1,10 +1,34 @@
 # Summary
 
+## [2026-12-24 19:20] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `CONTRIBUTING.md`, `SUMMARY.md`
+
+**Summary:**
+Apply the three textlint terminology fixes Super-Linter reported on PR #69: wrap the filenames in the
+summary Scope line in backticks like the earlier entries do, capitalize the Git link text, and write
+"filenames" as one word.
+
+**Rationale:**
+The terminology rule flags bare `TODO`, lowercase `git`, and the two-word "file names"; backticks and the
+correct spellings satisfy it without changing any meaning.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0, and codespell 2.4.2 pass on both files. The three CI errors map one
+to one onto these edits, and the rest of Super-Linter already passed on the previous commit.
+
+**References:**
+
+- `TODO.md`: Docs: Add a contributing guide and refresh the agent docs
+- PR #69
+
 ## [2026-12-24 19:06] Commit Summary
 
 **Change Type:** Docs
 
-**Scope:** CONTRIBUTING.md, AGENTS.md, README.md, TODO.md
+**Scope:** `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, `TODO.md`
 
 **Summary:**
 Add a contributing guide covering the development setup, the test-first and layer rules, the branch and

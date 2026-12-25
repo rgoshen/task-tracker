@@ -15,7 +15,7 @@ workflow a change follows, and the checks every pull request must pass. People u
 
 ## Development setup
 
-You need [git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/). Python comes from `uv`, which
+You need [Git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/). Python comes from `uv`, which
 provisions the version pinned in `.python-version` on its own:
 
 ```bash
@@ -40,7 +40,7 @@ uv run pre-commit run --all-files
 CI adds more: Super-Linter runs pylint, isort, black, flake8, and mypy on the Python files, each at its own
 pinned version, plus markdownlint, Prettier, textlint, and codespell on the Markdown. A file that passes
 ruff can still fail those, so check the versions in the CI log when one does. Markdown lines may run to 400
-characters. The textlint terminology rules want file names written in full, such as `README.md` with its
+characters. The textlint terminology rules want filenames written in full, such as `README.md` with its
 extension, and `trade-offs` hyphenated.
 
 ## Write the test first
