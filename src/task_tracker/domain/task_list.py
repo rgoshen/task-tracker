@@ -29,6 +29,37 @@ def find(tasks: Sequence[Task], task_id: int) -> Task:
     raise ValueError(f"no task with ID {task_id}")
 
 
+def filter_tasks(
+    tasks: Sequence[Task],
+    *,
+    priority: Priority | None = None,
+    status: Status | None = None,
+    due_before: datetime | None = None,
+    search: str | None = None,
+) -> list[Task]:
+    """Return the tasks matching every given filter, in input order (M15).
+
+    The filters combine with AND, and `None` means the filter is absent. The
+    order is preserved: ordering stays with `current_tasks`/`done_tasks`, which
+    this feeds. `due_before` is exclusive, and a task with no due date never
+    matches it. `search` is a casefolded substring of the name or the
+    description, so `""` matches every task; the text is used as given.
+    """
+    needle = search.casefold() if search is not None else None
+    return [
+        task
+        for task in tasks
+        if (priority is None or task.priority is priority)
+        and (status is None or task.status is status)
+        and (due_before is None or (task.due is not None and task.due < due_before))
+        and (
+            needle is None
+            or needle in task.name.casefold()
+            or needle in task.description.casefold()
+        )
+    ]
+
+
 def _current_order(task: Task) -> tuple[datetime, int, int]:
     """Sort key for the current tasks: due date, priority, then ID.
 

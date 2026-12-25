@@ -2,7 +2,7 @@
 
 Guidance for AI agents working in this repository. `README.md` is the product spec;
 `CLAUDE.md` carries the full detail (commands, testing, release automation, lint/CI conventions) —
-read it before non-trivial work. `docs/implementation-plan.md` pins milestones M0–M14 and decisions D1–D6,
+read it before non-trivial work. `docs/implementation-plan.md` pins milestones M0–M15 and decisions D1–D6,
 mirrored by GitHub issues.
 
 ## Commands

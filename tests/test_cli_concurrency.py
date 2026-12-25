@@ -131,7 +131,11 @@ def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
     assert (tmp_path / ".tasks.json.lock").exists()
 
 
-@pytest.mark.parametrize("argv", [["list"], ["show", "1"]], ids=["list", "show"])
+@pytest.mark.parametrize(
+    "argv",
+    [["list"], ["list", "--search", "milk"], ["show", "1"]],
+    ids=["list", "list-filter", "show"],
+)
 def test_read_commands_take_no_lock_and_create_no_lock_file(
     project: Path, argv: list[str]
 ):

@@ -482,6 +482,31 @@ def test_show_reads_the_task_in_the_chosen_list(
     assert "Name: Project" not in output
 
 
+def test_list_search_reads_the_chosen_list(
+    chosen: tuple[list[str], Path], capsys: pytest.CaptureFixture[str]
+):
+    options, _ = chosen
+
+    exit_code = main([*options, "list", "--search", "chos"])
+
+    output = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Chosen" in output
+    assert "Project" not in output
+
+
+def test_list_filter_no_match_names_the_chosen_list(
+    chosen: tuple[list[str], Path], capsys: pytest.CaptureFixture[str]
+):
+    # The `global` param pins the message naming the home list.
+    options, chosen_list = chosen
+
+    exit_code = main([*options, "list", "--search", "zzz"])
+
+    assert exit_code == 0
+    assert capsys.readouterr().out == f"No matching tasks in {chosen_list}\n"
+
+
 def test_done_changes_the_task_in_the_chosen_list_only(
     project: Path, chosen: tuple[list[str], Path]
 ):

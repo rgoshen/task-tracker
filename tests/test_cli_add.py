@@ -15,6 +15,7 @@ from helpers import (
     _assert_name_and_enum_help,
     _assert_one_line_error,
     _case_variants,
+    _top_level_subcommand_line,
 )
 
 from task_tracker import main
@@ -183,16 +184,8 @@ def test_add_help_explains_name_quoting_and_case_insensitive_priorities(
 def test_the_top_level_help_says_list_can_show_every_task(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ):
-    # A wide terminal, so argparse does not wrap the line being checked.
-    monkeypatch.setenv("COLUMNS", "200")
+    list_line = _top_level_subcommand_line(capsys, monkeypatch, "list")
 
-    with pytest.raises(SystemExit) as exit_info:
-        main(["--help"])
-
-    list_line = next(
-        line for line in capsys.readouterr().out.splitlines() if " list " in line
-    )
-    assert exit_info.value.code == 0
     assert "--all" in list_line
 
 
