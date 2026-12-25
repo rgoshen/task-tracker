@@ -82,3 +82,23 @@ def test_the_contributor_install_and_formula_checks_use_the_shared_smoke_script(
 
     assert './scripts/smoke-test.sh task-tracker "$(uv version --short)"' in package
     assert './scripts/verify-formula.sh dist/task-tracker.rb "$VERSION"' in package
+
+
+def test_the_cut_survives_a_main_that_is_already_synced():
+    # A develop->main sync merged before the cut leaves the release branch with
+    # no commits ahead of main, and GitHub refuses an empty pull request: the
+    # v0.7.0 cut computed its version and pushed the branch, then failed to
+    # open the PR, and a maintainer finished it by hand. The step gives the
+    # branch one empty commit in that case; the version, changelog, tag, and
+    # publish stay the automation's, done when the PR merges.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+    step = cut.split("- name: Create and push the release branch")[1].split(
+        "\n      - name:"
+    )[0]
+
+    assert "git rev-list origin/main..HEAD" in step
+    assert "git commit --allow-empty" in step
+    assert "github-actions[bot]" in step
+    assert step.index("git commit --allow-empty") < step.index(
+        'git push origin "release/$VERSION"'
+    )

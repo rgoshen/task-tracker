@@ -56,6 +56,18 @@ jobs:
             exit 1
           fi
           git checkout -b "release/$VERSION"
+          # A develop->main sync merged first leaves the branch with no commits
+          # ahead of main, and GitHub refuses an empty pull request: the v0.7.0
+          # cut computed its version and pushed the branch, then failed there,
+          # and a maintainer finished it by hand. One empty commit keeps the cut
+          # possible; the version, changelog, tag, and publish are still the
+          # automation's, done by version-bump.yml when the PR merges.
+          git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+          if [[ -z "$(git rev-list origin/main..HEAD)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore(release): empty cut commit; main already carries develop"
+          fi
           git push origin "release/$VERSION"
 
       - name: Open the release pull request

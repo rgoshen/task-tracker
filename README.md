@@ -374,6 +374,7 @@ patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) re
 #### How a release is cut (maintainers)
 
 1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
+   If `main` already carries `develop` — a sync merged first — the branch gets one empty commit so the pull request can exist; the version, changelog, and tag are still made by the automation on merge.
 2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
 3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds, packages, installs, and smoke-tests on all four platforms, and publishes the release.
    It then commits the Homebrew formula to `main`, fast-forwards `develop` to it, and installs the release with Homebrew. Merging the pull request is the approval: there is no further step.
