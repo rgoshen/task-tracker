@@ -1,5 +1,38 @@
 # Summary
 
+## [2026-12-24 22:35] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `cli` (`src/task_tracker/cli.py`, `tests/test_cli_list_filters.py`)
+
+**Summary:**
+The one-line description of `list` in the top-level help now reads `list the current tasks (all tasks with --all;
+filters narrow the list)`. It predated the M15 filters, so a reader of `task-tracker --help` had no way to learn
+they exist without running `list --help`.
+
+**Rationale:**
+The M4 precedent (PR #28 review comment 1) made the same change to this line when `--all` was added: the one-line
+description is the first thing a user reads, so it must not go stale. Test-first: the new test reads the
+top-level help at COLUMNS=200 and failed on the old text (`filters` absent) before the string changed, and the
+existing M4 test that pins `--all` in the same line stays green. The M4 phrase `list the current tasks (all tasks
+with --all` is kept verbatim; `filters narrow the list` was chosen over the terser `filters narrow` so the
+80-column wrap breaks after `filters` with a three-word continuation instead of a one-word orphan line, matching
+how the `--global` and `--dir` descriptions already wrap. The full option help lives in `list --help`, which
+Task 2 already pins.
+
+**Verification:**
+RED watched: `test_the_top_level_help_says_list_can_be_narrowed` failed with
+`assert 'filters' in '    list                list the current tasks (all tasks with --all)'`. GREEN:
+`tests/test_cli_list_filters.py` and `tests/test_cli_add.py` 64 passed; ruff check and format clean; the
+rendered help inspected at COLUMNS=80 and COLUMNS=200.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 3 (help-system ask from the owner)
+
 ## [2026-12-24 22:20] Commit Summary
 
 **Change Type:** Feature

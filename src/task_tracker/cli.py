@@ -551,7 +551,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     add.set_defaults(run=_add)
     listing = commands.add_parser(
-        "list", help="list the current tasks (all tasks with --all)"
+        "list",
+        help="list the current tasks (all tasks with --all; filters narrow the list)",
     )
     listing.add_argument(
         "--all",

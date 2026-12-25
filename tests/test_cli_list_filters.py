@@ -436,3 +436,22 @@ def test_list_help_lists_the_four_filter_options(
     assert exit_info.value.code == 0
     for option in ["--priority", "--status", "--due-before", "--search"]:
         assert option in body
+
+
+def test_the_top_level_help_says_list_can_be_narrowed(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    # The one-line description the top-level help prints is the first thing a
+    # reader sees, so it names the filters as it names --all (the M4 precedent).
+    # A wide terminal, so argparse does not wrap the line being checked.
+    monkeypatch.setenv("COLUMNS", "200")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+
+    list_line = next(
+        line for line in capsys.readouterr().out.splitlines() if " list " in line
+    )
+    assert exit_info.value.code == 0
+    assert "--all" in list_line
+    assert "filters" in list_line
