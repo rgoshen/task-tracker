@@ -13,6 +13,7 @@ from helpers import (
     NOV_2,
     NOV_2_TIMED,
     _assert_name_and_enum_help,
+    _assert_one_line_error,
     _case_variants,
 )
 
@@ -127,6 +128,42 @@ def test_add_with_a_time_of_day_keeps_the_time(project: Path):
     assert load(project)[0].due == NOV_2_TIMED
 
 
+@pytest.mark.parametrize("option", ["--description", "-m"])
+def test_add_stores_the_description_exactly_as_given(project: Path, option: str):
+    description = f"  First line\n{'x' * 10_000}\nLast line  "
+
+    exit_code = main(["add", "Pay rent", option, description])
+
+    assert exit_code == 0
+    assert load(project)[0].description == description
+
+
+def test_add_with_an_invalid_utf8_description_writes_nothing(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    # An undecodable command-line byte reaches Python as a lone surrogate.
+    exit_code = main(["add", "Pay rent", "--description", "bad \udcff"])
+
+    assert exit_code == 1
+    _assert_one_line_error(capsys, "description must be valid UTF-8 text")
+    assert not project.exists()
+
+
+def test_add_help_explains_the_description_option(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("COLUMNS", "200")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["add", "--help"])
+
+    help_text = capsys.readouterr().out
+    assert exit_info.value.code == 0
+    assert "--description" in help_text
+    assert " -m " in help_text
+    assert "may contain line breaks" in help_text
+
+
 def test_a_bare_command_exits_2_and_asks_for_a_command(
     capsys: pytest.CaptureFixture[str],
 ):
@@ -161,15 +198,19 @@ def test_the_top_level_help_says_list_can_show_every_task(
 
 @pytest.mark.usefixtures("fixed_clock")
 def test_short_flags_store_the_same_task_as_the_long_flags(project: Path):
-    main(["add", "Pay rent", "--priority", "HIGH", "--due", "2026-11-02"])
+    main(
+        ["add", "Pay rent", "--priority", "HIGH", "--due", "2026-11-02"]
+        + ["--description", "Details"]
+    )
     long_form = load(project)
     project.unlink()
 
-    main(["add", "Pay rent", "-p", "HIGH", "-D", "2026-11-02"])
+    main(["add", "Pay rent", "-p", "HIGH", "-D", "2026-11-02", "-m", "Details"])
 
     # Two runs that both dropped an option, or stored nothing, would also be
     # equal, so pin what the long form stored.
     assert len(long_form) == 1
     assert long_form[0].priority is Priority.HIGH
     assert long_form[0].due == NOV_2
+    assert long_form[0].description == "Details"
     assert load(project) == long_form

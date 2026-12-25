@@ -6,7 +6,9 @@
 
 **Goal:** Let users set, change, clear, and read unlimited multiline task descriptions, and inspect every field of one task with `show ID`.
 
-**Architecture:** Extend `Task.update` so description changes use the existing validation, rollback, timestamp, and no-op machinery. Wire `add`, `update`, and the shared `done` namespace through `cli.py`, and add a read-only `show` handler whose lines pass through the existing terminal-safety pipeline. Keep storage and the six-column `list` renderer unchanged except for a narrow legacy-record default in `Task.restore`.
+**Architecture:** Extend `Task.update` so description changes use the existing validation, rollback, timestamp, and no-op machinery.
+Wire `add`, `update`, and the shared `done` namespace through `cli.py`, and add a read-only `show` handler whose lines pass through the existing terminal-safety pipeline.
+Keep storage and the six-column `list` renderer unchanged except for a narrow legacy-record default in `Task.restore`.
 
 **Tech Stack:** Python 3.14 standard library (argparse, dataclasses, datetime, JSON), pytest/pytest-cov, uv, ruff, pyright, Markdown, GitHub issue and pull-request workflows.
 
@@ -21,7 +23,7 @@
 - Descriptions have no length limit, may be empty or multiline, and retain their text exactly, including surrounding whitespace. Existing UTF-8 validation still applies.
 - `list` and `list --all` retain exactly six columns: ID, Status, Priority, Due, Completed, and Name. Descriptions appear through `show`, not in the table.
 - `start` and `stop` remain model-only fields with no setters; `show` displays their stored values because it displays every field.
-- `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, in that order, one `Label: value` line each. Missing `Due` and `Completed` values print `-`; an empty description prints `Description: `.
+- `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, in that order, one `Label: value` line each. Missing `Due` and `Completed` values print `-`; an empty description prints `Description:` followed by one space and a newline.
 - All `show` values use the same `_printable` escaping as other output: embedded line breaks, control characters, bidirectional controls, and stream-unencodable characters become escapes. A multiline description therefore remains one output line.
 - A missing task for `show` prints exactly `task-tracker: error: No task with ID n` on standard error and exits 1. Other commands retain their existing lowercase `no task` wording.
 - An unchanged description, including clearing an already empty description, produces `No change to task ID: NAME`, leaves `updated` unchanged, and performs no save.
@@ -58,55 +60,20 @@
 
 - [ ] **Step 1: Record the milestone before coding**
 
-Confirm `git branch --show-current` prints `feature/m14-task-descriptions-show`. Prepend `TODO.md` with `## [2026-12-24] Feature: M14 task descriptions and show command` and the required Objective, Approach, Tests, and Risks & Trade-offs sections. Record the four carried-forward decisions, legacy compatibility, exact `show` output/error contract, documentation synchronization, and the decision not to add `start`/`stop` setters.
+Confirm `git branch --show-current` prints `feature/m14-task-descriptions-show`.
+Prepend `TODO.md` with `## [2026-12-24] Feature: M14 task descriptions and show command` and the required Objective, Approach, Tests, and Risks & Trade-offs sections.
+Record the four carried-forward decisions, legacy compatibility, exact `show` output/error contract, documentation synchronization, and the decision not to add `start`/`stop` setters.
 
 - [ ] **Step 2: Write failing domain and real-file compatibility tests**
 
-In `tests/test_task.py`, add:
+In [tests/test_task.py](../../../tests/test_task.py), add these cases:
 
-```python
-def test_restore_defaults_only_a_missing_description_without_mutating_the_record():
-    record = stored()
-    del record["description"]
+- `test_restore_defaults_only_a_missing_description_without_mutating_the_record`: remove `description` from `stored()`, assert restore yields `""`, and verify the original mapping does not gain the key.
+- `test_update_changes_description_exactly_and_stamps_updated`: replace `"old"` with `" First line\nSecond line "` and assert the update returns `True`. Compare the full snapshot: only `description` and `updated` change, with `updated` set to `FIRST_READING`.
+- `test_update_with_the_same_description_changes_nothing`: replacing `"same"` with `"same"` returns `False` and preserves the full snapshot.
+- `test_invalid_utf8_description_rolls_back_the_whole_update`: give `"bad \udcff"` and `Priority.HIGH` in the same update. Assert `ValueError` with `description must be valid UTF-8 text` and an unchanged full snapshot.
 
-    task = Task.restore(record)
-
-    assert task.description == ""
-    assert "description" not in record
-
-
-@pytest.mark.usefixtures("readings")
-def test_update_changes_description_exactly_and_stamps_updated():
-    task = original_task(description="old")
-    before = asdict(task)
-    description = " First line\nSecond line "
-
-    assert task.update(description=description) is True
-    assert asdict(task) == before | {
-        "description": description,
-        "updated": FIRST_READING,
-    }
-
-
-@pytest.mark.usefixtures("readings")
-def test_update_with_the_same_description_changes_nothing():
-    task = original_task(description="same")
-    before = asdict(task)
-
-    assert task.update(description="same") is False
-    assert asdict(task) == before
-
-
-@pytest.mark.usefixtures("readings")
-def test_invalid_utf8_description_rolls_back_the_whole_update():
-    task = original_task(description="old")
-    before = asdict(task)
-
-    with pytest.raises(ValueError, match="description must be valid UTF-8 text"):
-        task.update(description="bad \udcff", priority=Priority.HIGH)
-
-    assert asdict(task) == before
-```
+Use the `readings` fixture for the three update tests.
 
 Change `test_restore_requires_each_field_in_turn` to parametrize over `list(stored().keys() - {"description"})` and update its comment: every field except the legacy description is required. Keep the unknown-field and non-string/null-description tests unchanged. Remove `"description"` from `test_update_has_no_parameter_for_a_field_the_model_owns`, leaving `id`, `created`, `updated`, `start`, and `stop`.
 
@@ -124,14 +91,11 @@ Expected: restore and load fail with `missing field(s): description`; descriptio
 
 - [ ] **Step 4: Implement the narrow restore default and update parameter**
 
-At the start of `Task.restore`, before the missing/unknown-field checks, copy the mapping only when necessary:
-
-```python
-if "description" not in record:
-    record = {**record, "description": ""}
-```
-
-Update the restore docstring to distinguish the legacy default from the other required fields. Add `description: str | None = None` immediately after `name` in `Task.update`, assign `self.description = description` when it is not `None`, and document that `None` means omitted while `""` clears. Leave snapshot comparison, normalization, rollback, date completion, and timestamp logic unchanged. No `storage.py` change is needed because `load` already delegates record validation to `Task.restore`.
+At the start of `Task.restore`, before the missing/unknown-field checks, copy the mapping with a `description` default of `""` only when the key is absent.
+Update the restore docstring to distinguish the legacy default from the other required fields.
+Add `description: str | None = None` immediately after `name` in `Task.update`, assign `self.description = description` when it is not `None`, and document that `None` means omitted while `""` clears.
+Leave snapshot comparison, normalization, rollback, date completion, and timestamp logic unchanged.
+No `storage.py` change is needed because `load` already delegates record validation to `Task.restore`.
 
 - [ ] **Step 5: Run focused tests and verify GREEN**
 
@@ -151,6 +115,7 @@ Prepend `SUMMARY.md` with the interface, legacy-default, and RED/GREEN evidence.
 - Modify: `tests/test_cli_update.py`
 - Modify: `tests/test_cli_done.py`
 - Modify: `SUMMARY.md`
+- Include the approved revision to this plan.
 
 **Interfaces:**
 
@@ -161,7 +126,12 @@ Prepend `SUMMARY.md` with the interface, legacy-default, and RED/GREEN evidence.
 
 Add keyword-only `description: str = ""` to `_stored` in `tests/helpers.py` and override the `asdict(Task(...))` record with that value before `Task.restore`, so command tests can seed descriptions without changing other defaults.
 
-In `tests/test_cli_add.py`, add a test parametrized over `--description` and `-m`: set `description = f" First line\n{'x' * 10_000}\nLast line "`, run `main(["add", "Pay rent", option, description])`, and assert exit 0 and exact stored equality. Add `test_add_with_an_invalid_utf8_description_writes_nothing`, asserting exit 1, one error line containing `description must be valid UTF-8 text`, and no task file. Add a help test that captures `add --help` with `COLUMNS=200` and asserts both description spellings and `may contain line breaks` appear. Extend the existing long-versus-short add comparison so both forms include the same description.
+In `tests/test_cli_add.py`:
+
+- Parametrize a test over `--description` and `-m`. Set `description = f" First line\n{'x' * 10_000}\nLast line "`, run `main(["add", "Pay rent", option, description])`, and assert exit 0 and exact stored equality.
+- Add `test_add_with_an_invalid_utf8_description_writes_nothing`, asserting exit 1, one error line containing `description must be valid UTF-8 text`, and no task file.
+- Capture `add --help` with `COLUMNS=200` and assert both description spellings and `may contain line breaks` appear.
+- Extend the existing long-versus-short add comparison so both forms include the same description.
 
 In `tests/test_cli_update.py`:
 
@@ -171,6 +141,7 @@ In `tests/test_cli_update.py`:
 - Parametrize a no-op test over the explicit `(stored_description, argv)` pairs `("Same", ["--description", "Same"])` and `("", ["--clear-description"])`. [G2] Seed `_stored(1, "Buy milk", description=stored_description)`, use `_rewrite_by_hand(project)` before invocation, and assert exit 0, exact `No change to task 1: Buy milk\n`, and unchanged bytes.
 - Add an invalid UTF-8 update test that asserts exit 1, the description validation message, and unchanged hand-formatted bytes.
 - Update `NOTHING_TO_UPDATE` to end with `--description, --clear-description`, and extend the update-help parametrization with `--description` / `new task description` and `--clear-description` / `remove the description`.
+- Have the update-help test search after the usage block: the new options make usage wrap even at `COLUMNS=200`, and `id` and `--clear-description` can otherwise match the usage continuation.
 
 In `tests/test_cli_done.py`, extend the parser-default test with `args.description is None` and `args.clear_description is False`. Add a real `done 1` test seeded with `_stored(..., description="Keep me")` that asserts completion preserves the description.
 
@@ -188,32 +159,10 @@ Expected: argparse rejects the new options; new help and no-option-message asser
 
 In `_add`, pass `description=args.description` to `Task`. In `_changes`, add `"description": args.description` to the initial `given` dictionary; after the existing due handling, add `changes["description"] = ""` when `args.clear_description` is true. Extend `_NOTHING_TO_UPDATE` with both new long options.
 
-In `_build_parser`, add to `add`:
+In `_build_parser`, add `--description` / `-m` to `add` with default `""` and help `task description; may contain line breaks`.
 
-```python
-add.add_argument(
-    "--description",
-    "-m",
-    default="",
-    help="task description; may contain line breaks",
-)
-```
-
-Add a second, independent mutually exclusive group to `update`:
-
-```python
-description = update.add_mutually_exclusive_group()
-description.add_argument(
-    "--description",
-    "-m",
-    help="new task description; may contain line breaks",
-)
-description.add_argument(
-    "--clear-description",
-    action="store_true",
-    help="remove the description (cannot be used with --description)",
-)
-```
+Add a second, independent mutually exclusive group to `update`. Give `--description` / `-m` the help `new task description; may contain line breaks`.
+Give long-only `--clear-description` the `store_true` action and help `remove the description (cannot be used with --description)`.
 
 Add `description=None` and `clear_description=False` to `done.set_defaults`. Do not change `_update`, its lock scope, or its save/no-op branches.
 
@@ -229,7 +178,7 @@ Expected: all pass. Both spellings store identical descriptions, clear writes `"
 
 - [ ] **Step 5: Record and commit**
 
-Prepend `SUMMARY.md` with RED/GREEN evidence and the namespace/default reasoning. Commit `feat(cli): set and clear task descriptions` with every file named in this task and `SUMMARY.md`.
+Prepend `SUMMARY.md` with RED/GREEN evidence, the namespace/default reasoning, and the approved plan revision. Commit `feat(cli): set and clear task descriptions` with every file named in this task and `SUMMARY.md`.
 
 ### Task 3: Add the Read-Only Show Command
 
@@ -252,72 +201,24 @@ Prepend `SUMMARY.md` with RED/GREEN evidence and the namespace/default reasoning
 
 - [ ] **Step 1: Write failing show and integration tests**
 
-Create `tests/test_cli_show.py` following the imports and `pylint` header of neighboring command test modules. Add:
+Create `tests/test_cli_show.py` following the imports and pylint header of neighboring command test modules. Add:
 
-```python
-def test_show_prints_every_field_with_safe_text(
-    project: Path, capsys: pytest.CaptureFixture[str]
-):
-    save(
-        [
-            _stored(
-                1,
-                "Pay\nrent\u202e",
-                description="First line\nSecond \x1b[2J \u202e",
-                priority=Priority.HIGH,
-                due=NOV_1,
-                date_completed=OCT_5,
-            )
-        ],
-        project,
-    )
+- `test_show_prints_every_field_with_safe_text`: save `_stored(1, "Pay\nrent\u202e", description="First line\nSecond \x1b[2J \u202e", priority=Priority.HIGH, due=NOV_1, date_completed=OCT_5)`. Run `main(["show", "1"])`, assert exit 0, and compare standard output exactly to the example below, including its last newline.
+- `test_show_prints_empty_description_and_missing_dates`: save `_stored(1, "Buy milk")` and run `main(["show", "1"])`. Assert exit 0 and eleven lines, with the third line ending in one space after `Description:`, the sixth line `Due: -`, and the seventh line `Completed: -`.
+- `test_show_of_a_missing_id_uses_the_exact_capitalized_error`: save `_stored(1, "Buy milk")` and run `main(["show", "99"])`. Assert exit 1, empty standard output, `task-tracker: error: No task with ID 99` followed by a newline on standard error, and unchanged file bytes.
 
-    exit_code = main(["show", "1"])
-
-    assert exit_code == 0
-    assert capsys.readouterr().out == (
-        "ID: 1\n"
-        "Name: Pay\\nrent\\u202e\n"
-        "Description: First line\\nSecond \\x1b[2J \\u202e\n"
-        "Created: 2026-10-01T09:00:00\n"
-        "Updated: 2026-10-01T09:00:00\n"
-        "Due: 2026-11-01T00:00:00\n"
-        "Completed: 2026-10-05T00:00:00\n"
-        "Status: DONE\n"
-        "Priority: HIGH\n"
-        "Start: 2026-10-01T09:00:00\n"
-        "Stop: 2026-10-01T09:00:00\n"
-    )
-
-
-def test_show_prints_empty_description_and_missing_dates(
-    project: Path, capsys: pytest.CaptureFixture[str]
-):
-    save([_stored(1, "Buy milk")], project)
-
-    exit_code = main(["show", "1"])
-
-    lines = capsys.readouterr().out.splitlines()
-    assert exit_code == 0
-    assert len(lines) == 11
-    assert lines[2] == "Description: "
-    assert lines[5] == "Due: -"
-    assert lines[6] == "Completed: -"
-
-
-def test_show_of_a_missing_id_uses_the_exact_capitalized_error(
-    project: Path, capsys: pytest.CaptureFixture[str]
-):
-    save([_stored(1, "Buy milk")], project)
-    before = project.read_bytes()
-
-    exit_code = main(["show", "99"])
-    captured = capsys.readouterr()
-
-    assert exit_code == 1
-    assert captured.out == ""
-    assert captured.err == "task-tracker: error: No task with ID 99\n"
-    assert project.read_bytes() == before
+```text
+ID: 1
+Name: Pay\nrent\u202e
+Description: First line\nSecond \x1b[2J \u202e
+Created: 2026-10-01T09:00:00
+Updated: 2026-10-01T09:00:00
+Due: 2026-11-01T00:00:00
+Completed: 2026-10-05T00:00:00
+Status: DONE
+Priority: HIGH
+Start: 2026-10-01T09:00:00
+Stop: 2026-10-01T09:00:00
 ```
 
 The missing-ID test captures standard output and standard error in one `capsys.readouterr()` call; a second call would drain the capture and erase the error being asserted. [G1]
@@ -331,7 +232,7 @@ Extend integration coverage:
 - Parametrize the no-lock test in `test_cli_concurrency.py` over `["list"]` and `["show", "1"]`, rename it to cover read commands, and retain the assertion that `.tasks.json.lock` is absent.
 - Add `["show", "1"]` to the corrupt-file and directory-at-list-path parametrizations in `test_cli_errors.py`, with a `show` ID in each ID list.
 - Add `(["show", "1"], ["first"])` to `_BOTH_COMMANDS` in `test_cli_output.py`, pinning read-only-descriptor and closed-standard-output behavior.
-- In `test_cli_printable.py`, add an ASCII-stdout `show` test with `Task(1, "Zoë ☕", description="Café ☕")`; assert exit 0 and escaped `Name: Zo\xeb \u2615` and `Description: Caf\xe9 \u2615` lines. Add a normal-UTF-8 assertion that a zero-width joiner and wide space in a description remain literal.
+- In `test_cli_printable.py`, add an ASCII-stdout `show` test with `Task(1, "Zoë ☕", description="Café ☕")`. Assert exit 0 and the two lines with the name and description encoded using backslash escapes (`\xeb` for `ë`, `\xe9` for `é`, and `\u2615` for the cup). Add a normal-UTF-8 assertion that a zero-width joiner and wide space in a description remain literal.
 
 - [ ] **Step 2: Run show and integration tests and verify RED**
 
@@ -345,31 +246,10 @@ Expected: new `show` cases fail because argparse rejects the command; the list-d
 
 - [ ] **Step 3: Implement the renderer and parser entry**
 
-Add `_show_task` beside the other command handlers. It calls `tasks = load(path)`, catches `ValueError` only around `find(tasks, args.id)` and rethrows `ValueError(f"No task with ID {args.id}") from None`, then returns these eleven strings without pre-escaping them:
+Add `_show_task` beside the other command handlers. It calls `tasks = load(path)`, catches `ValueError` only around `find(tasks, args.id)` and rethrows `ValueError(f"No task with ID {args.id}") from None`.
+Return eleven `Label: value` strings in the order specified in Global Constraints, without pre-escaping them. Use `isoformat()` for datetimes and `.value` for both enums. Use `-` when `due` or `date_completed` is absent.
 
-```python
-[
-    f"ID: {task.id}",
-    f"Name: {task.name}",
-    f"Description: {task.description}",
-    f"Created: {task.created.isoformat()}",
-    f"Updated: {task.updated.isoformat()}",
-    f"Due: {task.due.isoformat() if task.due else '-'}",
-    f"Completed: {task.date_completed.isoformat() if task.date_completed else '-'}",
-    f"Status: {task.status.value}",
-    f"Priority: {task.priority.value}",
-    f"Start: {task.start.isoformat()}",
-    f"Stop: {task.stop.isoformat()}",
-]
-```
-
-Register after `list` and before `update`:
-
-```python
-show = commands.add_parser("show", help="show every field of one task")
-show.add_argument("id", type=_task_id, help="ID of the task to show")
-show.set_defaults(run=_show_task)
-```
+Register the `show` parser after `list` and before `update`, with help `show every field of one task`. Give it one positional `id`, with type `_task_id` and help `ID of the task to show`. Set its `run` default to `_show_task`.
 
 Do not add `locked` or `save`; `main` already sends the returned lines through `_show`, `_say`, and `_printable`.
 
@@ -424,7 +304,9 @@ In `README.md`:
 
 In `docs/user-guide.md`, add a description to the add flow, a `show 1` walkthrough, update/clear examples, and a plain-language explanation that multiline text is shown with `\n` escapes. Extend common errors with description/clear mutual exclusion and the show missing-ID behavior.
 
-Append `### M14. Task descriptions and a show command (#60)` to `docs/implementation-plan.md`, linking this plan and issue #60. Tick only acceptance criteria proven by Tasks 1–4. Record the four decisions, eleven-line output order, capitalized error, long-only clear option, legacy default, and unchanged no-op/lock architecture. Update the global options constraint with `--description`/`-m` and the long-only exception without rewriting historical M3/M5 decisions.
+Append `### M14. Task descriptions and a show command (#60)` to `docs/implementation-plan.md`, linking this plan and issue #60. Tick only acceptance criteria proven by Tasks 1–4.
+Record the four decisions, eleven-line output order, capitalized error, long-only clear option, legacy default, and unchanged no-op/lock architecture.
+Update the global options constraint with `--description`/`-m` and the long-only exception without rewriting historical M3/M5 decisions.
 
 Update `CLAUDE.md` project state through M14 and issue #60. Update `ARCHITECTURE.md` to name `show` among CLI commands and `list`/`show` among read-only commands that take no lock; no layer boundaries change.
 
@@ -456,21 +338,14 @@ cmp tasks.json conflict-before.json
 uv run --project "$repo" task-tracker show 99
 ```
 
-Expected: add returns 0; show prints `Description: First line\nSecond line` as one escaped line followed by every other field; list has six columns and no description; the unchanged-description command prints `No change` and leaves bytes unchanged; clear prints `Updated`, followed by `Description: `. The Python command removes only the stored description key; the next `show` prints an empty description and both `cmp` calls prove reads and the conflicting update wrote nothing. [G3] The conflicting update exits 2, and missing show prints exactly the capitalized error and returns 1.
+Expected: add returns 0; show prints all fields, including `Description: First line\nSecond line` as one escaped line; list has six columns and no description.
+The unchanged-description command prints `No change` and leaves bytes unchanged; clearing prints `Updated`, and the next show prints `Description:` followed by one space and a newline.
+The Python command removes only the stored description key; the next `show` prints an empty description, and both `cmp` calls prove the read and the conflicting update wrote nothing. [G3]
+The conflicting update exits 2, and missing show prints exactly the capitalized error and returns 1.
 
 - [ ] **Step 4: Run the complete local quality gate**
 
-Return to the repository root and run:
-
-```bash
-cd "$repo"
-uv run pytest --cov=task_tracker --cov-fail-under=95
-uv run ruff check .
-uv run ruff format . --check
-uv run pyright
-uv run pre-commit run --all-files
-uvx ruff==0.15.17 format --config .github/linters/.ruff.toml --check
-```
+Return to the repository root with `cd "$repo"` and run the six local quality-gate commands in [M13 Task 6, Step 4](2026-12-16-m13-version-and-done.md#task-6-update-the-reference-user-guide-and-milestone-record), starting with `uv run pytest --cov=task_tracker --cov-fail-under=95`.
 
 Expected: every command passes and total coverage remains at least 95%. Run super-linter's remaining Python and Markdown checks at CI-pinned versions, using `git ls-files -co --exclude-standard '*.py'` for Python. Include black, flake8, isort, pylint, mypy, markdownlint, Prettier, textlint, codespell, and jscpd; resolve findings introduced by this branch without weakening linter configuration.
 
@@ -482,14 +357,17 @@ Prepend `SUMMARY.md` with documentation, real-command, and quality-gate evidence
 
 - [ ] **Step 6: Push and open the draft pull request**
 
-Confirm `git status --short` is clean and `git log origin/develop..HEAD --oneline` contains the atomic feature and documentation commits. Run `git push -u origin feature/m14-task-descriptions-show`, then open a draft pull request with base `develop` and head `feature/m14-task-descriptions-show`.
+Confirm `git status --short` shows no changes except the pre-existing untracked `.agents/` and `.worktrees/` directories. Confirm `git log origin/develop..HEAD --oneline` contains the atomic feature and documentation commits.
+Run `git push -u origin feature/m14-task-descriptions-show`, then open a draft pull request with base `develop` and head `feature/m14-task-descriptions-show`.
 
 Use title `feat(cli): add task descriptions and show command`. The body must link #60, summarize add/update/clear/show and legacy compatibility, list the full verification commands and real CLI scenario, and note that `list` remains six columns and `start`/`stop` setters remain separate. Return the draft pull-request URL and any checks that could not be run locally.
 
 ## Revision changelog
 
-| Gap | Summary | Where closed |
-| --- | --- | --- |
-| G1 | The exact missing-ID assertion now captures standard output and standard error once. | Task 3, Step 1 |
-| G2 | The no-op test now pairs each stored description with its exact argv. | Task 2, Step 1 |
-| G3 | The real CLI walkthrough now removes the legacy key, compares bytes, checks the conflicting update, and returns to the repository root explicitly. | Task 4, Steps 3–4 |
+| Gap  | Summary                                                                                                                                            | Where closed      |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| G1   | The exact missing-ID assertion now captures standard output and standard error once.                                                               | Task 3, Step 1    |
+| G2   | The no-op test now pairs each stored description with its exact argv.                                                                              | Task 2, Step 1    |
+| G3   | The real CLI walkthrough now removes the legacy key, compares bytes, checks the conflicting update, and returns to the repository root explicitly. | Task 4, Steps 3–4 |
+| Lint | Reference test cases and the existing quality-gate commands without copying their bodies.                                                          | Tasks 1–4         |
+| Help | Inspect the help body after the usage block wraps.                                                                                                 | Task 2, Step 1    |

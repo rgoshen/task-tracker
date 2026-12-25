@@ -1,5 +1,37 @@
 # Summary
 
+## [2026-12-24 17:27] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/helpers.py`, `tests/test_cli_add.py`, `tests/test_cli_update.py`, `tests/test_cli_done.py`
+
+**Summary:**
+`add` and `update` take `--description TEXT` (`-m`), and `update` takes `--clear-description`, which cannot be
+combined with it.
+
+**Rationale:**
+`add` defaults the description to `""`, the field's own default. `update` defaults it to `None`, which
+`Task.update` reads as "keep", and the clear flag turns into `""`. `done` is parser-only and calls the same
+handler, so its namespace supplies the same neutral values (`None` and `False`). `_update`, its lock, and its
+no-op branch are unchanged. The update-help test now looks for rows after the usage block, because the longer
+usage line wraps onto lines that start like a row. RED: 17 focused tests failed (the options were unknown,
+and the help text, no-option message, and `done` namespace lacked them); the `done` preservation test passed
+already, as a guard. GREEN: 103 focused and 73 neighboring tests pass, and the full suite passes (594
+passed, 2 skipped, 100% coverage).
+
+The commit also carries an approved, plan-only revision of the M14 plan. Its quoted test and code blocks
+duplicated the tests the tasks require, and its quality-gate block duplicated the M13 plan, so the CI duplication
+check (jscpd 5.0.10, zero threshold) failed. Following the M13 precedent, the plan now describes the cases and
+links to the existing quality commands instead. It also records the help-test scan of the text after the usage
+block. The CLI design is unchanged. With the CI-pinned tools and upstream configurations, the Python linters,
+jscpd, and the Markdown checks report no findings.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: #60
+
 ## [2026-12-24 17:25] Commit Summary
 
 **Change Type:** Feature

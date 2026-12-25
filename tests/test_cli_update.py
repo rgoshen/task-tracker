@@ -128,8 +128,9 @@ def test_reopening_a_done_task_clears_its_visible_completed_date(
         (["--status", "IN_PROGRESS"], ["-s", "IN_PROGRESS"]),
         (["--due", "2026-12-01"], ["-D", "2026-12-01"]),
         (["--clear-due"], ["-C"]),
+        (["--description", "Details"], ["-m", "Details"]),
     ],
-    ids=["name", "priority", "status", "due", "clear-due"],
+    ids=["name", "priority", "status", "due", "clear-due", "description"],
 )
 def test_each_short_option_leaves_the_same_file_as_its_long_form(
     project: Path, long_form: list[str], short_form: list[str]
@@ -184,6 +185,66 @@ def test_due_and_clear_due_together_exit_2_and_leave_the_file_unchanged(
 
     assert exit_info.value.code == 2
     assert "not allowed with" in capsys.readouterr().err
+    assert project.read_bytes() == before
+
+
+@pytest.mark.usefixtures("fixed_clock")
+def test_clear_description_removes_it(project: Path):
+    save([_stored(1, "Buy milk", description="Details")], project)
+
+    exit_code = main(["update", "1", "--clear-description"])
+
+    assert exit_code == 0
+    assert load(project)[0].description == ""
+
+
+@pytest.mark.parametrize("option", ["--description", "-m"])
+def test_description_and_clear_description_together_exit_2_and_write_nothing(
+    project: Path, capsys: pytest.CaptureFixture[str], option: str
+):
+    save([_stored(1, "Buy milk", description="Details")], project)
+    before = project.read_bytes()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["update", "1", option, "Other", "--clear-description"])
+
+    assert exit_info.value.code == 2
+    assert "not allowed with" in capsys.readouterr().err
+    assert project.read_bytes() == before
+
+
+@pytest.mark.usefixtures("fixed_clock")
+@pytest.mark.parametrize(
+    ("stored_description", "argv"),
+    [("Same", ["--description", "Same"]), ("", ["--clear-description"])],
+    ids=["same-description", "clear-empty"],
+)
+def test_a_description_a_task_already_has_leaves_the_file_unchanged(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    stored_description: str,
+    argv: list[str],
+):
+    save([_stored(1, "Buy milk", description=stored_description)], project)
+    before = _rewrite_by_hand(project)
+
+    exit_code = main(["update", "1", *argv])
+
+    assert exit_code == 0
+    assert capsys.readouterr().out == "No change to task 1: Buy milk\n"
+    assert project.read_bytes() == before
+
+
+def test_an_invalid_utf8_description_exits_1_and_leaves_the_file_unchanged(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_stored(1, "Buy milk")], project)
+    before = _rewrite_by_hand(project)
+
+    exit_code = main(["update", "1", "--description", "bad \udcff"])
+
+    assert exit_code == 1
+    _assert_one_line_error(capsys, "description must be valid UTF-8 text")
     assert project.read_bytes() == before
 
 
@@ -292,7 +353,7 @@ def test_values_a_task_already_has_leave_the_file_unchanged(
 
 NOTHING_TO_UPDATE = (
     "nothing to update: give at least one of --name, --priority, --status, --due, "
-    "--clear-due"
+    "--clear-due, --description, --clear-description"
 )
 
 
@@ -349,6 +410,8 @@ def test_update_help_explains_name_quoting_and_case_insensitive_enums(
         ("--status", "new status"),
         ("--due", "YYYY-MM-DD"),
         ("--clear-due", "remove the due date"),
+        ("--description", "new task description"),
+        ("--clear-description", "remove the description"),
     ],
 )
 def test_update_help_explains_each_argument(
@@ -366,8 +429,12 @@ def test_update_help_explains_each_argument(
         main(["update", "--help"])
 
     lines = capsys.readouterr().out.splitlines()
+    # The rows come after the usage block, which wraps onto lines that can start
+    # with an argument's name too.
     start = next(
-        n for n, line in enumerate(lines) if line.lstrip().startswith(argument)
+        n
+        for n in range(lines.index(""), len(lines))
+        if lines[n].lstrip().startswith(argument)
     )
     row = [lines[start]]
     row += list(takewhile(lambda line: line.startswith(" " * 10), lines[start + 1 :]))

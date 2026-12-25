@@ -78,10 +78,12 @@ def _listed_names(capsys: pytest.CaptureFixture[str]) -> list[str]:
     return [row[-1] for row in _table_rows(capsys.readouterr().out)]
 
 
-def _stored(
+# One keyword per field a test seeds, each optional, so the count is not a burden.
+def _stored(  # pylint: disable=too-many-arguments
     task_id: int,
     name: str,
     *,
+    description: str = "",
     priority: Priority = Priority.LOW,
     due: datetime | None = None,
     date_completed: datetime | None = None,
@@ -94,6 +96,7 @@ def _stored(
         "updated": OCT_1_NINE,
         "start": OCT_1_NINE,
         "stop": OCT_1_NINE,
+        "description": description,
         "priority": priority,
         "status": Status.TO_DO if date_completed is None else Status.DONE,
         "due": due,
