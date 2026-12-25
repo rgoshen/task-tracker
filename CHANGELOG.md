@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0] - 2026-12-25
+
+### Added
+
+- add JSON output for list and show
+- filter and search in list
+- add JSON output for show
+- mention the list filters in the help summary
+- add JSON output for list
+- filter and search in list
+- filter tasks by priority, status, due, and text
+
+### Fixed
+
+- name the scope when a filtered list hides done matches
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
