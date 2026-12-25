@@ -1,5 +1,29 @@
 # Summary
 
+## [2026-12-24 19:28] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`
+
+**Summary:**
+Code-span the one phrase the terminology rule still flagged in the rationale above, so this entry passes
+the same check it describes. A grep for the other flagged terms found no bare occurrences outside code
+spans.
+
+**Rationale:**
+The rule exempts code spans but not quotation marks, and the previous entry quoted the phrase instead of
+code-spanning it.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0, and codespell 2.4.2 pass on the file. The remaining Super-Linter
+error mapped one to one onto this edit.
+
+**References:**
+
+- `TODO.md`: Docs: Add a contributing guide and refresh the agent docs
+- PR #69
+
 ## [2026-12-24 19:20] Commit Summary
 
 **Change Type:** Docs
@@ -12,7 +36,7 @@ summary Scope line in backticks like the earlier entries do, capitalize the Git 
 "filenames" as one word.
 
 **Rationale:**
-The terminology rule flags bare `TODO`, lowercase `git`, and the two-word "file names"; backticks and the
+The terminology rule flags bare `TODO`, lowercase `git`, and the two-word `file names`; backticks and the
 correct spellings satisfy it without changing any meaning.
 
 **Verification:**
