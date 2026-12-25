@@ -35,7 +35,7 @@ The output is one line: the program name and your installed version — `task-tr
 Open a terminal in the folder where you want the list — a project folder, or any folder you choose — and add your first task:
 
 ```bash
-task-tracker add "Buy domain name"
+task-tracker add "Buy domain name" --description "Register it with the registrar"
 Added task 1: Buy domain name
 ```
 
@@ -60,19 +60,19 @@ task-tracker list
 ```bash
 task-tracker show 1
 ID: 1
-Name: Pay rent
-Description: Due from the shared account
+Name: Buy domain name
+Description: Register it with the registrar
 Created: 2026-12-24T09:15:02
 Updated: 2026-12-24T09:15:02
-Due: 2099-01-15T00:00:00
+Due: -
 Completed: -
 Status: TO_DO
-Priority: HIGH
+Priority: LOW
 Start: 2026-12-24T09:15:02
 Stop: 2026-12-24T09:15:02
 ```
 
-The lines appear in this order: ID, Name, Description, Created, Updated, Due, Completed, Status, Priority, Start, and Stop. A task with no due date or no completion date shows `-` in that place. `show` only reads the list, so it never changes the file.
+This is task 1 from the first `add` above. The timestamps are examples: yours show the time you ran the command. The lines appear in this order: ID, Name, Description, Created, Updated, Due, Completed, Status, Priority, Start, and Stop. A task with no due date or no completion date shows `-` in that place, as `Due` does here. `show` only reads the list, so it never changes the file.
 
 Multiline text is shown on one line, with each line break written as `\n`. A description that was entered as `First line`, a line break, then `Second line` prints as `Description: First line\nSecond line`. The text is stored with its line breaks, and the `\n` is only how it is displayed.
 

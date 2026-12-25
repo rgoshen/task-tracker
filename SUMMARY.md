@@ -1,5 +1,31 @@
 # Summary
 
+## [2026-12-24 17:55] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/user-guide.md`, `docs/implementation-plan.md`
+
+**Summary:**
+The user guide's `show 1` example showed "Pay rent", but the guide's first `add` creates task 1 as "Buy domain name", so a reader who follows the guide in order sees a different task. The first `add` now carries a description, and the `show 1` block is the real output for task 1. The M14 record's closing "Issue #60" mention is now a link to the issue.
+
+**Rationale:**
+The later examples already use the numbering of the first three additions: `done 1`, `update 2`, and `delete 3` (the dentist task). Giving task 1 the description keeps those examples and the `show 1` block coherent, without renumbering anything. The guide's `--description` example on task 2 is unchanged.
+
+**Verification:**
+
+- Before: in a fresh directory, the guide's first two `add` commands followed by `show 1` printed `Name: Buy domain name` and an empty `Description:`, exit 0.
+- After: the guide's sequence in a fresh directory: the three `add` commands exit 0 with IDs 1, 2, and 3;
+  `show 1` prints `Name: Buy domain name` and `Description: Register it with the registrar`;
+  `show 2` prints `Pay rent`, its description, due date, and HIGH priority; `show 99` exits 1 with `task-tracker: error: No task with ID 99`; the `done` and `update` examples and `delete 3` produce the lines the guide shows.
+- The guide's `show 1` block matches the real output for task 1 line for line, with the timestamps masked (a script compared the two).
+- Timestamps in the block are marked as examples in the text.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
 ## [2026-12-24 17:50] Commit Summary
 
 **Change Type:** Docs

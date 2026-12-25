@@ -596,4 +596,4 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 - `show` is read-only: it takes no lock and never saves. The write commands keep their no-op check and the `locked(path)` window from load to save (#27).
 - A description that begins with `-` must be given as `--description=TEXT`: argparse reads a separate `-x` value as an option.
 
-Issue #60 stays open until the implementation pull request merges.
+Issue [#60](https://github.com/rgoshen/task-tracker/issues/60) stays open until the implementation pull request merges.
