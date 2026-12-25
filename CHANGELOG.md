@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- add task descriptions and show command
+- show every field of one task
+- set and clear task descriptions
+- update descriptions and read legacy records
+
 ## [0.5.0] - 2026-12-17
 
 ### Added
