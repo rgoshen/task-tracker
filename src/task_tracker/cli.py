@@ -202,8 +202,10 @@ def _list(args: argparse.Namespace, path: Path) -> list[str]:
             value is not None
             for value in (args.priority, args.status, args.due_before, args.search)
         ):
-            # A filter was given, so the emptiness is about the filter, not the
-            # scope: "current tasks" would mislead about what was searched.
+            # A filter was given, so the line names the filter, not the scope
+            # (#61 pins the wording). Plain `list` shows the current tasks
+            # only, so a done match stays hidden without `--all`; the README.md
+            # bullet and the user guide say so.
             return [f"No matching tasks in {path}"]
         # Under `--all` the done tasks count too, so "current" would mislead.
         scope = "tasks" if args.include_done else "current tasks"

@@ -121,7 +121,7 @@ task-tracker list
 task-tracker list --all
 task-tracker list --priority HIGH
 task-tracker list --status DONE
-task-tracker list --due-before 2099-01-15
+task-tracker list --due-before 2099-02-01
 task-tracker list --search milk
 task-tracker list --search buy --priority HIGH
 task-tracker show 1
@@ -150,11 +150,11 @@ Priority and status values are case-insensitive but restricted to the canonical 
 - `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
   Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
-- Four filters narrow `list`, each taking one value, combined with AND: a task must match all of them. The filters run before the current/done split, so the usual order is unchanged.
+- Four filters narrow `list`, each taking one value, combined with AND: a task must match all of them. The filters run before the current/done split, so the usual order is unchanged. They narrow what `list` shows: plain `list` covers the current tasks, so a done task that matches is not shown without `--all`.
   `--priority P` (`-p`) and `--status S` (`-s`) match exactly, case-insensitively like everywhere else. `--due-before DATE` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS` in local time and is exclusive: a task due exactly at that moment does not match, a task with no due date never matches, and past dates are accepted.
   `--search TEXT` (`-S`) is a case-insensitive substring of the name and the description, so `STRASSE` matches `Straße`; the text is used as given, and `--search ""` matches every task. If a search text looks like an option, such as `-x`, write it as `--search=-x`, as for `--description`: argparse reads a separate `-x` as an option and exits with code 2.
   `--status DONE` implies `--all`, so it shows the done tasks without the flag. Giving any filter twice is a bad value, exit code 2, even when both values are identical; `--all` may repeat harmlessly.
-  When a filter matches nothing, `list` prints `No matching tasks in <path>` and exits with code 0. With no filter the messages are unchanged: `No current tasks in <path>` for plain `list`, `No tasks in <path>` for `list --all`.
+  When a filter matches nothing, `list` prints `No matching tasks in <path>` and exits with code 0. With no filter the messages are unchanged: `No current tasks in <path>` for plain `list`, `No tasks in <path>` for `list --all`. In the plain scope the no-match line covers the current tasks only: a done task that matches appears with `--all`.
 - `show ID` prints every field of one stored task in the chosen list, one `Label: value` line each, in this order: `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`. Dates and times are shown as `YYYY-MM-DDTHH:MM:SS`. A missing Due or Completed value shows `-`, and an empty description shows as `Description:` followed by one space.
   Each value is escaped for the terminal, as other output is: a line break in a description is shown as `\n`, so the whole description stays on its `Description:` line, and control and text-direction characters become escapes. Unlike the table, `show` does not replace a literal `|` with `\x7c`; it prints `|`.
   `show` reads the list only: it takes no lock and never saves, so it changes nothing, even while another command is writing.

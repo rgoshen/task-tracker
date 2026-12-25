@@ -1,5 +1,46 @@
 # Summary
 
+## [2026-12-25 00:25] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `cli` (`README.md`, `docs/user-guide.md`, `src/task_tracker/cli.py` comment only)
+
+**Summary:**
+Apply the final whole-branch review's fixes, with no behavior change. The reviewer's Important finding:
+a plain filtered `list` covers the current tasks only, so a done task that matches a filter is silently
+hidden behind `No matching tasks in <path>` — and neither document said so, while both said
+`--search ""` "matches every task". README.md's filter bullet now states the scope twice (the bullet head
+and the no-match line), the user guide's "Narrow the list" section says it beside `--search ""` and beside
+the no-match line, and the `_list` comment that claimed "current tasks" would mislead now says what the
+message is (#61 pins its wording) and points at the documents that give the scope. The review's Minor 3,
+re-graded Important by effect, is fixed in the same pass: the README.md command-reference example ran
+`list --due-before 2099-01-15` against a task due exactly `2099-01-15`, so the example printed the no-match
+line about the exclusive bound documented three lines below it; the bound is now `2099-02-01`, as the user
+guide uses.
+
+**Rationale:**
+The reviewer's "better" option — printing `No matching current tasks in <path>` in the plain scope —
+contradicts the plan's pinned message and issue #61's acceptance line, so the documentation fix is the
+boundary of this branch and the message-wording decision is deferred to the owner; it is raised in the
+pull request's reviewer notes. Every declined-to-judge item and the four deferred minors are ruled on in
+the execution ledger, and the rulings are collected in the hand-off message.
+
+**Verification:**
+No behavior changed: the suite is the same 674 passed, 2 skipped, 100% coverage; ruff check, ruff format,
+and pyright (0 errors) clean. One self-inflicted MD013 line (user-guide paragraph, 447 characters) wrapped
+at sentence boundaries. markdownlint 0.49.0, Prettier 3.8.4, codespell 2.4.2, and textlint 15.7.1
+(in-image, absolute mount) pass on both documents. Real CLI in a fresh directory: `list --due-before
+2099-02-01` shows the task added `--due 2099-01-15`; plain `list --search taxes` over a done "File taxes"
+prints `No matching tasks in <path>` with exit 0 and `--search taxes --all` finds it — exactly the
+documented scope.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 final review fix pass
+
 ## [2026-12-24 23:50] Commit Summary
 
 **Change Type:** Docs
