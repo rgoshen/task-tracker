@@ -601,3 +601,29 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 was needed this time — and the version-consistency gate, the four-platform builds and smoke tests, the
 checksummed assets, the regenerated formula, and the Homebrew installs on the Ubuntu and macOS runners
 verified it. Issue #60 closed at the merge of #67.
+
+### M16. JSON output for list and show (#62)
+
+Branch `feature/62-json-output` (from `develop`). Implementation plan: [superpowers/plans/2026-12-24-m16-json-output.md](superpowers/plans/2026-12-24-m16-json-output.md). The starting `develop` has no filters from #61, and this milestone adds no parallel filtering implementation. This entry is not a ship marker: the release automation closes the milestone.
+
+- [x] `list --json` prints the selected tasks as one JSON array — the same ordering and the same `--all`/`-a` behaviour as the table — and `show ID --json` prints one task as one JSON object. An empty selection is `[]`, not a sentence.
+- [x] Every task is an object with all eleven stored fields; dates are `YYYY-MM-DDTHH:MM:SS` strings, and absent `due` and `date_completed` are `null`. Non-ASCII text is written as UTF-8, not `\uXXXX` escapes, matching the storage file.
+- [x] Errors keep their contract: the one `task-tracker: error:` line on standard error, the exit codes 0/1/2, and standard output carrying the document and nothing else on success.
+- [x] `README.md` documents the field names and shape as a stable interface, and `docs/user-guide.md` carries a working example.
+- [ ] Integration with #61's filters: once they land on `develop`, integrate its commit and exercise a matching filter with `--all`, a DONE selection, and a no-match query through the combined parser, comparing the ordered IDs with the table rows. Recorded as an outstanding cross-issue check on #61; not claimed here.
+
+**Decided (2026-12-24):**
+
+- `--json` is a long-only option of `list` and `show`, per the issue's proposals: `show` exists, so it takes the flag; `add` prints the new task's ID only, so it does not. The other commands refuse the flag with exit code 2.
+- Load and selection happen exactly once, and only the final representation changes: `_list` serializes the same `shown` selection the table renders,
+  so the JSON ordering cannot diverge from it. The records come from `storage.task_record` — the private `_to_record` renamed and made public so
+  `save` and the CLI share one validated conversion — and the public schema is pinned by tests written independently of it.
+- The document is `json.dumps(..., ensure_ascii=False)` plus a newline, encoded as UTF-8 bytes: text stays text, as in the storage file (D1), even when
+  stdout is configured for another encoding. Terminal-unsafe characters that JSON allows literally (DEL, the C1 controls, the separators, the bidi marks)
+  become `\uNNNN` escapes — `_escape`'s `\xNN` form is invalid JSON — so the decoded text is unchanged and nothing drives the terminal.
+- Machine bytes go to stdout's binary buffer through `_write_document`, advancing by the count each write accepts; a write that accepts none (0 or `None`)
+  is an output failure, not a retry. A text-only stream without a buffer takes the decoded string directly. `_show` keeps the one error boundary: the
+  broken pipe stays quiet, a failed write, a refused encoding, or a stopped sink is one diagnostic line and exit 1, and the discard-at-exit recipe now
+  skips descriptorless streams.
+- Compatibility is a promise, not a format lock: adding fields is allowed and consumers ignore unknown keys; removing, renaming, or incompatibly changing a field or its meaning requires a major version. Object key order and whitespace are not public.
+- #61's filters are not implemented here and no parallel filtering is added: the starting `develop` has none, and when #61 lands, its commit integrates and the combined parser gets the parity test (a matching filter with `--all`, a DONE selection, a no-match `[]`). Until then the check stays outstanding on #61.

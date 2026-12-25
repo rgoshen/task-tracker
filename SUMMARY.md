@@ -1,12 +1,24 @@
 # Summary
 
+## [2026-12-24 23:08] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M16 Task 3 — document and verify the JSON interface (issue #62)
+
+**Summary:** README.md gains a Machine-readable JSON output section — invocations, empty array, complete object, eleven fields, streams, ordering, compatibility — with pointers from the list/show bullets, feature 9, and an Options row. The user guide gains a working example, ARCHITECTURE.md the two output paths, the plan the M16 decisions. Examples verified against the real commands.
+
+**Rationale:** The JSON shape is a stable interface for scripts, so it belongs in the product spec with the same care as the table; the milestone record keeps the decisions fresh and defers the #61 parity check rather than claiming it. Prose stays under the repo's 400-character markdownlint line limit.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 22:38] Commit Summary
 
 **Change Type:** Feature
 
 **Scope:** M16 Task 2 — JSON output for `show` (issue #62)
 
-**Summary:** `show ID --json` prints one task as a bare JSON object through the same encoder and record conversion `list --json` uses, branching only after a successful `find` so the missing-ID error is unchanged. The fully populated DONE fixture is extracted to a shared constant, and a round-trip test pins `show 1 --json` against hand-written values and against the matching `list -a --json` element, with `_rewrite_by_hand` proving both commands leave the file alone. `add` refuses the flag (exit 2), invalid IDs still exit 2 during parsing, and both subcommands advertise `--json` in their own help.
+**Summary:** `show ID --json` prints one task as a bare JSON object through the same encoder and record conversion `list --json` uses, branching only after a successful `find`, so the missing-ID error is unchanged. The DONE fixture is now shared, a round-trip test pins the record against literal values and the matching `list -a --json` element, and `add` refuses the flag.
 
 **Rationale:** One task is one record, so the list's contract extends to `show` without a second serializer: shape (object vs array) is the only difference, and the shared `_json_document` keeps the wire format from drifting between the two commands. Error and parse-time contracts are re-pinned for the new flag rather than assumed, because scripts will rely on them staying identical.
 
@@ -18,9 +30,9 @@
 
 **Scope:** M16 Task 1 — JSON output for `list` (issue #62)
 
-**Summary:** `list --json` prints the same selection as the table as one UTF-8 JSON array plus a newline, with `[]` for an empty result and no file changes. Storage's private `_to_record` becomes the public `task_record`, so `save` and the CLI share one validated conversion; the document is written through stdout's binary buffer — or decoded straight to a descriptorless text-only stdout — with terminal-unsafe characters escaped as JSON `\uNNNN`, and write refusals, encoding errors, and broken pipes keep the one-error-line, exit-0/1/2 contract.
+**Summary:** `list --json` prints the same selection as the table as one UTF-8 JSON array plus a newline; empty is `[]`, and reads change no file. Storage's private `_to_record` becomes the public `task_record`, shared by `save` and the CLI; the document goes out through stdout's binary buffer — or decoded, to a text-only stdout — with terminal-unsafe characters escaped as JSON `\uNNNN`.
 
-**Rationale:** Selection happens exactly once and only the representation changes, so JSON ordering and `--all` semantics cannot diverge from the table. `ensure_ascii=False` matches the storage file's text-as-text rule, and `\uNNNN` (not `_escape`'s `\xNN`, which is invalid JSON) keeps the document parseable while staying terminal-safe. The public schema is pinned by tests written independently of `task_record`, so a storage change cannot silently move the interface.
+**Rationale:** Selection happens exactly once and only the representation changes, so JSON ordering and `--all` semantics cannot diverge from the table. `ensure_ascii=False` matches the storage file's text-as-text rule, and `\uNNNN` (not `_escape`'s `\xNN`, which is invalid JSON) keeps the document parseable and terminal-safe. Tests pin the schema independently of `task_record`.
 
 **References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
 

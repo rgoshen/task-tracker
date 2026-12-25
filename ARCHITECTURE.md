@@ -20,14 +20,16 @@ Three layers under `src/task_tracker/`, depending only downward: `domain`, then 
   - `task_list.py` (`next_id`, `find`, `current_tasks`, `done_tasks`).
   - Pure: no file or terminal import.
 - `infrastructure/` — the files:
-  - `storage.py` (`load` and `save`, the atomic JSON write).
+  - `storage.py` (`load` and `save`, the atomic JSON write, and `task_record`, the one conversion from a task to its stored fields, which `save` and the
+    `--json` output share).
   - `location.py` (`list_path`, the one place that chooses the list file, and `_expanded`, the one home-directory lookup for `--global` and a leading `~`;
     `HomeDirectoryError` carries the reason and `main` adds the hint).
   - `locking.py` (`locked`, the exclusive list lock of #27).
   - It may import `domain` and knows nothing of the command line.
 - `cli.py` — `main()`, the parser (`_build_parser`, with the top-level `--version`/`-V`/`-v` option whose `_ShowVersion` action reads the installed distribution
   metadata when the flag is used), the `add`, `list` (with `list --all`), `show`, `update`, `done` (`_update` with `status` defaulted to `DONE`), and `delete` commands, and
-  the terminal output (`_printable`, `_say`, `_show`). `__init__.py` reexports `main` for the `task_tracker:main` entry point.
+  the two output paths: human lines (`_printable`, `_say`) and the `--json` document (`_json_document`, `_write_document`), both printed by `_show`.
+  `__init__.py` reexports `main` for the `task_tracker:main` entry point.
 
 ## Where new code goes
 
@@ -45,6 +47,18 @@ The commands and their tests meet at three names: the tests patch `task_tracker.
 the commands into their own modules would change those targets. The file is still one concern — parse, run one command, print — and `main()` fits on one
 screen. The M8 "Decided" block records the decision, and the Decisions section below links it. The test tree was split by command in #32
 (`tests/test_cli_add.py` and friends), but the patch targets did not move.
+
+## Two output paths
+
+`main` runs one command and `_show` prints the result, and the result has two shapes (#62). Human output is a list of lines, each through `_printable` and
+`_say`: escaped for the terminal, then encoded by the stream. Machine output (`--json`) is one UTF-8 bytes document: `_json_document` serializes the
+selection's `task_record`s with `ensure_ascii=False` — text stays text, as in the storage file — and escapes what is left of `_UNSAFE` as JSON `\uNNNN`,
+because `_escape`'s `\xNN` form is not valid JSON.
+
+`_write_document` writes the bytes to stdout's binary buffer, so an ASCII-configured stdout still receives UTF-8, advancing by the count each write accepts;
+a write that accepts none is an output failure. A text-only stream without a buffer takes the decoded string directly. Both shapes meet at `_show`'s one error
+boundary: a failed write, a refused encoding, or a stopped sink is one `task-tracker: error:` line and exit 1, a broken pipe stays quiet, and the
+discard-at-exit recipe still applies — now skipping streams with no descriptor. Stderr always stays on the human-safe path.
 
 ## Why there is no `Store` protocol
 
@@ -71,5 +85,6 @@ The decisions and their reasons live in `docs/implementation-plan.md`; this file
 - [D5. Task IDs](docs/implementation-plan.md#d5-task-ids)
 - [D6. Dates and times](docs/implementation-plan.md#d6-dates-and-times)
 - [M8. Refactor (the layer decision behind this file)](docs/implementation-plan.md#m8-refactor)
+- [M16. JSON output for list and show (#62)](docs/implementation-plan.md#m16-json-output-for-list-and-show-62)
 
 When the layers change, this file changes in the same pull request.
