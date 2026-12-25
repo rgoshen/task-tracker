@@ -19,7 +19,7 @@
 - Timeline: `created <= start <= stop <= date completed`, with equality allowed at every link.
 - "Current" tasks are `TO_DO` plus `IN_PROGRESS`.
 - The project-level list in the current directory is the default; `--dir PATH` selects another directory and `--global` selects the home list. The two flags are mutually exclusive.
-- Every option has a long and a short form: `--dir`/`-d`, `--global`/`-g`, `--priority`/`-p`, `--due`/`-D`, `--status`/`-s`, `--name`/`-n`, `--all`/`-a`. `-d` and `-D` differ by one Shift, so a slip must fail safe (M7). A letter claimed twice in one parser raises `ArgumentError` when the parser is built.
+- Every option has a long and a short form: `--dir`/`-d`, `--global`/`-g`, `--priority`/`-p`, `--due`/`-D`, `--status`/`-s`, `--name`/`-n`, `--description`/`-m` (M14), `--all`/`-a`. The one exception is `--clear-description`, which is long-only (M14). `-d` and `-D` differ by one Shift, so a slip must fail safe (M7). A letter claimed twice in one parser raises `ArgumentError` when the parser is built.
 - Commits use Conventional Commits with lowercase scopes. `scripts/bump-version.sh` only recognizes scopes matching `[a-z0-9_-]+`, so `feat(CLI):` produces no version bump.
 - From your global CLAUDE.md: tests first, at least 80% coverage on changed code, GitFlow branches, a `TODO.md` entry before each milestone, a `SUMMARY.md` entry before each commit.
 
@@ -572,3 +572,28 @@ platforms — the workflow's interface probe was not pipefail-safe (GitHub runs 
 regenerated formula, and the Homebrew installs verified the release. Not covered in a live run: the old-tag
 branch of the probe (exercised by simulation; it acts only when rebuilding a pre-`v0.5.0` tag). Issue #59
 closed at the merge of #63.
+
+### M14. Task descriptions and a show command (#60)
+
+Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation plan: [superpowers/plans/2026-12-24-m14-descriptions-and-show.md](superpowers/plans/2026-12-24-m14-descriptions-and-show.md). The M5 note that `update` has no option for the description is superseded by this milestone; the M5 entry above keeps its original wording.
+
+- [x] `add NAME --description TEXT` (`-m`) stores the description. Descriptions may be empty or multiline, have no length limit, and keep their text exactly, surrounding whitespace included.
+- [x] `update ID --description TEXT` (`-m`) changes it, and `update ID --clear-description` removes it. The two cannot be combined, as `--due` and `--clear-due` cannot.
+- [x] `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, one `Label: value` line each, with the same escaping as `list`. An absent Due or Completed prints `-`. A missing task prints `task-tracker: error: No task with ID n` and exits 1.
+- [x] Giving a task the description it already has, including clearing an empty one, prints `No change to task ID: NAME`, writes nothing, and leaves `updated` unchanged.
+- [x] A stored record with no `description` key loads as empty and reads never rewrite it. Every other field stays required, and unknown fields stay rejected.
+- [x] `list` and `list --all` keep exactly six columns, so descriptions appear only through `show`. `start` and `stop` get no setters, and `show` displays their stored values.
+- [x] `README.md`, `docs/user-guide.md`, this plan, `CLAUDE.md`, and `ARCHITECTURE.md` describe the feature. Issue #60 is updated and stays open until the pull request merges.
+
+**Decided (2026-12-17 planning session, carried into the plan on 2026-12-24):**
+
+- `--description` and `-m` work on `add` and `update`. `--clear-description` is long-only and cannot be combined with either description spelling on `update`.
+- Descriptions have no length limit and may be empty or multiline. They are stored and printed exactly, and the output escaping of M3 and M4 applies, so a multiline description prints as one escaped line.
+- `list` keeps its six columns. `show` is the one place a description appears in full.
+- `start` and `stop` get no setters. They are stored, and `show` displays them, because it displays every field.
+- `show` prints eleven `Label: value` lines in the order above. Its missing-task error is capitalized, `No task with ID n`; the other commands keep their lowercase `no task` wording.
+- A record with no `description` key loads as `""`; this is the only field with a load-time default, so a corrupt file is still refused.
+- `show` is read-only: it takes no lock and never saves. The write commands keep their no-op check and the `locked(path)` window from load to save (#27).
+- A description that begins with `-` must be given as `--description=TEXT`: argparse reads a separate `-x` value as an option.
+
+Issue #60 stays open until the implementation pull request merges.

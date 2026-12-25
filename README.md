@@ -74,18 +74,22 @@ The program unpacks itself each time it starts, which adds roughly 100–300 ms 
 Open a terminal in the folder where you want your list and use the `task-tracker` command. Put task names that contain spaces in double quotes:
 
 ```bash
-task-tracker add "Pay rent" --priority hIgH --due 2099-01-15
+task-tracker add "Pay rent" --priority hIgH --due 2099-01-15 --description "Due from the shared account"
 task-tracker list
 task-tracker list --all
+task-tracker show 1
 task-tracker done 1
 task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
+task-tracker update 1 -m "New details"
+task-tracker update 1 --clear-description
 task-tracker delete 1
 task-tracker --global add "Renew passport" --priority critical
 task-tracker --dir ~/groceries list
 ```
 
-`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, `done` marks a task done,
-`update` changes a task, and `delete` removes one (after asking you first). With no option, the list is the `tasks.json`
+`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, `show` prints every field of one
+task, including its description, `done` marks a task done, `update` changes a task, and `delete` removes one (after asking
+you first). With no option, the list is the `tasks.json`
 in the current folder; `--global` uses your personal list instead, and `--dir` picks another folder.
 New to the terminal? The [user guide](docs/user-guide.md) walks through a first list step by step. Every command and
 option is described in the [command reference](#command-reference).
@@ -108,11 +112,14 @@ Uninstalling does not remove your task files: `tasks.json` in each project direc
 ### Adding, listing, completing, updating and deleting tasks
 
 ```bash
-task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
+task-tracker add "Pay rent" --priority HIGH --due 2099-01-15 --description "Due from the shared account"
 task-tracker list
 task-tracker list --all
+task-tracker show 1
 task-tracker done 1
 task-tracker update 1 --status DONE
+task-tracker update 1 -m "New details"
+task-tracker update 1 --clear-description
 task-tracker delete 1
 task-tracker --global add "Renew passport"
 task-tracker --dir ~/groceries list
@@ -126,16 +133,23 @@ Priority and status values are case-insensitive but restricted to the canonical 
   `--dir` takes a relative `PATH` from the current directory and expands a leading `~` (a shell does not expand it in `--dir=~/x`). The first `add` creates a missing directory for its owner only (the file is owner-only too); `list` on one that does not exist prints the empty-list message and creates nothing.
   Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
 - `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused, and the date cannot be before today.
+  `--description` (`-m`) sets the task's description. It defaults to empty, has no length limit, and may contain line breaks. The text is stored exactly as given, including any surrounding whitespace, and is shown with `show` (see below).
+  A text that begins with `-`, such as `-x`, must be joined to the option with `=` (`--description=-x`), because argparse would otherwise read it as an option and exit with code 2.
 - `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
-  Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders.
+  Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders. The table does not show descriptions; `show` does.
 - `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
   Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
+- `show ID` prints every field of one stored task in the chosen list, one `Label: value` line each, in this order: `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`. Dates and times are shown as `YYYY-MM-DDTHH:MM:SS`. A missing Due or Completed value shows `-`, and an empty description shows as `Description:` followed by one space.
+  Like the other output, each value is escaped as the `list` names are: a line break in a description is shown as `\n`, so the whole description stays on its `Description:` line. `show` reads the list only: it takes no lock and never saves, so it changes nothing, even while another command is writing.
+  An ID is checked the same way as for `update` and `done`, so a bad value exits with code 2. When no task has the ID, it prints `task-tracker: error: No task with ID N` on standard error and exits with code 1.
 - `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
-  `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), and `--due` (`-D`) change those fields, and `--clear-due` (`-C`) removes the due date. `--due` may be a past date. `--due` and `--clear-due` cannot be given together. `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
-  Giving a task the values it already has changes nothing: the file is not written, `updated` does not move, and the line is `No change to task ID: NAME` (exit code 0). Moving a task to `DONE` sets its date completed to now, or to its stop time if the clock is behind it (after a change of time zone, for one). `updated` likewise never moves back.
-  Moving a `DONE` task to `TO_DO` or `IN_PROGRESS` clears it, and `DONE` to `DONE` keeps the original. `created`, the ID, `description`, `start`, and `stop` cannot be changed by `update`.
-  A change the task rules refuse, or an `update` with no option to change, is refused and the file is left unchanged.
+  `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), `--due` (`-D`), and `--description` (`-m`) change those fields, and `--clear-due` (`-C`) removes the due date. `--clear-description` removes the description and has no short form. `--due` may be a past date. `--due` and `--clear-due` cannot be given together, and `--description` and `--clear-description` cannot be given together.
+  `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
+  Giving a task the values it already has changes nothing: the file is not written, `updated` does not move, and the line is `No change to task ID: NAME` (exit code 0). This includes `--clear-description` on a task whose description is already empty.
+  Moving a task to `DONE` sets its date completed to now, or to its stop time if the clock is behind it (after a change of time zone, for one). `updated` likewise never moves back.
+  Moving a `DONE` task to `TO_DO` or `IN_PROGRESS` clears it, and `DONE` to `DONE` keeps the original. `created`, the ID, `start`, and `stop` cannot be changed by `update`.
+  A change the task rules refuse, or an `update` with no option to change (give at least one of `--name`, `--priority`, `--status`, `--due`, `--clear-due`, `--description`, or `--clear-description`), is refused and the file is left unchanged.
 - `done ID` marks one stored task done: it is the short form of `update ID --status DONE`, routed through the same
   handler, so nothing about the two can diverge. The success line is the same `Updated task ID: NAME`; the completion
   date is set the same way (now, or the task's stop time if the clock is behind it).
@@ -150,14 +164,15 @@ Priority and status values are case-insensitive but restricted to the canonical 
   If the task changed or was removed while the prompt was open, nothing is deleted and the command exits with code 1.
 - Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local
   date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, an extra
-  argument a command does not take, such as a second ID after `done`, `--due` given with `--clear-due`, `--dir` given
-  with `--global`, an empty `--dir`, or `--global` or `--dir` after the command).
-  1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
+  argument a command does not take, such as a second ID after `done`, `--due` given with `--clear-due`, `--description`
+  given with `--clear-description`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the
+  command).
+  1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, including `show`, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
   a home directory that cannot be found or is not an absolute path, for `--global` or for the `~` of a `--dir`, or a `~name` with no such user).
   An error prints one line on standard error and never a traceback.
 - `add`, `update`, `done` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update`, `done` and `list` finish with exit code 0.
   `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
-- Two `add`, `update`, `done` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` takes no lock, because a save replaces
+- Two `add`, `update`, `done` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` and `show` take no lock, because a save replaces
   the file in one step, and `delete` holds no lock while its prompt waits on a person.
 
 ## Technical reference
@@ -166,7 +181,7 @@ The rest of this section is the specification the program is built to, for anyon
 
 ### How it works
 
-`task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Six commands do the work — `add`, `list`, `list --all`, `update`, `done`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
+`task-tracker` is a task list for the terminal. Each directory can hold its own list (`tasks.json`); `--global` uses one list in your home directory (`~/.task-tracker/tasks.json`), and `--dir PATH` picks any other directory. Seven commands do the work — `add`, `list`, `list --all`, `show`, `update`, `done`, and `delete` — with statuses (`TO_DO`, `IN_PROGRESS`, `DONE`) and priorities (`CRITICAL`, `HIGH`,
 `MEDIUM`, `LOW`). Lists are plain JSON, saves are atomic, and concurrent writes serialise through a lock, so a list is safe to share and to keep in a repository.
 
 ### Requirements
@@ -191,7 +206,7 @@ The rest of this section is the specification the program is built to, for anyon
 - Task object
   - ID (auto gen: highest existing ID + 1) (required)
   - task name (string) (required)
-  - task description (string, default empty)
+  - task description (string, default empty, no length limit, may contain line breaks; a record stored before this field existed loads as empty, and reading it never rewrites the file)
   - created date (datetime, set by the tool when the task is added; never given by the user)
   - updated date (datetime, set by the tool when the task is added and each time it changes; never given by the user)
   - due date (datetime, default null; tasks without one sort last)
@@ -211,22 +226,25 @@ The rest of this section is the specification the program is built to, for anyon
 5. user should be able to create a new task using the `add` command
 6. user should be able update a created task using the `update` command
 7. user should be able to delete a created task using the `delete` command, after a confirmation prompt that shows the task name
+8. user should be able to set a task's description with `add` or `update`, clear it with `update --clear-description`, and read every field of one task with `show`
 
 ### Options
 
-Every option has a long and a short form; `--version` has two short forms.
+Every option has a long and a short form, except `--clear-description`, which is long-only. `--version` has two short forms.
 
-| Long          | Short      |
-| ------------- | ---------- |
-| `--dir PATH`  | `-d`       |
-| `--global`    | `-g`       |
-| `--version`   | `-V`, `-v` |
-| `--priority`  | `-p`       |
-| `--due`       | `-D`       |
-| `--status`    | `-s`       |
-| `--name`      | `-n`       |
-| `--all`       | `-a`       |
-| `--clear-due` | `-C`       |
+| Long                  | Short      |
+| --------------------- | ---------- |
+| `--dir PATH`          | `-d`       |
+| `--global`            | `-g`       |
+| `--version`           | `-V`, `-v` |
+| `--priority`          | `-p`       |
+| `--due`               | `-D`       |
+| `--status`            | `-s`       |
+| `--name`              | `-n`       |
+| `--description`       | `-m`       |
+| `--all`               | `-a`       |
+| `--clear-due`         | `-C`       |
+| `--clear-description` | -          |
 
 ### App requirements
 

@@ -1,5 +1,35 @@
 # Summary
 
+## [2026-12-24 17:50] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `ARCHITECTURE.md`, and issue #60
+
+**Summary:**
+Documents `--description`/`-m` on `add` and `update`, the long-only `--clear-description`, the read-only `show ID`, and the legacy-record default in `README.md`, the user guide, the M14 milestone record, CLAUDE.md, and ARCHITECTURE.md. Issue #60 replaces its open questions with the four decisions, ticks the six criteria the tests and real CLI runs prove, and stays open until the pull request merges.
+
+**Rationale:**
+The plan keeps its historical M5 wording, and M14 supersedes its no-description note, so the milestone record stays accurate. The option table names `--clear-description` as the one long-only option. Example output comes from real runs, not from the design: the `show` block, an empty description printed as `Description:` and one space, and the exit 2 and exit 1 errors.
+`README.md` also notes that a value beginning with `-` needs `--description=VALUE`, because argparse otherwise rejects it with exit 2.
+
+**Verification:**
+
+- Documentation RED before edits: all five Step 1 checks exited 1. GREEN after edits: all five exit 0.
+- Real CLI, fresh temp root, `uv run --project`: `add -m` with a two-line text exits 0 and `show 1` prints `Description: First line\nSecond line`;
+  `list` prints six columns; `update --description` with the same text prints `No change` and `cmp` proves the file unchanged; `--clear-description` prints `Updated`; a legacy record without `description` shows an empty description with `cmp` unchanged; `--description x --clear-description` exits 2 with `cmp` unchanged; `show 99` exits 1 with `task-tracker: error: No task with ID 99`.
+- Byte checks: an empty description prints `Description:` and one space, then a newline; `show` prints 11 lines; a description holding an escape and trailing spaces prints one escaped line; a missing task writes zero bytes to standard output.
+- Quality gates: pytest 620 passed, 2 skipped, total coverage 100%;
+  ruff check, ruff format --check, pyright, pre-commit, and ruff 0.15.17 format check all pass.
+  Remaining CI-pinned Python checks (black, flake8, isort, pylint 10.00/10, mypy) pass on the 38 files from `git ls-files -co --exclude-standard '*.py'`.
+  Markdownlint, Prettier, textlint, and codespell pass on the tracked Markdown outside `.claude/`, which super-linter excludes. jscpd reports 0 clones on a clean snapshot of the tracked files.
+- Fixes in this commit: three `README.md` bullets over markdownlint's 400-character limit were wrapped, and Prettier realigned the options table.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
 ## [2026-12-24 18:00] Commit Summary
 
 **Change Type:** Feature

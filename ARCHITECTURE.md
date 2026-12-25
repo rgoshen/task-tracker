@@ -26,7 +26,7 @@ Three layers under `src/task_tracker/`, depending only downward: `domain`, then 
   - `locking.py` (`locked`, the exclusive list lock of #27).
   - It may import `domain` and knows nothing of the command line.
 - `cli.py` — `main()`, the parser (`_build_parser`, with the top-level `--version`/`-V`/`-v` option whose `_ShowVersion` action reads the installed distribution
-  metadata when the flag is used), the `add`, `list` (with `list --all`), `update`, `done` (`_update` with `status` defaulted to `DONE`), and `delete` commands, and
+  metadata when the flag is used), the `add`, `list` (with `list --all`), `show`, `update`, `done` (`_update` with `status` defaulted to `DONE`), and `delete` commands, and
   the terminal output (`_printable`, `_say`, `_show`). `__init__.py` reexports `main` for the `task_tracker:main` entry point.
 
 ## Where new code goes
@@ -58,7 +58,7 @@ What a second storage backend would trip on first, from the M8 analysis:
 - `Path` is the store handle: `main`, every command, and the message an empty list prints (`No tasks in <path>`) all carry a `Path`, not a store.
 - `main` catches only `ValueError` and `OSError`; `sqlite3.Error` is neither, so a second backend's errors would escape as tracebacks.
 - Every command loads and saves the whole list. #27's lock serialises writers — `add`, `update`, `done` and `delete` hold `locked(path)` from load to save, and
-  `list` takes none — but the whole-list load-change-save shape stays.
+  `list` and `show` take none — but the whole-list load-change-save shape stays.
 
 ## Decisions
 
