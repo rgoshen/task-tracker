@@ -1,5 +1,43 @@
 # Summary
 
+## [2026-12-24 22:20] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `cli` (`src/task_tracker/cli.py`, `tests/test_cli_list_filters.py`, `tests/test_cli_location.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_errors.py`)
+
+**Summary:**
+M15 (issue #61), Task 2: the four `list` filters wired to Task 1's `filter_tasks`. `--priority`/`-p` and
+`--status`/`-s` take a case-insensitive enum label through the existing `_enum_label` + canonical `choices`;
+`--due-before`/`-D` reuses `_DUE_OPTION` (type `_due`, metavar `DATETIME`) with an exclusive-bound help;
+`--search`/`-S` takes TEXT. A new `_Once` argparse action refuses a repeated filter with exit 2, even when
+both values are identical; `--all` keeps its harmless repetition. `_list` filters first, then splits with the
+unchanged `current_tasks`/`done_tasks`, so the usual order holds; `--status DONE` implies `--all`. With at
+least one filter and nothing shown, the command prints exactly `No matching tasks in <path>` and exits 0;
+the no-filter messages stay byte for byte. `list` takes no lock and never saves.
+
+**Rationale:**
+Short forms: `-p`/`-s` match `add`/`update`; `-D` reuses the `add --due`/`update --due` letter with the
+option renamed to `--due-before`; `-S` is the only free Shift pair next to `-s` (both read-only). The
+`_Once` action keeps "one value per filter" a parse-time refusal, so a bad value exits 2 before any file
+access — pinned by the corrupt-file-plus-bad-value test. `--status DONE` implies `--all` per the issue
+proposal, so it searches the done half instead of silently matching nothing. Default argparse abbreviation
+stays: `--due` uniquely abbreviates `--due-before` on `list` (accepted, pinned); `--s` is ambiguous
+(`--status`/`--search`) and exits 2 (pinned).
+
+**Verification:**
+RED watched: 45 failures across the four touched test modules, all for the expected reasons — argparse
+rejects the new options (`unrecognized arguments`, exit 2 where 0 is expected, missing reason text on the
+bad-value cases); no import or fixture errors. GREEN: the four modules 125 passed; the neighbors
+(`test_cli_list.py`, `test_cli_output.py`, `test_cli_printable.py`, `test_architecture.py`) 161 passed;
+ruff check, ruff format --check, and pyright clean.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 2
+
 ## [2026-12-24 21:55] Commit Summary
 
 **Change Type:** Feature
