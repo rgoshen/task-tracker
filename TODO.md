@@ -1,5 +1,36 @@
 # TODO
 
+## [2026-12-24] Feature: M15 filter and search in list (plan)
+
+**Objective:**
+Plan issue #61: let a person narrow a long list with `list --priority P`, `list --status S`,
+`list --due-before DATE`, and `list --search TEXT`, combined with AND, in the usual order. This
+commit records the plan only; implementation follows it task by task.
+
+**Approach:**
+Follow `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`: one pure rule `filter_tasks`
+in `domain/task_list.py`, four options and a repeat-refusing argparse action on the `list`
+subparser, wiring in `_list` that filters before the unchanged current/done split, then a
+documentation-sync task covering `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`,
+`CLAUDE.md`, `ARCHITECTURE.md`, `AGENTS.md`, and issue #61, then the full quality gate and a draft
+pull request into `develop`. The issue's four proposals are adopted: `--status DONE` implies
+`--all`; `--search` also reads descriptions because #60 shipped in `v0.6.0`; options cannot
+repeat; `--due-before` is exclusive and no `--due-after` is built. New decisions: short forms
+`-p`/`-s`/`-D`/`-S`, `casefold` substring matching, empty search matches everything, and
+`No matching tasks in <path>` only when a filter was given.
+
+**Tests:**
+No product code in this commit. The plan pins failing-first tests: domain filter rules
+(`tests/test_task_list.py`), a new `tests/test_cli_list_filters.py` for the command behavior, and
+extensions to the concurrency and error parametrizations. The CI gate stays total coverage ≥ 95%.
+
+**Risks & Trade-offs:**
+Adopting the description-search proposal amends the issue's acceptance criterion, so Task 3
+updates issue #61 itself. `-D` means `--due` on `add`/`update` but `--due-before` on `list`, and
+`-s`/`-S` differ by one Shift; both are read-only on `list`, so a slip changes the view but never
+writes, and the README documents the pairing. Default argparse abbreviation makes `list --due`
+mean `--due-before`; the plan pins and documents that instead of special-casing it.
+
 ## [2026-12-24] Docs: Close M14 in the plan record
 
 **Objective:**

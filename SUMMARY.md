@@ -1,5 +1,37 @@
 # Summary
 
+## [2026-12-24 21:26] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+Plan M15 (issue #61): `list --priority`, `--status`, `--due-before`, and `--search` filters, combined with AND.
+The plan adds one pure rule, `filter_tasks`, to `domain/task_list.py`, four options and a repeat-refusing argparse
+action to the `list` subparser, and the `No matching tasks in <path>` message when a filter matches nothing. A
+dedicated documentation-sync task covers `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`,
+`CLAUDE.md`, `ARCHITECTURE.md`, `AGENTS.md`, and issue #61. A separate agent ran the spec-gap-auditor skill: nine
+findings (none Material, 3 Should-fix, 4 Minor, 2 Note), all accepted and closed in the plan's revision changelog.
+
+**Rationale:**
+The issue's own proposals answer its open questions: `--status DONE` implies `--all`; search reads descriptions too,
+because #60 shipped in `v0.6.0`; options cannot repeat; `--due-before` is exclusive and no `--due-after` is built.
+New decisions are recorded with rationale: short forms `-p`/`-s`/`-D`/`-S`, casefolded substring matching, empty
+search matching everything, and filtering before the unchanged current/done split. The audit fixes make the
+failing-first steps executable (collection-error RED, reason-specific bad-value assertions) and pin the documented
+abbreviation and parse-order behavior.
+
+**Verification:**
+markdownlint 0.49.0 (repository config), Prettier 3.8.4, codespell 2.4.2, and pre-commit pass on the changed files.
+The auditor verified helper signatures, the extended parametrizations, the M13 anchor, and the current CLI's exit
+behavior empirically. No product code changes; the plan's tasks carry the test-first verification.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+
 ## [2026-12-24 20:05] Commit Summary
 
 **Change Type:** Docs
