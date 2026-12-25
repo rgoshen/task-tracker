@@ -176,3 +176,34 @@ def test_text_that_standard_output_cannot_encode_is_shown_as_escapes(
     listed = buffer.getvalue().decode("ascii")
     assert exit_code == 0
     assert _table_rows(listed) == [["1", "TO_DO", "LOW", "-", "-", r"Zo\xeb \u2615"]]
+
+
+def test_show_text_that_standard_output_cannot_encode_is_shown_as_escapes(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+):
+    save([Task(1, "Zoë ☕", description="Café ☕")], project)
+    buffer = io.BytesIO()
+    stdout = io.TextIOWrapper(buffer, encoding="ascii")
+    monkeypatch.setattr(sys, "stdout", stdout)
+
+    exit_code = main(["show", "1"])
+
+    stdout.flush()
+    shown = buffer.getvalue().decode("ascii").splitlines()
+    assert exit_code == 0
+    # The word cut short by the escape is not a typo.
+    assert shown[1:3] == [
+        r"Name: Zo\xeb \u2615",
+        r"Description: Caf\xe9 \u2615",  # codespell:ignore caf
+    ]
+
+
+def test_show_leaves_a_joiner_and_a_wide_space_in_a_description_as_they_are(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    description = "family 👨\u200d👩 full\u3000width"
+    save([Task(1, "x", description=description)], project)
+
+    main(["show", "1"])
+
+    assert capsys.readouterr().out.split("\n")[2] == f"Description: {description}"

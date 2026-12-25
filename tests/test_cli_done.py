@@ -49,6 +49,19 @@ def test_done_is_the_update_handler_with_only_status_supplied():
     assert args.priority is None
     assert args.due is None
     assert args.clear_due is False
+    assert args.description is None
+    assert args.clear_description is False
+
+
+@pytest.mark.usefixtures("fixed_clock")
+def test_done_preserves_the_description(project: Path):
+    save([_stored(1, "Buy milk", description="Keep me")], project)
+
+    exit_code = main(["done", "1"])
+
+    stored = load(project)[0]
+    assert exit_code == 0
+    assert (stored.status, stored.description) == (Status.DONE, "Keep me")
 
 
 @pytest.mark.usefixtures("fixed_clock")

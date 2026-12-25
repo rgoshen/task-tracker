@@ -1,5 +1,224 @@
 # Summary
 
+## [2026-12-24 18:19] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M14 description input and review records
+
+**Summary:**
+Document that `--d` after `add` or `update`, and `--clear` after `update`, now exit 2 as ambiguous.
+Explain how to enter a real line break, why `show` looks the same for a literal `\n`, and where command-line
+argument limits apply. Correct the two earlier summary headings to the times of `719a2f2` and `f94bff6`.
+
+**Rationale:**
+The full due-date flags are unchanged. The program preserves description text, while the shell and operating
+system can limit input size and `show` uses the shared terminal escaping.
+
+**Verification:**
+Reproduced all three ambiguous options and checked that literal and real line breaks stay distinct in
+`tasks.json`. Ran the new multiline example and verified its `show` output and stored text.
+
+**References:**
+
+- `TODO.md`: Fix: Address M14 review comments
+- PR #67
+
+## [2026-12-24 18:18] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** CLI and task tests
+
+**Summary:**
+Give the four required timestamps in the `show` output test distinct stored values. Rename the test for missing
+required fields and the shared output-test mark, and list all four ID command tests in the `BAD_ID_CASES` comment.
+
+**Rationale:**
+Distinct timestamps turn an accidental field swap into an observable output mismatch. The names now reflect
+which fields `Task.restore` requires and which tests use the shared cases.
+
+**Verification:**
+In a scratch copy with the Created/Updated and Start/Stop values swapped, the old assertion passed and the
+revised assertion failed. The unchanged product code passed all 190 focused tests.
+
+**References:**
+
+- `TODO.md`: Fix: Address M14 review comments
+- PR #67
+
+## [2026-12-24 17:58] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `CLAUDE.md`, `docs/user-guide.md`, `docs/implementation-plan.md`
+
+**Summary:**
+Eight documentation accuracy fixes from the final whole-branch review, with no change to tests, runtime code, issue #60, or historical notes.
+The leading-dash rule is now conditional: a value that looks like an option, such as `-x`, needs `--description=-x`, and a separate `-1` is accepted.
+`show` is described as terminal-escaped display, with a literal `|` printed as `|` (the table alone uses `\x7c`).
+The M14 record separates exact storage from escaped display.
+The closed-stdout examples include `show`, which exits 0.
+Legacy records are described as records with no `description` key.
+CLAUDE.md now says eight features exist, and the exit-1 list names `show` and invalid UTF-8 descriptions clearly.
+The `show` walkthrough's timestamps are marked as the time of the add, not the time `show` ran.
+
+**Rationale:**
+Each statement was checked on the real CLI before it was written:
+`add -m -1` exits 0 while `--description -x` exits 2 and `--description=-x` exits 0;
+`show` prints `Description: a|b` while `list` escapes `|` in the name cell;
+`show` exits 0 with standard output closed; a description that is not valid UTF-8 exits 1.
+The walkthrough is a sample, so its `Created`, `Updated`, `Start`, and `Stop` values are examples of the add-time output.
+
+**Verification:**
+
+- Real CLI checks listed above, in a fresh temp directory.
+- Pinned markdownlint, Prettier, textlint, and codespell on the tracked Markdown outside `.claude/`, and pre-commit on the final staged state.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
+## [2026-12-24 17:55] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/user-guide.md`, `docs/implementation-plan.md`
+
+**Summary:**
+The user guide's `show 1` example showed "Pay rent", but the guide's first `add` creates task 1 as "Buy domain name", so a reader who follows the guide in order sees a different task. The first `add` now carries a description, and the `show 1` block is the real output for task 1. The M14 record's closing "Issue #60" mention is now a link to the issue.
+
+**Rationale:**
+The later examples already use the numbering of the first three additions: `done 1`, `update 2`, and `delete 3` (the dentist task). Giving task 1 the description keeps those examples and the `show 1` block coherent, without renumbering anything. The guide's `--description` example on task 2 is unchanged.
+
+**Verification:**
+
+- Before: in a fresh directory, the guide's first two `add` commands followed by `show 1` printed `Name: Buy domain name` and an empty `Description:`, exit 0.
+- After: the guide's sequence in a fresh directory: the three `add` commands exit 0 with IDs 1, 2, and 3;
+  `show 1` prints `Name: Buy domain name` and `Description: Register it with the registrar`;
+  `show 2` prints `Pay rent`, its description, due date, and HIGH priority; `show 99` exits 1 with `task-tracker: error: No task with ID 99`; the `done` and `update` examples and `delete 3` produce the lines the guide shows.
+- The guide's `show 1` block matches the real output for task 1 line for line, with the timestamps masked (a script compared the two).
+- Timestamps in the block are marked as examples in the text.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
+## [2026-12-24 17:50] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `ARCHITECTURE.md`, and issue #60
+
+**Summary:**
+Documents `--description`/`-m` on `add` and `update`, the long-only `--clear-description`, the read-only `show ID`, and the legacy-record default in `README.md`, the user guide, the M14 milestone record, CLAUDE.md, and ARCHITECTURE.md. Issue #60 replaces its open questions with the four decisions, ticks the six criteria the tests and real CLI runs prove, and stays open until the pull request merges.
+
+**Rationale:**
+The plan keeps its historical M5 wording, and M14 supersedes its no-description note, so the milestone record stays accurate. The option table names `--clear-description` as the one long-only option. Example output comes from real runs, not from the design: the `show` block, an empty description printed as `Description:` and one space, and the exit 2 and exit 1 errors.
+`README.md` also notes that a value beginning with `-` needs `--description=VALUE`, because argparse otherwise rejects it with exit 2.
+
+**Verification:**
+
+- Documentation RED before edits: all five Step 1 checks exited 1. GREEN after edits: all five exit 0.
+- Real CLI, fresh temp root, `uv run --project`: `add -m` with a two-line text exits 0 and `show 1` prints `Description: First line\nSecond line`;
+  `list` prints six columns; `update --description` with the same text prints `No change` and `cmp` proves the file unchanged; `--clear-description` prints `Updated`; a legacy record without `description` shows an empty description with `cmp` unchanged; `--description x --clear-description` exits 2 with `cmp` unchanged; `show 99` exits 1 with `task-tracker: error: No task with ID 99`.
+- Byte checks: an empty description prints `Description:` and one space, then a newline; `show` prints 11 lines; a description holding an escape and trailing spaces prints one escaped line; a missing task writes zero bytes to standard output.
+- Quality gates: pytest 620 passed, 2 skipped, total coverage 100%;
+  ruff check, ruff format --check, pyright, pre-commit, and ruff 0.15.17 format check all pass.
+  Remaining CI-pinned Python checks (black, flake8, isort, pylint 10.00/10, mypy) pass on the 38 files from `git ls-files -co --exclude-standard '*.py'`.
+  Markdownlint, Prettier, textlint, and codespell pass on the tracked Markdown outside `.claude/`, which super-linter excludes. jscpd reports 0 clones on a clean snapshot of the tracked files.
+- Fixes in this commit: three `README.md` bullets over markdownlint's 400-character limit were wrapped, and Prettier realigned the options table.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
+## [2026-12-24 17:44] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/`
+
+**Summary:**
+`show ID` prints every field of one task as eleven `Label: value` lines. It reads the list without saving or
+locking, and a task with no due date or date completed shows `-` there.
+
+**Rationale:**
+`_show_task` returns the values unescaped, because `main` already sends every line through the one escaping
+path, so a multiline description stays on one line. `find` keeps its lowercase `no task` message for the other
+commands; `show` replaces only that `ValueError` with `No task with ID n`, and errors from `load` pass through.
+
+RED: 24 focused tests failed because `show` was not a command; the list-has-no-description tests passed
+already, as guards. GREEN: 169 focused tests pass, and the full suite passes (620 passed, 2 skipped, 100%
+coverage).
+
+The no-lock test never changed into its temporary directory, so `list` read the directory pytest ran from and
+the test could not fail. It now uses the `project` fixture, and was checked to fail when a lock is added to
+`show`.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
+## [2026-12-24 17:27] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/helpers.py`, `tests/test_cli_add.py`, `tests/test_cli_update.py`, `tests/test_cli_done.py`
+
+**Summary:**
+`add` and `update` take `--description TEXT` (`-m`), and `update` takes `--clear-description`, which cannot be
+combined with it.
+
+**Rationale:**
+`add` defaults the description to `""`, the field's own default. `update` defaults it to `None`, which
+`Task.update` reads as "keep", and the clear flag turns into `""`. `done` is parser-only and calls the same
+handler, so its namespace supplies the same neutral values (`None` and `False`). `_update`, its lock, and its
+no-op branch are unchanged. The update-help test now looks for rows after the usage block, because the longer
+usage line wraps onto lines that start like a row. RED: 17 focused tests failed (the options were unknown,
+and the help text, no-option message, and `done` namespace lacked them); the `done` preservation test passed
+already, as a guard. GREEN: 103 focused and 73 neighboring tests pass, and the full suite passes (594
+passed, 2 skipped, 100% coverage).
+
+The commit also carries an approved, plan-only revision of the M14 plan. Its quoted test and code blocks
+duplicated the tests the tasks require, and its quality-gate block duplicated the M13 plan, so the CI duplication
+check (jscpd 5.0.10, zero threshold) failed. Following the M13 precedent, the plan now describes the cases and
+links to the existing quality commands instead. It also records the help-test scan of the text after the usage
+block. The CLI design is unchanged. With the CI-pinned tools and upstream configurations, the Python linters,
+jscpd, and the Markdown checks report no findings.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: #60
+
+## [2026-12-24 17:25] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/domain/task.py`, `tests/test_task.py`, `tests/test_storage.py`, `TODO.md`, the M14 plan
+
+**Summary:**
+`Task.update` takes a `description` (`None` keeps the current value; any string, `""` included, replaces it),
+and `Task.restore` defaults an omitted `description` key to `""` without mutating the caller's record.
+
+**Rationale:**
+The default is limited to `description` so that any other missing field, or an unknown one, still marks a
+corrupt record. `storage.py` is unchanged because `load` validates through `Task.restore`, and a load writes
+nothing. Description updates reuse the existing validation, rollback, timestamp, and no-op logic. RED: 5 new
+tests failed (restore and load with `missing field(s): description`, the three update tests with `TypeError`
+on the keyword). GREEN: the 204 focused tests pass, and the full suite passes (580 passed, 2 skipped, 100%
+coverage).
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: #60
+
 ## [2026-12-17 15:20] Commit Summary
 
 **Change Type:** Docs
