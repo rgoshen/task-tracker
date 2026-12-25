@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-24 20:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `SUMMARY.md`
+
+**Summary:**
+Capitalize the one word Super-Linter's terminology rule flagged in the M14 close paragraph: the Linux
+runner OS name now starts with a capital letter, matching the document's other mentions.
+
+**Rationale:**
+The rule requires the capitalized form in prose; the two historical `ubuntu-latest` mentions are the CI
+runner label inside a hyphenated compound, which the rule has never flagged.
+
+**Verification:**
+The single CI error mapped one to one onto this edit (`docs/implementation-plan.md` line 602), and
+Prettier, markdownlint, and codespell still pass on the changed files.
+
+**References:**
+
+- `TODO.md`: Docs: Close M14 in the plan record
+- PR #70
+
 ## [2026-12-24 20:01] Commit Summary
 
 **Change Type:** Docs

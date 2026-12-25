@@ -599,5 +599,5 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 
 **Closed (2026-12-24):** met by `v0.6.0`. The release ran cleanly on its first dispatch — no workflow fix
 was needed this time — and the version-consistency gate, the four-platform builds and smoke tests, the
-checksummed assets, the regenerated formula, and the Homebrew installs on the ubuntu and macOS runners
+checksummed assets, the regenerated formula, and the Homebrew installs on the Ubuntu and macOS runners
 verified it. Issue #60 closed at the merge of #67.
