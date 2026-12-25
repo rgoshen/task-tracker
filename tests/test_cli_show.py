@@ -75,13 +75,16 @@ def test_show_prints_empty_description_and_missing_dates(
     assert lines[6] == "Completed: -"
 
 
+@pytest.mark.parametrize(
+    "argv", [["show", "99"], ["show", "99", "--json"]], ids=["table", "json"]
+)
 def test_show_of_a_missing_id_uses_the_exact_capitalized_error(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
 ):
     save([_stored(1, "Buy milk")], project)
     before = project.read_bytes()
 
-    exit_code = main(["show", "99"])
+    exit_code = main(argv)
 
     captured = capsys.readouterr()
     assert exit_code == 1
@@ -93,17 +96,20 @@ def test_show_of_a_missing_id_uses_the_exact_capitalized_error(
 @pytest.mark.parametrize(
     "text", [text for _, text in BAD_ID_CASES], ids=[name for name, _ in BAD_ID_CASES]
 )
+@pytest.mark.parametrize("flag", [[], ["--json"]], ids=["table", "json"])
 def test_show_rejects_an_id_that_is_not_a_positive_whole_number(
-    project: Path, capsys: pytest.CaptureFixture[str], text: str
+    project: Path, capsys: pytest.CaptureFixture[str], text: str, flag: list[str]
 ):
     save([_stored(1, "Buy milk")], project)
     before = project.read_bytes()
 
     with pytest.raises(SystemExit) as exit_info:
-        main(["show", text])
+        main(["show", text, *flag])
 
+    captured = capsys.readouterr()
     assert exit_info.value.code == 2
-    assert "whole number" in capsys.readouterr().err
+    assert "whole number" in captured.err
+    assert captured.out == ""
     assert project.read_bytes() == before
 
 
@@ -153,40 +159,6 @@ def test_show_json_returns_the_record_list_json_reports_for_the_same_task(
     assert documents == [record]
     # Both commands read only: the hand-formatted bytes survive both.
     assert project.read_bytes() == hand_formatted
-
-
-def test_show_json_of_a_missing_id_gives_the_exact_capitalized_error(
-    project: Path, capsys: pytest.CaptureFixture[str]
-):
-    save([_stored(1, "Buy milk")], project)
-    before = project.read_bytes()
-
-    exit_code = main(["show", "99", "--json"])
-
-    captured = capsys.readouterr()
-    assert exit_code == 1
-    assert captured.out == ""
-    assert captured.err == "task-tracker: error: No task with ID 99\n"
-    assert project.read_bytes() == before
-
-
-@pytest.mark.parametrize(
-    "text", [text for _, text in BAD_ID_CASES], ids=[name for name, _ in BAD_ID_CASES]
-)
-def test_show_json_rejects_an_id_that_is_not_a_positive_whole_number(
-    project: Path, capsys: pytest.CaptureFixture[str], text: str
-):
-    save([_stored(1, "Buy milk")], project)
-    before = project.read_bytes()
-
-    with pytest.raises(SystemExit) as exit_info:
-        main(["show", text, "--json"])
-
-    captured = capsys.readouterr()
-    assert exit_info.value.code == 2
-    assert "whole number" in captured.err
-    assert captured.out == ""
-    assert project.read_bytes() == before
 
 
 def test_add_does_not_take_the_json_flag(

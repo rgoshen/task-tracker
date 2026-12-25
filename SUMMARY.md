@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 00:53] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** M16 CI lint fix — super-linter findings on PR #72 (issue #62)
+
+**Summary:** Lint failed on two findings: jscpd cloned the two JSON `show` tests onto the existing ones; pylint flagged the single-method sink double and a raw `Popen`. The variants fold into the existing tests by parametrization (`[table, json]` ids), the sink carries an inline suppression with its reason, and the `Popen` a `with`. The exact super-linter v8.7.0 image with the workflow's exclusions: exit 0.
+
+**Rationale:** The repo's recorded policy fixes duplication at the source instead of configuring jscpd away (the M11 precedent); parametrizing keeps the plan's coverage — the same 656 cases — and the suppression follows the file's inline-with-reason pattern.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); PR #72.
+
 ## [2026-12-24 23:55] Commit Summary
 
 **Change Type:** Test

@@ -296,13 +296,14 @@ def test_list_json_writes_the_decoded_document_to_a_text_only_stdout(
     assert json.loads(text)[0]["name"] == _TRICKY_NAME
 
 
-class _CountingBinarySink:
+class _CountingBinarySink:  # pylint: disable=too-few-public-methods
     """A binary sink that accepts at most `max_per_write` bytes per write.
 
     With `refuses` set, every write after the first returns `refusal` (0 or
     None) instead of a count: a sink that stops accepting is an output failure,
     not a retry loop. `refusal` may be None, so `refuses` says whether to
-    refuse at all.
+    refuse at all. One public method is the point: the double's whole contract
+    is a `write` that may accept nothing, and a second method would be scenery.
     """
 
     def __init__(
@@ -418,14 +419,16 @@ def test_a_reader_that_stops_early_ends_the_json_list_quietly(tmp_path: Path):
         tmp_path / "tasks.json",
     )
 
-    with (tmp_path / _ERRORS_FILE).open("w", encoding="utf-8") as error_file:
-        child = subprocess.Popen(
+    with (
+        (tmp_path / _ERRORS_FILE).open("w", encoding="utf-8") as error_file,
+        subprocess.Popen(
             [sys.executable, "-c", _CHILD_CODE, "list", "--json"],
             cwd=tmp_path,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=error_file,
-        )
+        ) as child,
+    ):
         assert isinstance(child.stdout, io.BufferedReader)
         prefix = child.stdout.read1(16)
         child.stdout.close()
