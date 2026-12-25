@@ -131,16 +131,19 @@ def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
     assert (tmp_path / ".tasks.json.lock").exists()
 
 
-def test_list_takes_no_lock_and_creates_no_lock_file(tmp_path: Path):
+@pytest.mark.parametrize("argv", [["list"], ["show", "1"]], ids=["list", "show"])
+def test_read_commands_take_no_lock_and_create_no_lock_file(
+    project: Path, argv: list[str]
+):
     # #27: readers need no lock — `save` replaces the file in one step, so a
     # list is always read whole — and a read-only command should not leave a
-    # lock file behind. Wrapping `_list` in the lock would fail this test.
-    save([Task(1, "Buy milk")], tmp_path / "tasks.json")
+    # lock file behind. Wrapping a read command in the lock would fail this test.
+    save([Task(1, "Buy milk")], project)
 
-    exit_code = main(["list"])
+    exit_code = main(argv)
 
     assert exit_code == 0
-    assert not (tmp_path / ".tasks.json.lock").exists()
+    assert not project.with_name(".tasks.json.lock").exists()
 
 
 def test_two_updates_at_once_keep_both_changes(tmp_path: Path):

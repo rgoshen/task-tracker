@@ -1,5 +1,33 @@
 # Summary
 
+## [2026-12-24 18:00] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/cli.py`, `tests/`
+
+**Summary:**
+`show ID` prints every field of one task as eleven `Label: value` lines. It reads the list without saving or
+locking, and a task with no due date or date completed shows `-` there.
+
+**Rationale:**
+`_show_task` returns the values unescaped, because `main` already sends every line through the one escaping
+path, so a multiline description stays on one line. `find` keeps its lowercase `no task` message for the other
+commands; `show` replaces only that `ValueError` with `No task with ID n`, and errors from `load` pass through.
+
+RED: 24 focused tests failed because `show` was not a command; the list-has-no-description tests passed
+already, as guards. GREEN: 169 focused tests pass, and the full suite passes (620 passed, 2 skipped, 100%
+coverage).
+
+The no-lock test never changed into its temporary directory, so `list` read the directory pytest ran from and
+the test could not fail. It now uses the `project` fixture, and was checked to fail when a lock is added to
+`show`.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
 ## [2026-12-24 17:27] Commit Summary
 
 **Change Type:** Feature

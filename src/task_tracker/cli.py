@@ -187,6 +187,29 @@ def _list(args: argparse.Namespace, path: Path) -> list[str]:
     return _table(shown)
 
 
+def _show_task(args: argparse.Namespace, path: Path) -> list[str]:
+    """Return the lines to show: every field of task `args.id`, one per line."""
+    tasks = load(path)
+    try:
+        task = find(tasks, args.id)
+    except ValueError:
+        # `show` has its own capitalized wording; other commands keep that of `find`.
+        raise ValueError(f"No task with ID {args.id}") from None
+    return [
+        f"ID: {task.id}",
+        f"Name: {task.name}",
+        f"Description: {task.description}",
+        f"Created: {task.created.isoformat()}",
+        f"Updated: {task.updated.isoformat()}",
+        f"Due: {task.due.isoformat() if task.due else '-'}",
+        f"Completed: {task.date_completed.isoformat() if task.date_completed else '-'}",
+        f"Status: {task.status.value}",
+        f"Priority: {task.priority.value}",
+        f"Start: {task.start.isoformat()}",
+        f"Stop: {task.stop.isoformat()}",
+    ]
+
+
 # What is escaped, because it moves the cursor, sends commands to the terminal,
 # splits one line into two, or reorders how the rest of a line is displayed:
 # - the control characters (Unicode category Cc: C0, DEL and C1);
@@ -492,6 +515,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="also list the done tasks, after the current ones",
     )
     listing.set_defaults(run=_list)
+    show = commands.add_parser("show", help="show every field of one task")
+    show.add_argument("id", type=_task_id, help="ID of the task to show")
+    show.set_defaults(run=_show_task)
     update = commands.add_parser("update", help="change a stored task")
     update.add_argument("id", type=_task_id, help="ID of the task to change")
     # Defaults are `None` so that a missing option is told apart from one given

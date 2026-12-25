@@ -95,8 +95,12 @@ def test_an_error_after_a_prompt_nobody_could_read_still_exits_1_without_a_secon
 # Each command, and the task names the file holds after it ran: `add` saves.
 _BOTH_COMMANDS = pytest.mark.parametrize(
     ("argv", "stored"),
-    [(["list"], ["first"]), (["add", "second"], ["first", "second"])],
-    ids=["list", "add"],
+    [
+        (["list"], ["first"]),
+        (["add", "second"], ["first", "second"]),
+        (["show", "1"], ["first"]),
+    ],
+    ids=["list", "add", "show"],
 )
 
 
