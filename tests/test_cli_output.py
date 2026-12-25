@@ -106,8 +106,9 @@ _OUTPUT_COMMANDS = pytest.mark.parametrize(
         (["list", "--json"], ["first"]),
         (["add", "second"], ["first", "second"]),
         (["show", "1"], ["first"]),
+        (["show", "1", "--json"], ["first"]),
     ],
-    ids=["list", "list-json", "add", "show"],
+    ids=["list", "list-json", "add", "show", "show-json"],
 )
 
 

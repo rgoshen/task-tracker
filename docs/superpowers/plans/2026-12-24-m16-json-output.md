@@ -50,10 +50,10 @@
 
 **Files:** `src/task_tracker/cli.py`, `tests/test_cli_show.py`, `tests/test_cli_output.py`, `tests/test_cli_concurrency.py`.
 
-- [ ] Add a round-trip test: for the fully populated DONE fixture used by the existing show tests, `show 1 --json` returns the literal record (including due and completion strings) and equals the element in `list -a --json`. Assert a bare object, exit 0 and empty stderr. Use `helpers._rewrite_by_hand(project)` before invoking either command; verify both preserve the hand-formatted bytes.
-- [ ] Test `show 99 --json`: exit 1, no stdout, exact `task-tracker: error: No task with ID 99` plus newline. An invalid ID and `add name --json` each exit 2 during parsing, emit no stdout, and do not modify storage. Both supported subcommands advertise the flag in their own help.
-- [ ] Run `uv run pytest tests/test_cli_show.py -k json` and observe the parser failure. Then add the same option to `show`; change `_show_task(args: argparse.Namespace, path: Path) -> list[str] | bytes` and branch only after successful `find`. Share a single CLI JSON encoder between list and show, consuming records for either shape.
-- [ ] Include `show 1 --json` in `_OUTPUT_COMMANDS` and in `test_read_commands_take_no_lock_and_create_no_lock_file`. Run `uv run pytest tests/test_cli_show.py tests/test_cli_output.py tests/test_cli_printable.py tests/test_cli_concurrency.py`. Commit `feat(cli): add JSON output for show` once green.
+- [x] Add a round-trip test: for the fully populated DONE fixture used by the existing show tests, `show 1 --json` returns the literal record (including due and completion strings) and equals the element in `list -a --json`. Assert a bare object, exit 0 and empty stderr. Use `helpers._rewrite_by_hand(project)` before invoking either command; verify both preserve the hand-formatted bytes.
+- [x] Test `show 99 --json`: exit 1, no stdout, exact `task-tracker: error: No task with ID 99` plus newline. An invalid ID and `add name --json` each exit 2 during parsing, emit no stdout, and do not modify storage. Both supported subcommands advertise the flag in their own help.
+- [x] Run `uv run pytest tests/test_cli_show.py -k json` and observe the parser failure. Then add the same option to `show`; change `_show_task(args: argparse.Namespace, path: Path) -> list[str] | bytes` and branch only after successful `find`. Share a single CLI JSON encoder between list and show, consuming records for either shape.
+- [x] Include `show 1 --json` in `_OUTPUT_COMMANDS` and in `test_read_commands_take_no_lock_and_create_no_lock_file`. Run `uv run pytest tests/test_cli_show.py tests/test_cli_output.py tests/test_cli_printable.py tests/test_cli_concurrency.py`. Commit `feat(cli): add JSON output for show` once green.
 
 ### Task 3: Document and verify the public interface
 

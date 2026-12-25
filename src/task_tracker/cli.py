@@ -209,14 +209,20 @@ def _list(args: argparse.Namespace, path: Path) -> list[str] | bytes:
     return _table(shown)
 
 
-def _show_task(args: argparse.Namespace, path: Path) -> list[str]:
-    """Return the lines to show: every field of task `args.id`, one per line."""
+def _show_task(args: argparse.Namespace, path: Path) -> list[str] | bytes:
+    """Return the lines to show: every field of task `args.id`, one per line,
+    or one JSON object with `--json` (#62)."""
     tasks = load(path)
     try:
         task = find(tasks, args.id)
     except ValueError:
         # `show` has its own capitalized wording; other commands keep that of `find`.
         raise ValueError(f"No task with ID {args.id}") from None
+    if args.json_output:
+        # The same record `save` writes and `list --json` reports, through the
+        # same encoder: one object for one task, not an array (#62). The branch
+        # sits after a successful `find`, so a missing ID keeps its error.
+        return _json_document(task_record(task))
     return [
         f"ID: {task.id}",
         f"Name: {task.name}",
@@ -594,6 +600,12 @@ def _build_parser() -> argparse.ArgumentParser:
     listing.set_defaults(run=_list)
     show = commands.add_parser("show", help="show every field of one task")
     show.add_argument("id", type=_task_id, help="ID of the task to show")
+    show.add_argument(
+        "--json",
+        action="store_true",
+        dest="json_output",
+        help="print the task as one JSON object",
+    )
     show.set_defaults(run=_show_task)
     update = commands.add_parser("update", help="change a stored task")
     update.add_argument("id", type=_task_id, help="ID of the task to change")

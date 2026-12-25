@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-24 22:38] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** M16 Task 2 — JSON output for `show` (issue #62)
+
+**Summary:** `show ID --json` prints one task as a bare JSON object through the same encoder and record conversion `list --json` uses, branching only after a successful `find` so the missing-ID error is unchanged. The fully populated DONE fixture is extracted to a shared constant, and a round-trip test pins `show 1 --json` against hand-written values and against the matching `list -a --json` element, with `_rewrite_by_hand` proving both commands leave the file alone. `add` refuses the flag (exit 2), invalid IDs still exit 2 during parsing, and both subcommands advertise `--json` in their own help.
+
+**Rationale:** One task is one record, so the list's contract extends to `show` without a second serializer: shape (object vs array) is the only difference, and the shared `_json_document` keeps the wire format from drifting between the two commands. Error and parse-time contracts are re-pinned for the new flag rather than assumed, because scripts will rely on them staying identical.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 22:26] Commit Summary
 
 **Change Type:** Feature
