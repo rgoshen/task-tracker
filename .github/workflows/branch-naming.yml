@@ -1,0 +1,41 @@
+---
+name: Branch Naming
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {} # yamllint disable-line rule:braces
+
+jobs:
+  check:
+    name: Branch Naming
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate the branch name against the convention
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_REF: ${{ github.ref_name }}
+          PR_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          # CONTRIBUTING.md "Branches and commits" names the convention; this
+          # check is its enforcement. The `branches` filter keeps tag pushes
+          # (vX.Y.Z) away from the pattern. The refs arrive through env, never
+          # spliced into the script, so a crafted ref cannot run code.
+          PATTERN='^(main|develop|feature/[a-z0-9][a-z0-9._-]*|hotfix/[a-z0-9][a-z0-9._-]*|bugfix/[a-z0-9][a-z0-9._-]*|release/[0-9]+\.[0-9]+\.[0-9]+)$'
+          if [[ "$EVENT" == "pull_request" ]]; then
+            branch="$PR_REF"
+          else
+            branch="$PUSH_REF"
+          fi
+          if [[ ! "$branch" =~ $PATTERN ]]; then
+            echo "::error::Branch '$branch' does not follow the repository convention."
+            echo "Use main, develop, feature/<slug>, hotfix/<slug>, bugfix/<slug>, or release/<semver> — see CONTRIBUTING.md."
+            exit 1
+          fi
+          echo "Branch '$branch' follows the convention."
