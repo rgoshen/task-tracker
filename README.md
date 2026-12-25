@@ -264,7 +264,8 @@ Use `--due` or `-D` after `add` and `update`, and `--clear-due` or `-C` after `u
 
 ## For developers
 
-Everything below is for people working on `task-tracker` itself, not for using it.
+Everything below is for people working on `task-tracker` itself, not for using it. New to the codebase?
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the development setup, the workflow, and the quality gates.
 
 ### Developer requirements
 

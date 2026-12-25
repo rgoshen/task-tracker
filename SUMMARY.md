@@ -1,5 +1,130 @@
 # Summary
 
+## [2026-12-24 20:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `SUMMARY.md`
+
+**Summary:**
+Capitalize the one word Super-Linter's terminology rule flagged in the M14 close paragraph: the Linux
+runner OS name now starts with a capital letter, matching the document's other mentions.
+
+**Rationale:**
+The rule requires the capitalized form in prose; the two historical `ubuntu-latest` mentions are the CI
+runner label inside a hyphenated compound, which the rule has never flagged.
+
+**Verification:**
+The single CI error mapped one to one onto this edit (`docs/implementation-plan.md` line 602), and
+Prettier, markdownlint, and codespell still pass on the changed files.
+
+**References:**
+
+- `TODO.md`: Docs: Close M14 in the plan record
+- PR #70
+
+## [2026-12-24 20:01] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+Close M14 now that `v0.6.0` is published: replace the trailing line that still says issue #60 stays open
+until the implementation pull request merges with a dated **Closed** paragraph, following the M13 pattern,
+naming the release, what its first-dispatch run verified, and the issue's closure at the merge of #67.
+
+**Rationale:**
+The milestone record should not claim a pending state that ended two events ago; the M13 close is the
+repository's established shape for this step, and no acceptance criterion or decision changes.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0, and codespell 2.4.2 pass on the changed files. The release facts
+(clean first dispatch, four-platform builds, regenerated formula, Homebrew installs, the #67 merge, and
+the #60 closure) come from the workflow runs and pull requests recorded above.
+
+**References:**
+
+- `TODO.md`: Docs: Close M14 in the plan record
+- PR #67, PR #69
+
+## [2026-12-24 19:28] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md`
+
+**Summary:**
+Code-span the one phrase the terminology rule still flagged in the rationale above, so this entry passes
+the same check it describes. A grep for the other flagged terms found no bare occurrences outside code
+spans.
+
+**Rationale:**
+The rule exempts code spans but not quotation marks, and the previous entry quoted the phrase instead of
+code-spanning it.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0, and codespell 2.4.2 pass on the file. The remaining Super-Linter
+error mapped one to one onto this edit.
+
+**References:**
+
+- `TODO.md`: Docs: Add a contributing guide and refresh the agent docs
+- PR #69
+
+## [2026-12-24 19:20] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `CONTRIBUTING.md`, `SUMMARY.md`
+
+**Summary:**
+Apply the three textlint terminology fixes Super-Linter reported on PR #69: wrap the filenames in the
+summary Scope line in backticks like the earlier entries do, capitalize the Git link text, and write
+"filenames" as one word.
+
+**Rationale:**
+The terminology rule flags bare `TODO`, lowercase `git`, and the two-word `file names`; backticks and the
+correct spellings satisfy it without changing any meaning.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0, and codespell 2.4.2 pass on both files. The three CI errors map one
+to one onto these edits, and the rest of Super-Linter already passed on the previous commit.
+
+**References:**
+
+- `TODO.md`: Docs: Add a contributing guide and refresh the agent docs
+- PR #69
+
+## [2026-12-24 19:06] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, `TODO.md`
+
+**Summary:**
+Add a contributing guide covering the development setup, the test-first and layer rules, the branch and
+Conventional Commits workflow, the record-keeping rules, and how releases compute their version. Fix two
+stale statements in `AGENTS.md`: the plan now pins milestones M0–M14, and the single-test example names
+`tests/test_cli_show.py` because `tests/test_cli.py` no longer exists. Link the guide from the README's
+developer section.
+
+**Rationale:**
+The guide is written from the repository's own conventions because the template folder the global
+instructions reference is not on disk. The two `AGENTS.md` statements predate M11 and could mislead an
+agent session into thinking the plan stops at M10. The commit type is `docs`, so `scripts/bump-version.sh`
+ignores it and the change rides with the next release cut without affecting the version.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0 with the repository config, and codespell 2.4.2 pass on the changed
+files. `scripts/bump-version.sh` reports nothing to release. No product code changed, so the test suite
+and the coverage gate are unaffected.
+
+**References:**
+
+- `TODO.md`: Docs: Add a contributing guide and refresh the agent docs
+- Branch: feature/contributing-guide
+
 ## [2026-12-24 18:19] Commit Summary
 
 **Change Type:** Docs
