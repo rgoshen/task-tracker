@@ -3,6 +3,7 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import json
 from pathlib import Path
 
 import pytest
@@ -369,3 +370,129 @@ def test_list_does_not_show_descriptions(
     assert "not in the table" not in output
     assert header == ["ID", "STATUS", "PRIORITY", "DUE", "COMPLETED", "NAME"]
     assert {len(row) for row in _table_rows(output)} == {6}
+
+
+# --- M16 (#62): the JSON representation of the same selection ---
+
+
+@pytest.mark.parametrize(
+    ("flag", "expected_ids"),
+    [
+        ([], [3, 2, 1, 5]),
+        (["--all"], [3, 2, 1, 5, 6, 4]),
+        (["-a"], [3, 2, 1, 5, 6, 4]),
+    ],
+    ids=["plain", "long-all", "short-all"],
+)
+def test_list_json_ids_match_the_table_selection(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    flag: list[str],
+    expected_ids: list[int],
+):
+    _save_main_case(project)
+
+    exit_code = main(["list", "--json", *flag])
+    json_run = capsys.readouterr()
+    main(["list", *flag])
+    table_run = capsys.readouterr()
+
+    assert exit_code == 0
+    assert json_run.err == ""
+    assert [task["id"] for task in json.loads(json_run.out)] == expected_ids
+    assert [int(row[0]) for row in _table_rows(table_run.out)] == expected_ids
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [None, [], [_done(1, "old", OCT_5)]],
+    ids=["no file", "empty file", "only done tasks"],
+)
+def test_list_json_with_nothing_selected_is_an_empty_array_and_changes_no_file(
+    project: Path, capsys: pytest.CaptureFixture[str], stored: list[Task] | None
+):
+    before: bytes | None = None
+    if stored is not None:
+        save(stored, project)
+        before = project.read_bytes()
+
+    exit_code = main(["list", "--json"])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.out == "[]\n"
+    assert captured.err == ""
+    if stored is None:
+        assert not project.exists()
+    else:
+        assert project.read_bytes() == before
+
+
+def test_list_json_carries_every_field_with_independently_written_values(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save(
+        [
+            _stored(
+                1,
+                "Buy milk",
+                description="Two liters, semi-skimmed",
+                priority=Priority.HIGH,
+                due=NOV_2,
+                date_completed=OCT_5_MORNING,
+            )
+        ],
+        project,
+    )
+
+    exit_code = main(["list", "--all", "--json"])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.err == ""
+    assert json.loads(captured.out) == [
+        {
+            "id": 1,
+            "name": "Buy milk",
+            "description": "Two liters, semi-skimmed",
+            "created": "2026-10-01T09:00:00",
+            "updated": "2026-10-01T09:00:00",
+            "due": "2026-11-02T00:00:00",
+            "date_completed": "2026-10-05T09:00:00",
+            "status": "DONE",
+            "priority": "HIGH",
+            "start": "2026-10-01T09:00:00",
+            "stop": "2026-10-01T09:00:00",
+        }
+    ]
+
+
+def test_list_json_supplies_an_empty_description_for_a_legacy_record_without_rewriting(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_stored(1, "Buy milk")], project)
+    records = json.loads(project.read_text(encoding="utf-8"))
+    del records[0]["description"]
+    project.write_text(json.dumps(records, indent=2), encoding="utf-8")
+    before = project.read_bytes()
+
+    exit_code = main(["list", "--json"])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert json.loads(captured.out)[0]["description"] == ""
+    assert project.read_bytes() == before
+
+
+def test_list_json_stops_at_a_later_invalid_record_with_the_existing_diagnostic(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_stored(1, "first")], project)
+    records = json.loads(project.read_text(encoding="utf-8"))
+    records.append({"id": 2, "name": "second"})
+    project.write_text(json.dumps(records, indent=2), encoding="utf-8")
+
+    exit_code = main(["list", "--json"])
+
+    assert exit_code == 1
+    _assert_one_line_error(capsys, "record 2")

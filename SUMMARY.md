@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-24 22:26] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** M16 Task 1 — JSON output for `list` (issue #62)
+
+**Summary:** `list --json` prints the same selection as the table as one UTF-8 JSON array plus a newline, with `[]` for an empty result and no file changes. Storage's private `_to_record` becomes the public `task_record`, so `save` and the CLI share one validated conversion; the document is written through stdout's binary buffer — or decoded straight to a descriptorless text-only stdout — with terminal-unsafe characters escaped as JSON `\uNNNN`, and write refusals, encoding errors, and broken pipes keep the one-error-line, exit-0/1/2 contract.
+
+**Rationale:** Selection happens exactly once and only the representation changes, so JSON ordering and `--all` semantics cannot diverge from the table. `ensure_ascii=False` matches the storage file's text-as-text rule, and `\uNNNN` (not `_escape`'s `\xNN`, which is invalid JSON) keeps the document parseable while staying terminal-safe. The public schema is pinned by tests written independently of `task_record`, so a storage change cannot silently move the interface.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 21:18] Commit Summary
 
 **Change Type:** Docs

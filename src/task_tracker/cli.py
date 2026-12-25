@@ -1,6 +1,7 @@
 """The command line: argument parsing and the commands that use the task file."""
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -17,7 +18,7 @@ from task_tracker.domain.task import Task, as_naive_datetime
 from task_tracker.domain.task_list import current_tasks, done_tasks, find, next_id
 from task_tracker.infrastructure.location import HomeDirectoryError, list_path
 from task_tracker.infrastructure.locking import locked
-from task_tracker.infrastructure.storage import load, save
+from task_tracker.infrastructure.storage import load, save, task_record
 
 
 def _add(args: argparse.Namespace, path: Path) -> list[str]:
@@ -174,12 +175,33 @@ def _table(tasks: list[Task]) -> list[str]:
     return [border, draw_row(headers), border, *map(draw_row, rows), border]
 
 
-def _list(args: argparse.Namespace, path: Path) -> list[str]:
-    """Return the lines to show: the current tasks, then the done ones with `--all`."""
+def _json_document(records: list[dict[str, Any]] | dict[str, Any]) -> bytes:
+    """Serialize records as one machine-readable document: UTF-8 bytes + newline.
+
+    `ensure_ascii=False` keeps text as text, as the storage file does (#62), so
+    a script reads the same characters the file holds. The document is one
+    line plus its trailing newline. What `json.dumps` does not escape — DEL,
+    the C1 controls, the line and paragraph separators, the bidi marks —
+    `_UNSAFE` catches and `_json_escape` replaces with JSON `\\uNNNN` escapes,
+    so nothing that could drive a terminal reaches the wire literally and the
+    decoded values do not change.
+    """
+    text = json.dumps(records, ensure_ascii=False)
+    text = _UNSAFE.sub(_json_escape, text)
+    return (text + "\n").encode("utf-8")
+
+
+def _list(args: argparse.Namespace, path: Path) -> list[str] | bytes:
+    """Return the lines to show, or one JSON document with `--json` (#62)."""
     tasks = load(path)
     shown = current_tasks(tasks)
     if args.include_done:
         shown += done_tasks(tasks)
+    if args.json_output:
+        # The selection, not the file: `--json` changes the representation
+        # only, and the file is read once, here. An empty selection is `[]`,
+        # not a sentence, so a script can always parse standard output.
+        return _json_document([task_record(task) for task in shown])
     if not shown:
         # Under `--all` the done tasks count too, so "current" would mislead.
         scope = "tasks" if args.include_done else "current tasks"
@@ -231,6 +253,13 @@ def _escape(match: re.Match[str]) -> str:
     return match.group().encode("unicode_escape").decode("ascii")
 
 
+def _json_escape(match: re.Match[str]) -> str:
+    # `_escape`'s \xNN form is not valid JSON, so the machine path has its
+    # own: \uNNNN decodes back to the same character, and the document stays
+    # parseable (#62).
+    return "".join(f"\\u{ord(character):04x}" for character in match.group())
+
+
 def _printable(line: str, stream: TextIO) -> str:
     """Return `line` with what could break or drive the terminal shown as escapes.
 
@@ -247,11 +276,13 @@ def _printable(line: str, stream: TextIO) -> str:
 
 
 def _say(line: str, stream: TextIO | None) -> None:
-    """Print one escaped line to `stream`, the only way the program writes text.
+    """Print one escaped line to `stream`, the only way the program writes human text.
 
     Standard output and standard error both reach a terminal, and an error message
     can repeat text from the task file (a key in a record, for one), so both go
-    through `_printable`. A closed stream is `None`, and `print(file=None)` would
+    through `_printable`. Machine output (a JSON document, #62) does not come
+    through here: it is already terminal-safe and must reach the stream exactly
+    as it was serialized. A closed stream is `None`, and `print(file=None)` would
     write to standard output instead, so it is skipped here.
     """
     if stream is None:
@@ -267,10 +298,21 @@ def _discard_stdout() -> None:
     and turns the exit code into 120. The retry succeeds against devnull (the
     recipe in the `signal` module's SIGPIPE note). The extra descriptor is closed
     once `dup2` has made its copy.
+
+    A stream with no descriptor is skipped: standard output is `None`, or a
+    text-only replacement (a test's fake, a StringIO) whose `fileno` is missing
+    or refuses. There is no real descriptor for the flush at exit to fail on.
     """
+    try:
+        descriptor = sys.stdout.fileno()
+    except AttributeError, OSError, ValueError:
+        # `None` has no `fileno`; a text-only stand-in may lack one, or raise
+        # `UnsupportedOperation` (what a StringIO's `fileno` raises), which is
+        # both an OSError and a ValueError.
+        return
     devnull = os.open(os.devnull, os.O_WRONLY)
     try:
-        os.dup2(devnull, sys.stdout.fileno())
+        os.dup2(devnull, descriptor)
     finally:
         os.close(devnull)
 
@@ -292,10 +334,33 @@ def _release_stdout() -> None:
         _discard_stdout()
 
 
-def _show(lines: list[str], prog: str) -> int:
-    """Print `lines` and return the exit code.
+def _write_document(document: bytes, stream: TextIO) -> None:
+    """Write one JSON document to `stream`, in whole or in part (#62).
 
-    The commands only build their lines. Printing is here, outside the `try` in
+    Bytes go to the stream's binary buffer, so UTF-8 text stays UTF-8 even when
+    the text layer is configured for another encoding (PYTHONIOENCODING). A
+    text-only replacement without a binary buffer takes the decoded string,
+    written directly: the document is already terminal-safe, and a second pass
+    through the text layer would change what a parser reads.
+
+    Each write advances by the count it accepted, until the trailing newline is
+    written. A write that accepts none — 0 or `None`, from a stand-in or a sink
+    that has stopped — is an output failure, not a reason to retry forever.
+    """
+    buffer = getattr(stream, "buffer", None)
+    target: Any = buffer if buffer is not None else stream
+    data: bytes | str = document if buffer is not None else document.decode("utf-8")
+    while data:
+        accepted = target.write(data)
+        if accepted is None or accepted <= 0:
+            raise OSError("the output stream accepted none of the document")
+        data = data[accepted:]
+
+
+def _show(lines: list[str] | bytes, prog: str) -> int:
+    """Print `lines`, or one JSON document, and return the exit code.
+
+    The commands only build their output. Printing is here, outside the `try` in
     `main`, so a failure to write is never reported as a problem with the data,
     and `add` has already saved by the time it can happen.
     """
@@ -305,8 +370,11 @@ def _show(lines: list[str], prog: str) -> int:
         # "nowhere to write"; the command has still done its work.
         return 0
     try:
-        for line in lines:
-            _say(line, sys.stdout)
+        if isinstance(lines, bytes):
+            _write_document(lines, sys.stdout)
+        else:
+            for line in lines:
+                _say(line, sys.stdout)
         # A pipe buffers, so a reader that has gone shows up at the flush.
         sys.stdout.flush()
     except BrokenPipeError:
@@ -314,7 +382,10 @@ def _show(lines: list[str], prog: str) -> int:
         # The recipe in the `signal` module's SIGPIPE note also exits with 1.
         _discard_stdout()
         return 1
-    except OSError as error:
+    except (OSError, UnicodeEncodeError) as error:
+        # An output failure: the write itself, or a text encoding the stream
+        # refuses. One diagnostic, and the buffered bytes are discarded so the
+        # flush at exit does not fail the same way again.
         _discard_stdout()
         _say(f"{prog}: error: cannot write the output: {error}", sys.stderr)
         return 1
@@ -513,6 +584,12 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         dest="include_done",
         help="also list the done tasks, after the current ones",
+    )
+    listing.add_argument(
+        "--json",
+        action="store_true",
+        dest="json_output",
+        help="print the selected tasks as one JSON document",
     )
     listing.set_defaults(run=_list)
     show = commands.add_parser("show", help="show every field of one task")

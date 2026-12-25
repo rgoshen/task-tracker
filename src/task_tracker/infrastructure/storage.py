@@ -21,7 +21,13 @@ _SWAP_PATIENCE_SECONDS = 5
 _SWAP_RETRY_SECONDS = 0.05
 
 
-def _to_record(task: Task) -> dict[str, Any]:
+def task_record(task: Task) -> dict[str, Any]:
+    """The stored form of `task`: its fields as JSON values.
+
+    Public because the CLI renders the same records for `--json` output (#62).
+    The field list is the dataclass's own, so a new field cannot be forgotten
+    by either caller.
+    """
     return {
         field.name: _to_json_value(getattr(task, field.name)) for field in fields(task)
     }
@@ -124,7 +130,7 @@ def save(tasks: list[Task], path: Path) -> None:
     followed, so the file it points to is the one replaced, and an existing file
     keeps its mode.
     """
-    records = [_to_record(task) for task in tasks]
+    records = [task_record(task) for task in tasks]
     # The file being replaced is the last good state. Refuse a list that load would
     # reject (a duplicate ID, or a field changed after construction) before any
     # directory or temporary file exists.
