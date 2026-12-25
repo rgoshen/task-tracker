@@ -345,3 +345,27 @@ def test_list_with_nothing_current_says_so_and_names_the_file_it_read(
     assert "No current tasks" in out
     assert str(project) in out
     assert "+" not in out
+
+
+@pytest.mark.parametrize(
+    "argv", [["list"], ["list", "--all"]], ids=["list", "list-all"]
+)
+def test_list_does_not_show_descriptions(
+    project: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
+):
+    save(
+        [
+            _stored(1, "Open", description="not in the table"),
+            _stored(2, "Closed", description="not in the table", date_completed=OCT_5),
+        ],
+        project,
+    )
+
+    exit_code = main(argv)
+
+    output = capsys.readouterr().out
+    header = [cell.strip() for cell in output.splitlines()[1].split("|")[1:-1]]
+    assert exit_code == 0
+    assert "not in the table" not in output
+    assert header == ["ID", "STATUS", "PRIORITY", "DUE", "COMPLETED", "NAME"]
+    assert {len(row) for row in _table_rows(output)} == {6}

@@ -25,8 +25,9 @@ from task_tracker.infrastructure.storage import save
         ["update", "1", "--name", "x"],
         ["done", "1"],
         ["delete", "1"],
+        ["show", "1"],
     ],
-    ids=["list", "list-all", "add", "update", "done", "delete"],
+    ids=["list", "list-all", "add", "update", "done", "delete", "show"],
 )
 @pytest.mark.parametrize(
     "text",
@@ -97,8 +98,14 @@ def test_add_with_a_name_that_cannot_be_kept_gives_a_one_line_error_and_writes_n
 
 @pytest.mark.parametrize(
     "argv",
-    [["list"], ["update", "1", "--name", "x"], ["done", "1"], ["delete", "1"]],
-    ids=["list", "update", "done", "delete"],
+    [
+        ["list"],
+        ["update", "1", "--name", "x"],
+        ["done", "1"],
+        ["delete", "1"],
+        ["show", "1"],
+    ],
+    ids=["list", "update", "done", "delete", "show"],
 )
 def test_a_directory_where_the_list_should_be_gives_a_one_line_error(
     project: Path, capsys: pytest.CaptureFixture[str], argv: list[str]

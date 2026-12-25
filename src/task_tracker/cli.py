@@ -27,14 +27,25 @@ def _add(args: argparse.Namespace, path: Path) -> list[str]:
     # would replace the first: a task lost and two commands sharing one ID (#27).
     with locked(path):
         tasks = load(path)
-        task = Task(next_id(tasks), args.name, priority=args.priority, due=args.due)
+        task = Task(
+            next_id(tasks),
+            args.name,
+            description=args.description,
+            priority=args.priority,
+            due=args.due,
+        )
         save([*tasks, task], path)
     return [f"Added task {task.id}: {task.name}"]
 
 
 def _changes(args: argparse.Namespace) -> dict[str, Any]:
     """The keyword arguments for `Task.update`: only the options that were given."""
-    given = {"name": args.name, "priority": args.priority, "status": args.status}
+    given = {
+        "name": args.name,
+        "description": args.description,
+        "priority": args.priority,
+        "status": args.status,
+    }
     changes = {name: value for name, value in given.items() if value is not None}
     # `due` is left out entirely when neither flag is given: in `Task.update` that
     # means "keep it", while `due=None` means "clear it".
@@ -42,12 +53,14 @@ def _changes(args: argparse.Namespace) -> dict[str, Any]:
         changes["due"] = args.due
     elif args.clear_due:
         changes["due"] = None
+    if args.clear_description:
+        changes["description"] = ""
     return changes
 
 
 _NOTHING_TO_UPDATE = (
     "nothing to update: give at least one of --name, --priority, --status, --due, "
-    "--clear-due"
+    "--clear-due, --description, --clear-description"
 )
 
 
@@ -172,6 +185,29 @@ def _list(args: argparse.Namespace, path: Path) -> list[str]:
         scope = "tasks" if args.include_done else "current tasks"
         return [f"No {scope} in {path}"]
     return _table(shown)
+
+
+def _show_task(args: argparse.Namespace, path: Path) -> list[str]:
+    """Return the lines to show: every field of task `args.id`, one per line."""
+    tasks = load(path)
+    try:
+        task = find(tasks, args.id)
+    except ValueError:
+        # `show` has its own capitalized wording; other commands keep that of `find`.
+        raise ValueError(f"No task with ID {args.id}") from None
+    return [
+        f"ID: {task.id}",
+        f"Name: {task.name}",
+        f"Description: {task.description}",
+        f"Created: {task.created.isoformat()}",
+        f"Updated: {task.updated.isoformat()}",
+        f"Due: {task.due.isoformat() if task.due else '-'}",
+        f"Completed: {task.date_completed.isoformat() if task.date_completed else '-'}",
+        f"Status: {task.status.value}",
+        f"Priority: {task.priority.value}",
+        f"Start: {task.start.isoformat()}",
+        f"Stop: {task.stop.isoformat()}",
+    ]
 
 
 # What is escaped, because it moves the cursor, sends commands to the terminal,
@@ -461,6 +497,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="priority (case-insensitive)",
     )
     add.add_argument("--due", "-D", **_ADD_DUE_OPTION)
+    add.add_argument(
+        "--description",
+        "-m",
+        default="",
+        help="task description; may contain line breaks",
+    )
     add.set_defaults(run=_add)
     listing = commands.add_parser(
         "list", help="list the current tasks (all tasks with --all)"
@@ -473,6 +515,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="also list the done tasks, after the current ones",
     )
     listing.set_defaults(run=_list)
+    show = commands.add_parser("show", help="show every field of one task")
+    show.add_argument("id", type=_task_id, help="ID of the task to show")
+    show.set_defaults(run=_show_task)
     update = commands.add_parser("update", help="change a stored task")
     update.add_argument("id", type=_task_id, help="ID of the task to change")
     # Defaults are `None` so that a missing option is told apart from one given
@@ -508,6 +553,18 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="remove the due date (cannot be used with --due)",
     )
+    # Mutually exclusive, as above: new text and "no text" contradict each other.
+    description = update.add_mutually_exclusive_group()
+    description.add_argument(
+        "--description",
+        "-m",
+        help="new task description; may contain line breaks",
+    )
+    description.add_argument(
+        "--clear-description",
+        action="store_true",
+        help="remove the description (cannot be used with --description)",
+    )
     update.set_defaults(run=_update)
     # `done` is `update --status DONE` with the status already supplied: the
     # same handler, lock, timestamps, output, and no-op behavior (#59). One ID
@@ -521,6 +578,8 @@ def _build_parser() -> argparse.ArgumentParser:
         status=Status.DONE.value,
         due=None,
         clear_due=False,
+        description=None,
+        clear_description=False,
     )
     delete = commands.add_parser("delete", help="delete a task, after asking")
     delete.add_argument("id", type=_task_id, help="ID of the task to delete")

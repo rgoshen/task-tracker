@@ -469,6 +469,19 @@ def test_update_changes_the_task_in_the_chosen_list_only(
     assert [task.name for task in load(project)] == ["Project"]
 
 
+def test_show_reads_the_task_in_the_chosen_list(
+    chosen: tuple[list[str], Path], capsys: pytest.CaptureFixture[str]
+):
+    options, _ = chosen
+
+    exit_code = main([*options, "show", "1"])
+
+    output = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Name: Chosen" in output
+    assert "Name: Project" not in output
+
+
 def test_done_changes_the_task_in_the_chosen_list_only(
     project: Path, chosen: tuple[list[str], Path]
 ):

@@ -35,7 +35,7 @@ The output is one line: the program name and your installed version — `task-tr
 Open a terminal in the folder where you want the list — a project folder, or any folder you choose — and add your first task:
 
 ```bash
-task-tracker add "Buy domain name"
+task-tracker add "Buy domain name" --description "Register it with the registrar"
 Added task 1: Buy domain name
 ```
 
@@ -44,12 +44,57 @@ That first `add` creates `tasks.json` in the current folder. Every task you add 
 ## Add and list tasks
 
 ```bash
-task-tracker add "Pay rent" --priority HIGH --due 2099-01-15
+task-tracker add "Pay rent" --priority HIGH --due 2099-01-15 --description "Due from the shared account"
 task-tracker add "Book dentist appointment"
 task-tracker list
 ```
 
-`list` shows the tasks you have not finished as a table: ID, Status, Priority, Due, Completed, and Name. The earliest due date comes first, and tasks without one come last. `list --all` (or `list -a`) shows the finished tasks too, after the current ones.
+`--description` (or `-m`) attaches an optional note that can span several lines. A task without one has an empty description. `task-tracker` sets no length limit, but your shell or operating system can limit the length of command-line arguments.
+
+`list` shows the tasks you have not finished as a table: ID, Status, Priority, Due, Completed, and Name. The earliest due date comes first, and tasks without one come last. `list --all` (or `list -a`) shows the finished tasks too, after the current ones. The table does not show descriptions: to read one, use `show`.
+
+## Read every field of a task
+
+`show` prints everything stored for one task, one labeled line each:
+
+```bash
+task-tracker show 1
+ID: 1
+Name: Buy domain name
+Description: Register it with the registrar
+Created: 2026-12-24T09:15:02
+Updated: 2026-12-24T09:15:02
+Due: -
+Completed: -
+Status: TO_DO
+Priority: LOW
+Start: 2026-12-24T09:15:02
+Stop: 2026-12-24T09:15:02
+```
+
+This is task 1 from the first `add` above. The timestamps are examples. `Created`, `Updated`, `Start`, and `Stop` show when the task was added, not when `show` ran, so yours show the time of your own `add`. The lines appear in this order: ID, Name, Description, Created, Updated, Due, Completed, Status, Priority, Start, and Stop.
+
+A task with no due date or no completion date shows `-` in that place, as `Due` does here.
+
+`show` only reads the list, so it never changes the file.
+
+`show` keeps the description on one output line by displaying each real line break as `\n`. A typed `\n` stays a backslash and the letter `n` in storage and looks the same in `show`.
+
+To store a real line break in Bash, press Enter before closing the quote:
+
+```bash
+task-tracker update 1 -m 'First line
+Second line'
+```
+
+The file keeps the actual line break, and `show 1` prints `Description: First line\nSecond line`.
+
+If there is no task with that ID, `show` prints an error and exits with code 1:
+
+```bash
+task-tracker show 99
+task-tracker: error: No task with ID 99
+```
 
 ## Finish tasks with done
 
@@ -73,13 +118,17 @@ The file is not rewritten and the completion date stays the one from the first t
 
 ## Change or reopen tasks
 
-`update` changes one task's name, priority, status, or due date:
+`update` changes one task's name, priority, status, due date, or description:
 
 ```bash
 task-tracker update 2 --name "Pay rent early"
 task-tracker update 2 --status IN_PROGRESS
 task-tracker update 2 --clear-due
+task-tracker update 2 -m "Transfer from the shared account"
+task-tracker update 2 --clear-description
 ```
+
+`--description` (or `-m`) replaces the description, and `--clear-description` removes it. Use one or the other in a single command, not both. `--clear-description` has no short form. Removing a description that is already empty changes nothing, and the output is the same as for any other unchanged task.
 
 To reopen a finished task, move its status back:
 
@@ -125,8 +174,8 @@ task-tracker --dir ~/groceries add "Buy coffee"
 The exit code says what happened, and the shape of the message matches it. An exit code of 1 prints one line starting with `task-tracker: error:`, and it usually names the file or value at fault. An exit code of 2 comes from argparse: the usage lines print first, then one `error:` line names the bad argument, with the command's name in the prefix — `task-tracker add: error:`, not `task-tracker: error:`.
 
 - `0` — success. A command that changed nothing also exits 0, with `No change to task ID: NAME`.
-- `1` — the work could not be done: no task with that ID, a corrupt or unreadable task file, a blank name, an `update` with no option to change, or a `delete` that got no answer.
-- `2` — a bad option value: an unknown priority or status, a due date that is not a local date, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--global` given with `--dir`, an empty `--dir`, or a location option placed after the command.
+- `1` — the work could not be done: no task with that ID (for `show`, `task-tracker: error: No task with ID 99`), a corrupt or unreadable task file, a blank name, an `update` with no option to change, or a `delete` that got no answer.
+- `2` — a bad option value: an unknown priority or status, a due date that is not a local date, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--description` given with `--clear-description`, `--global` given with `--dir`, an empty `--dir`, or a location option placed after the command.
 
 ## Uninstall and retained data
 
