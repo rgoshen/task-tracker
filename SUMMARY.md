@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 13:28] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** M16 integration — #61/#62 parity through the combined parser (issues #61, #62)
+
+**Summary:** The deferred #61/#62 parity check now runs: parametrized comparisons of `list <filter> --json` IDs against the same argv's table rows — matching filter with `--all`, DONE selection, done-only scopes, description hit — plus a no-match query that must parse as `[]`. Mutation-verified: serializing pre-split matches fails two cases.
+
+**Rationale:** The parity check is where both features meet, so the pin lives in the filter test module beside the fixture and the scope wording it verifies; comparing against the table's own rows keeps the claim independent of any second ordering implementation.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); [issue #61](https://github.com/rgoshen/task-tracker/issues/61).
+
 ## [2026-12-25 12:04] Commit Summary
 
 **Change Type:** Fix

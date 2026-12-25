@@ -4,6 +4,7 @@ and --search, combined with AND (M15, issue #61)."""
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from helpers import (
     _done,
     _listed_names,
     _stored,
+    _table_rows,
     _top_level_subcommand_line,
 )
 
@@ -452,3 +454,60 @@ def test_the_top_level_help_says_list_can_be_narrowed(
     list_line = _top_level_subcommand_line(capsys, monkeypatch, "list")
 
     assert "filters" in list_line
+
+
+# --- #61/#62 parity: the filters and `--json` through the combined parser ---
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--search", "buy", "--all"],
+        ["--status", "DONE"],
+        ["--search", "taxes"],
+        ["--search", "taxes", "--all"],
+        ["--search", "transfer"],
+    ],
+    ids=[
+        "filter-all",
+        "done-selection",
+        "done-only-hidden",
+        "done-only-all",
+        "description-hit",
+    ],
+)
+def test_list_filter_json_reports_the_same_selection_as_the_table(
+    project: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
+):
+    # The M16 plan deferred this check until #61's filters landed on develop;
+    # they landed with PR #73, and the combined parser gets the parity run:
+    # the same argv through `--json` and through the table must report the
+    # same IDs in the same order, the done-only scopes included.
+    _save_filter_case(project)
+
+    exit_code = main(["list", *argv, "--json"])
+    json_run = capsys.readouterr()
+    main(["list", *argv])
+    table_run = capsys.readouterr()
+
+    assert exit_code == 0
+    assert json_run.err == ""
+    assert table_run.err == ""
+    json_ids = [task["id"] for task in json.loads(json_run.out)]
+    table_ids = [int(row[0]) for row in _table_rows(table_run.out)]
+    assert json_ids == table_ids
+
+
+def test_list_filter_with_no_match_reports_an_empty_json_array(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    # A no-match query parses as `[]` for scripts, while the human line names
+    # the filter (#62: an empty result is `[]`, not a sentence).
+    _save_filter_case(project)
+
+    exit_code = main(["list", "--search", "zzz", "--json"])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.out == "[]\n"
+    assert captured.err == ""
