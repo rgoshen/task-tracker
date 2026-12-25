@@ -134,14 +134,15 @@ Priority and status values are case-insensitive but restricted to the canonical 
   Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
 - `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused, and the date cannot be before today.
   `--description` (`-m`) sets the task's description. It defaults to empty, has no length limit, and may contain line breaks. The text is stored exactly as given, including any surrounding whitespace, and is shown with `show` (see below).
-  A text that begins with `-`, such as `-x`, must be joined to the option with `=` (`--description=-x`), because argparse would otherwise read it as an option and exit with code 2.
+  If a value looks like an option, such as `-x`, write it as `--description=-x`: argparse reads a separate `-x` as an option and exits with code 2. A separate value such as `-1` is accepted.
 - `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
   Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders. The table does not show descriptions; `show` does.
 - `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
   Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
 - `show ID` prints every field of one stored task in the chosen list, one `Label: value` line each, in this order: `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`. Dates and times are shown as `YYYY-MM-DDTHH:MM:SS`. A missing Due or Completed value shows `-`, and an empty description shows as `Description:` followed by one space.
-  Like the other output, each value is escaped as the `list` names are: a line break in a description is shown as `\n`, so the whole description stays on its `Description:` line. `show` reads the list only: it takes no lock and never saves, so it changes nothing, even while another command is writing.
+  Each value is escaped for the terminal, as other output is: a line break in a description is shown as `\n`, so the whole description stays on its `Description:` line, and control and text-direction characters become escapes. Unlike the table, `show` does not replace a literal `|` with `\x7c`; it prints `|`.
+  `show` reads the list only: it takes no lock and never saves, so it changes nothing, even while another command is writing.
   An ID is checked the same way as for `update` and `done`, so a bad value exits with code 2. When no task has the ID, it prints `task-tracker: error: No task with ID N` on standard error and exits with code 1.
 - `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
   `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), `--due` (`-D`), and `--description` (`-m`) change those fields, and `--clear-due` (`-C`) removes the due date. `--clear-description` removes the description and has no short form. `--due` may be a past date. `--due` and `--clear-due` cannot be given together, and `--description` and `--clear-description` cannot be given together.
@@ -167,10 +168,10 @@ Priority and status values are case-insensitive but restricted to the canonical 
   argument a command does not take, such as a second ID after `done`, `--due` given with `--clear-due`, `--description`
   given with `--clear-description`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the
   command).
-  1 for anything else that goes wrong (a blank name or one UTF-8 cannot hold, a change the task rules refuse, no task with the given ID, including `show`, an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
+  1 for anything else that goes wrong (a blank name, or a name or description that UTF-8 cannot hold, a change the task rules refuse, no task with the given ID (`show` included), an `update` with no option to change, no answer to a `delete` prompt, a task that changed while `delete` was prompting, a corrupt or unreadable task file, an output that cannot be written,
   a home directory that cannot be found or is not an absolute path, for `--global` or for the `~` of a `--dir`, or a `~name` with no such user).
   An error prints one line on standard error and never a traceback.
-- `add`, `update`, `done` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update`, `done` and `list` finish with exit code 0.
+- `add`, `update`, `done` and `delete` store their change before they print, so an error about the output means the change is stored. A reader that closes the pipe early (`task-tracker list | head -1`) ends the output quietly, with exit code 1. With standard output closed (`task-tracker list >&-`) there is nowhere to print, and `add`, `update`, `done`, `list` and `show` finish with exit code 0.
   `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
 - Two `add`, `update`, `done` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` and `show` take no lock, because a save replaces
   the file in one step, and `delete` holds no lock while its prompt waits on a person.
@@ -206,7 +207,7 @@ The rest of this section is the specification the program is built to, for anyon
 - Task object
   - ID (auto gen: highest existing ID + 1) (required)
   - task name (string) (required)
-  - task description (string, default empty, no length limit, may contain line breaks; a record stored before this field existed loads as empty, and reading it never rewrites the file)
+  - task description (string, default empty, no length limit, may contain line breaks; a record with no `description` key loads as empty, and reading it never rewrites the file)
   - created date (datetime, set by the tool when the task is added; never given by the user)
   - updated date (datetime, set by the tool when the task is added and each time it changes; never given by the user)
   - due date (datetime, default null; tasks without one sort last)

@@ -1,5 +1,38 @@
 # Summary
 
+## [2026-12-24 18:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `README.md`, `CLAUDE.md`, `docs/user-guide.md`, `docs/implementation-plan.md`
+
+**Summary:**
+Eight documentation accuracy fixes from the final whole-branch review, with no change to tests, runtime code, issue #60, or historical notes.
+The leading-dash rule is now conditional: a value that looks like an option, such as `-x`, needs `--description=-x`, and a separate `-1` is accepted.
+`show` is described as terminal-escaped display, with a literal `|` printed as `|` (the table alone uses `\x7c`).
+The M14 record separates exact storage from escaped display.
+The closed-stdout examples include `show`, which exits 0.
+Legacy records are described as records with no `description` key.
+CLAUDE.md now says eight features exist, and the exit-1 list names `show` and invalid UTF-8 descriptions clearly.
+The `show` walkthrough's timestamps are marked as the time of the add, not the time `show` ran.
+
+**Rationale:**
+Each statement was checked on the real CLI before it was written:
+`add -m -1` exits 0 while `--description -x` exits 2 and `--description=-x` exits 0;
+`show` prints `Description: a|b` while `list` escapes `|` in the name cell;
+`show` exits 0 with standard output closed; a description that is not valid UTF-8 exits 1.
+The walkthrough is a sample, so its `Created`, `Updated`, `Start`, and `Stop` values are examples of the add-time output.
+
+**Verification:**
+
+- Real CLI checks listed above, in a fresh temp directory.
+- Pinned markdownlint, Prettier, textlint, and codespell on the tracked Markdown outside `.claude/`, and pre-commit on the final staged state.
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: GH-60
+
 ## [2026-12-24 17:55] Commit Summary
 
 **Change Type:** Docs

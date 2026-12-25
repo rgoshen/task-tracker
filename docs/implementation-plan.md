@@ -579,7 +579,7 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 
 - [x] `add NAME --description TEXT` (`-m`) stores the description. Descriptions may be empty or multiline, have no length limit, and keep their text exactly, surrounding whitespace included.
 - [x] `update ID --description TEXT` (`-m`) changes it, and `update ID --clear-description` removes it. The two cannot be combined, as `--due` and `--clear-due` cannot.
-- [x] `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, one `Label: value` line each, with the same escaping as `list`. An absent Due or Completed prints `-`. A missing task prints `task-tracker: error: No task with ID n` and exits 1.
+- [x] `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, one `Label: value` line each, escaped for the terminal like other output (a literal `|` prints as `|`, unlike the table's `\x7c`). An absent Due or Completed prints `-`. A missing task prints `task-tracker: error: No task with ID n` and exits 1.
 - [x] Giving a task the description it already has, including clearing an empty one, prints `No change to task ID: NAME`, writes nothing, and leaves `updated` unchanged.
 - [x] A stored record with no `description` key loads as empty and reads never rewrite it. Every other field stays required, and unknown fields stay rejected.
 - [x] `list` and `list --all` keep exactly six columns, so descriptions appear only through `show`. `start` and `stop` get no setters, and `show` displays their stored values.
@@ -588,12 +588,12 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 **Decided (2026-12-17 planning session, carried into the plan on 2026-12-24):**
 
 - `--description` and `-m` work on `add` and `update`. `--clear-description` is long-only and cannot be combined with either description spelling on `update`.
-- Descriptions have no length limit and may be empty or multiline. They are stored and printed exactly, and the output escaping of M3 and M4 applies, so a multiline description prints as one escaped line.
+- Descriptions have no length limit and may be empty or multiline. They are stored exactly, including line breaks and surrounding whitespace. Display is escaped for the terminal, as M3 and M4 output is, so a line break prints as `\n` and a multiline description prints as one line. The table's `\x7c` for `|` does not apply to `show`.
 - `list` keeps its six columns. `show` is the one place a description appears in full.
 - `start` and `stop` get no setters. They are stored, and `show` displays them, because it displays every field.
 - `show` prints eleven `Label: value` lines in the order above. Its missing-task error is capitalized, `No task with ID n`; the other commands keep their lowercase `no task` wording.
 - A record with no `description` key loads as `""`; this is the only field with a load-time default, so a corrupt file is still refused.
 - `show` is read-only: it takes no lock and never saves. The write commands keep their no-op check and the `locked(path)` window from load to save (#27).
-- A description that begins with `-` must be given as `--description=TEXT`: argparse reads a separate `-x` value as an option.
+- A value that looks like an option, such as `-x`, must be given as `--description=-x`: argparse reads a separate `-x` as an option and exits with code 2, while a separate `-1` is accepted.
 
 Issue [#60](https://github.com/rgoshen/task-tracker/issues/60) stays open until the implementation pull request merges.

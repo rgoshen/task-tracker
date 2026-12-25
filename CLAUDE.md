@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state
 
 `task-tracker` is a Python 3.14 CLI for task management, grown in vertical slices, one milestone at a time.
-`README.md` is the product spec (task fields, status/priority enums, the seven features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10, the release distribution of M11 and M12, the version reporting and `done` shortcut of M13, and the task descriptions and `show` command of M14.
-All seven features exist: 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks),
-4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`), 7 (`delete`), and 1 (install: the native installers and
+`README.md` is the product spec (task fields, status/priority enums, the eight features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10, the release distribution of M11 and M12, the version reporting and `done` shortcut of M13, and the task descriptions and `show` command of M14.
+All eight features exist: 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks),
+4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`), 7 (`delete`), 8 (task descriptions with `add` and `update`, and `show`), and 1 (install: the native installers and
 Homebrew of M11 and M12).
 M13 adds `--version`/`-V`/`-v`, reported from the installed distribution metadata and bundled into the frozen builds,
 and `done ID`, a parser-only shortcut whose handler is `_update` with `status=Status.DONE.value`, so it equals

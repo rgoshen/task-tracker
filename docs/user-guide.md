@@ -72,7 +72,11 @@ Start: 2026-12-24T09:15:02
 Stop: 2026-12-24T09:15:02
 ```
 
-This is task 1 from the first `add` above. The timestamps are examples: yours show the time you ran the command. The lines appear in this order: ID, Name, Description, Created, Updated, Due, Completed, Status, Priority, Start, and Stop. A task with no due date or no completion date shows `-` in that place, as `Due` does here. `show` only reads the list, so it never changes the file.
+This is task 1 from the first `add` above. The timestamps are examples. `Created`, `Updated`, `Start`, and `Stop` show when the task was added, not when `show` ran, so yours show the time of your own `add`. The lines appear in this order: ID, Name, Description, Created, Updated, Due, Completed, Status, Priority, Start, and Stop.
+
+A task with no due date or no completion date shows `-` in that place, as `Due` does here.
+
+`show` only reads the list, so it never changes the file.
 
 Multiline text is shown on one line, with each line break written as `\n`. A description that was entered as `First line`, a line break, then `Second line` prints as `Description: First line\nSecond line`. The text is stored with its line breaks, and the `\n` is only how it is displayed.
 
