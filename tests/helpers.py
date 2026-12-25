@@ -162,8 +162,8 @@ def _run_in_a_new_process(
         yield child
 
 
-# Each (name, text) pair is an ID that `_task_id` refuses. Shared by `update` and
-# `delete`, so both commands are checked against one list.
+# Each (name, text) pair is an ID that `_task_id` refuses. Shared by the tests for
+# `show`, `update`, `done`, and `delete`.
 BAD_ID_CASES = [
     ("id-word", "one"),
     ("id-part", "1.5"),

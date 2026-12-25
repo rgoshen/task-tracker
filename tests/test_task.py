@@ -364,9 +364,9 @@ def test_restore_takes_one_record_not_separate_fields():
     [(["stop"], "missing field.*stop"), (["stop", "due"], "missing field.*due, stop")],
     ids=["one", "several-in-order"],
 )
-def test_restore_needs_every_field_and_fills_none_in(missing: list[str], message: str):
-    # A stored record is complete, so a missing value is a corrupt record. It is a
-    # ValueError like every other bad field, so the loader catches one type.
+def test_restore_reports_missing_required_fields(missing: list[str], message: str):
+    # Only a missing description has a default. The loader handles missing required
+    # fields as ValueErrors, just like other invalid fields.
     record = stored()
     for name in missing:
         del record[name]

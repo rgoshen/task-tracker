@@ -6,35 +6,32 @@
 from pathlib import Path
 
 import pytest
-from helpers import (
-    BAD_ID_CASES,
-    NOV_1,
-    OCT_5,
-    _assert_one_line_error,
-    _stored,
-)
+from helpers import BAD_ID_CASES, _assert_one_line_error, _stored
 
 from task_tracker import main
-from task_tracker.domain.priority import Priority
+from task_tracker.domain.task import Task
 from task_tracker.infrastructure.storage import save
 
 
 def test_show_prints_every_field_with_safe_text(
     project: Path, capsys: pytest.CaptureFixture[str]
 ):
-    save(
-        [
-            _stored(
-                1,
-                "Pay\nrent\u202e",
-                description="First line\nSecond \x1b[2J \u202e",
-                priority=Priority.HIGH,
-                due=NOV_1,
-                date_completed=OCT_5,
-            )
-        ],
-        project,
+    task = Task.restore(
+        {
+            "id": 1,
+            "name": "Pay\nrent\u202e",
+            "description": "First line\nSecond \x1b[2J \u202e",
+            "created": "2026-10-01T09:00:00",
+            "updated": "2026-10-06T12:00:00",
+            "due": "2026-11-01T00:00:00",
+            "date_completed": "2026-10-05T00:00:00",
+            "status": "DONE",
+            "priority": "HIGH",
+            "start": "2026-10-02T10:00:00",
+            "stop": "2026-10-03T11:00:00",
+        }
     )
+    save([task], project)
 
     exit_code = main(["show", "1"])
 
@@ -44,13 +41,13 @@ def test_show_prints_every_field_with_safe_text(
         "Name: Pay\\nrent\\u202e\n"
         "Description: First line\\nSecond \\x1b[2J \\u202e\n"
         "Created: 2026-10-01T09:00:00\n"
-        "Updated: 2026-10-01T09:00:00\n"
+        "Updated: 2026-10-06T12:00:00\n"
         "Due: 2026-11-01T00:00:00\n"
         "Completed: 2026-10-05T00:00:00\n"
         "Status: DONE\n"
         "Priority: HIGH\n"
-        "Start: 2026-10-01T09:00:00\n"
-        "Stop: 2026-10-01T09:00:00\n"
+        "Start: 2026-10-02T10:00:00\n"
+        "Stop: 2026-10-03T11:00:00\n"
     )
 
 

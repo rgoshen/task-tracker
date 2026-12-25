@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-24 18:18] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** CLI and task tests
+
+**Summary:**
+Give the four required timestamps in the `show` output test distinct stored values. Rename the test for missing
+required fields and the shared output-test mark, and list all four ID command tests in the `BAD_ID_CASES` comment.
+
+**Rationale:**
+Distinct timestamps turn an accidental field swap into an observable output mismatch. The names now reflect
+which fields `Task.restore` requires and which tests use the shared cases.
+
+**Verification:**
+In a scratch copy with the Created/Updated and Start/Stop values swapped, the old assertion passed and the
+revised assertion failed. The unchanged product code passed all 190 focused tests.
+
+**References:**
+
+- `TODO.md`: Fix: Address M14 review comments
+- PR #67
+
 ## [2026-12-24 18:05] Commit Summary
 
 **Change Type:** Docs

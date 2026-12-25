@@ -1,5 +1,23 @@
 # TODO
 
+## [2026-12-24] Fix: Address M14 review comments
+
+**Objective:**
+Resolve the six review threads on PR #67 without changing the documented flags or the shared terminal output.
+
+**Approach:**
+Use distinct stored timestamps in the `show` assertion and update stale test names and comments. Document the
+ambiguous option abbreviations, how to enter a real line break, and the shell and operating system limits on
+arguments. Correct the two summary headings using their commit times.
+
+**Tests:**
+Verify the focused and full suites. In a scratch copy, swap timestamp fields to make sure the stronger output
+test catches the error. Run the documented multiline example and the local lint and formatting gates.
+
+**Risks & Trade-offs:**
+The display still leaves literal backslashes alone, and abbreviated flags can be ambiguous. The docs explain
+how to enter the intended text and use the full due-date options instead of adding hidden aliases.
+
 ## [2026-12-24] Feature: M14 task descriptions and show command
 
 **Objective:**

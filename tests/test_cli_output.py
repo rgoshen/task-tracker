@@ -93,7 +93,7 @@ def test_an_error_after_a_prompt_nobody_could_read_still_exits_1_without_a_secon
 
 
 # Each command, and the task names the file holds after it ran: `add` saves.
-_BOTH_COMMANDS = pytest.mark.parametrize(
+_OUTPUT_COMMANDS = pytest.mark.parametrize(
     ("argv", "stored"),
     [
         (["list"], ["first"]),
@@ -105,7 +105,7 @@ _BOTH_COMMANDS = pytest.mark.parametrize(
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="needs a read-only descriptor")
-@_BOTH_COMMANDS
+@_OUTPUT_COMMANDS
 def test_a_write_that_fails_ends_with_one_error_line_and_exit_1(
     tmp_path: Path, argv: list[str], stored: list[str]
 ):
@@ -132,7 +132,7 @@ def test_a_write_that_fails_ends_with_one_error_line_and_exit_1(
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="needs sh to close descriptor 1")
-@_BOTH_COMMANDS
+@_OUTPUT_COMMANDS
 def test_a_closed_standard_output_is_not_an_error(
     tmp_path: Path, argv: list[str], stored: list[str]
 ):
