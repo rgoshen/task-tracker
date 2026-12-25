@@ -1,5 +1,36 @@
 # Summary
 
+## [2026-12-24 21:55] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `task-list` (`src/task_tracker/domain/task_list.py`, `tests/test_task_list.py`)
+
+**Summary:**
+M15 (issue #61), Task 1: the pure domain rule `filter_tasks(tasks, *, priority, status, due_before, search)`.
+It keeps the tasks matching every given filter, combined with AND, in input order, and never sorts — ordering
+stays with `current_tasks`/`done_tasks`, which receive its output unchanged. Each `None` filter is absent.
+`due_before` is exclusive and undated tasks never match it; `search` casefolds the needle once and tests
+membership in the casefolded name or description, so `STRASSE` matches `Straße` and `""` matches everything.
+
+**Rationale:**
+The filter is scope-agnostic on purpose: which half of the list a command shows is `cli.py`'s decision, so the
+rule answers only "which tasks match" and tests 1–8 pin order, the strict bound, casefold semantics, substring
+matching with the text used as given, and AND across all four filters. Identity (`is`) compares the enums;
+`casefold` was chosen over `lower` because `lower` leaves `ß` unfolded. No new import beyond the module's
+existing `datetime`.
+
+**Verification:**
+RED watched: the module failed collection with `ImportError: cannot import name 'filter_tasks'` while the rest
+of the suite stayed green (`--continue-on-collection-errors`: 607 passed). GREEN: `tests/test_task_list.py`
+21 passed; ruff check, ruff format --check, and pyright clean on both files.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 1
+
 ## [2026-12-24 21:26] Commit Summary
 
 **Change Type:** Docs

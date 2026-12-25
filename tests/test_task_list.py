@@ -3,14 +3,20 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task
-from task_tracker.domain.task_list import current_tasks, done_tasks, find, next_id
+from task_tracker.domain.task_list import (
+    current_tasks,
+    done_tasks,
+    filter_tasks,
+    find,
+    next_id,
+)
 
 # D6 chose naive local time on purpose, so DTZ001 does not apply to these values.
 NOV_1 = datetime(2026, 11, 1)  # noqa: DTZ001
@@ -115,3 +121,89 @@ def test_done_tasks_raise_for_a_done_task_without_a_date_completed():
 
     with pytest.raises(ValueError, match="task 5 is DONE but has no date completed"):
         done_tasks([ghost])
+
+
+def test_filter_tasks_with_no_filters_keeps_every_task_in_input_order():
+    # Not a copy: a filter that returned its input would share the list object,
+    # and a caller's mutation would reach the stored one.
+    tasks = [Task(3, "third"), _done(1, OCT_5), Task(2, "second")]
+
+    result = filter_tasks(tasks)
+
+    assert result == tasks
+    assert result is not tasks
+
+
+def test_filter_tasks_by_priority_keeps_only_that_priority_including_done_tasks():
+    # The filter is scope-agnostic: scope stays with current_tasks/done_tasks.
+    done_high = _done(3, OCT_5)
+    done_high.priority = Priority.HIGH
+    tasks = [Task(1, "open", priority=Priority.HIGH), Task(2, "low"), done_high]
+
+    assert _names(filter_tasks(tasks, priority=Priority.HIGH)) == ["open", "done 3"]
+
+
+def test_filter_tasks_by_status_keeps_only_that_status():
+    tasks = [
+        Task(1, "open"),
+        Task(2, "doing", status=Status.IN_PROGRESS),
+        _done(3, OCT_5),
+    ]
+
+    assert _names(filter_tasks(tasks, status=Status.DONE)) == ["done 3"]
+    assert _names(filter_tasks(tasks, status=Status.TO_DO)) == ["open"]
+
+
+def test_filter_tasks_due_before_is_strict_and_skips_undated_tasks():
+    tasks = [
+        Task(1, "on the bound", due=NOV_1),
+        Task(2, "a second before", due=NOV_1 - timedelta(seconds=1)),
+        Task(3, "undated"),
+    ]
+
+    assert _names(filter_tasks(tasks, due_before=NOV_1)) == ["a second before"]
+
+
+def test_filter_tasks_search_ignores_case_in_name_and_description():
+    tasks = [
+        Task(1, "Buy milk"),
+        Task(2, "Pay rent", description="MILK from the shared account"),
+        Task(3, "Book dentist"),
+    ]
+
+    assert _names(filter_tasks(tasks, search="mIlK")) == ["Buy milk", "Pay rent"]
+
+
+def test_filter_tasks_search_casefolds_sharp_s():
+    # `lower()` maps "STRASSE" to "strasse" but leaves "straße" as "straße", so a
+    # lower-only implementation fails here; `casefold` maps both to "strasse".
+    assert _names(filter_tasks([Task(1, "Straße")], search="STRASSE")) == ["Straße"]
+
+
+def test_filter_tasks_search_is_a_substring_and_empty_matches_every_task():
+    tasks = [Task(1, "Buy milk"), Task(2, "Note", description="a   b")]
+
+    assert _names(filter_tasks(tasks, search="uy mil")) == ["Buy milk"]
+    assert _names(filter_tasks(tasks, search="")) == ["Buy milk", "Note"]
+    # The text is used as given: not stripped, no word boundaries, no regex.
+    assert _names(filter_tasks(tasks, search="   ")) == ["Note"]
+
+
+def test_filter_tasks_combines_every_filter_with_and():
+    tasks = [
+        Task(1, "Buy milk", priority=Priority.HIGH, due=NOV_1),
+        Task(2, "Buy bread", priority=Priority.HIGH, due=NOV_2),
+        Task(3, "Pay milk", due=NOV_1),
+        _done(4, OCT_5),
+    ]
+    result = filter_tasks(
+        tasks,
+        priority=Priority.HIGH,
+        status=Status.TO_DO,
+        due_before=NOV_2,
+        search="milk",
+    )
+
+    # Task 2 fails the strict due bound, task 3 the priority, task 4 the status
+    # and the text.
+    assert _names(result) == ["Buy milk"]
