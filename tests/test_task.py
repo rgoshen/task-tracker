@@ -375,14 +375,25 @@ def test_restore_needs_every_field_and_fills_none_in(missing: list[str], message
         Task.restore(record)
 
 
-@pytest.mark.parametrize("field_name", list(stored()))
+@pytest.mark.parametrize("field_name", list(stored().keys() - {"description"}))
 def test_restore_requires_each_field_in_turn(field_name: str):
-    # Every field is required, including the ones that have a default in __init__.
+    # Every field except the legacy description is required, including the other
+    # ones that have a default in __init__.
     record = stored()
     del record[field_name]
 
     with pytest.raises(ValueError, match=f"missing field.*{field_name}"):
         Task.restore(record)
+
+
+def test_restore_defaults_only_a_missing_description_without_mutating_the_record():
+    record = stored()
+    del record["description"]
+
+    task = Task.restore(record)
+
+    assert task.description == ""
+    assert "description" not in record
 
 
 def test_restore_rejects_a_field_the_task_does_not_have():
@@ -763,9 +774,7 @@ def test_a_task_marked_done_while_the_clock_is_behind_its_stop_completes_at_the_
     assert (task.status, task.date_completed) == (Status.DONE, LATER_THAN_CLOCK)
 
 
-@pytest.mark.parametrize(
-    "field_name", ["id", "created", "updated", "description", "start", "stop"]
-)
+@pytest.mark.parametrize("field_name", ["id", "created", "updated", "start", "stop"])
 def test_update_has_no_parameter_for_a_field_the_model_owns(field_name: str):
     # The model stamps or keeps these, so a caller cannot change them through update.
     task = original_task()
@@ -781,3 +790,36 @@ def test_the_name_is_stored_without_surrounding_whitespace():
     task.update(name="  Read book  ")
 
     assert task.name == "Read book"
+
+
+@pytest.mark.usefixtures("readings")
+def test_update_changes_description_exactly_and_stamps_updated():
+    task = original_task(description="old")
+    before = asdict(task)
+    description = " First line\nSecond line "
+
+    assert task.update(description=description) is True
+    assert asdict(task) == before | {
+        "description": description,
+        "updated": FIRST_READING,
+    }
+
+
+@pytest.mark.usefixtures("readings")
+def test_update_with_the_same_description_changes_nothing():
+    task = original_task(description="same")
+    before = asdict(task)
+
+    assert task.update(description="same") is False
+    assert asdict(task) == before
+
+
+@pytest.mark.usefixtures("readings")
+def test_invalid_utf8_description_rolls_back_the_whole_update():
+    task = original_task(description="old")
+    before = asdict(task)
+
+    with pytest.raises(ValueError, match="description must be valid UTF-8 text"):
+        task.update(description="bad \udcff", priority=Priority.HIGH)
+
+    assert asdict(task) == before

@@ -1,5 +1,39 @@
 # TODO
 
+## [2026-12-24] Feature: M14 task descriptions and show command
+
+**Objective:**
+Let users set, change, clear, and read unlimited multiline task descriptions, and inspect every field of one
+task with `show ID` (#60).
+
+**Approach:**
+Follow `docs/superpowers/plans/2026-12-24-m14-descriptions-and-show.md`: extend `Task.update`, wire `add`,
+`update`, and `done` in `cli.py`, add a read-only `show`, then synchronize `README.md`, `docs/user-guide.md`,
+`docs/implementation-plan.md`, `CLAUDE.md`, `ARCHITECTURE.md`, and issue #60. The four carried-forward
+decisions:
+
+1. `--description` and `-m` work on `add` and `update`; `--clear-description` is long-only and cannot be
+   combined with either on `update`.
+2. Descriptions have no length limit, may be empty or multiline, and are kept exactly, surrounding whitespace
+   included.
+3. `list` and `list --all` keep their six columns; descriptions appear through `show`.
+4. `start` and `stop` get no setters; `show` displays their stored values.
+
+A stored record without a `description` key loads as empty and is not rewritten; every other field stays
+required and unknown fields stay rejected. `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`,
+`Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, one `Label: value` line each, with `-` for an
+absent `Due` or `Completed`, and every value escaped like other output. A missing task prints exactly
+`task-tracker: error: No task with ID n` on standard error and exits 1.
+
+**Tests:**
+Failing first: the legacy default, exact description updates, no-ops, and rollback; both option spellings,
+clearing, and mutual exclusion; the `show` output, errors, and read-only behavior. Total coverage stays at
+least 95%.
+
+**Risks & Trade-offs:**
+Defaulting more than `description` would hide corrupt files, so only that key has a default. A multiline
+description prints as one escaped line, trading readability for terminal safety.
+
 ## [2026-12-17] Fix: Close M13 in the plan
 
 **Objective:**

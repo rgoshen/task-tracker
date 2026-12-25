@@ -1,5 +1,28 @@
 # Summary
 
+## [2026-12-24 17:25] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `src/task_tracker/domain/task.py`, `tests/test_task.py`, `tests/test_storage.py`, `TODO.md`, the M14 plan
+
+**Summary:**
+`Task.update` takes a `description` (`None` keeps the current value; any string, `""` included, replaces it),
+and `Task.restore` defaults an omitted `description` key to `""` without mutating the caller's record.
+
+**Rationale:**
+The default is limited to `description` so that any other missing field, or an unknown one, still marks a
+corrupt record. `storage.py` is unchanged because `load` validates through `Task.restore`, and a load writes
+nothing. Description updates reuse the existing validation, rollback, timestamp, and no-op logic. RED: 5 new
+tests failed (restore and load with `missing field(s): description`, the three update tests with `TypeError`
+on the keyword). GREEN: the 204 focused tests pass, and the full suite passes (580 passed, 2 skipped, 100%
+coverage).
+
+**References:**
+
+- `TODO.md`: Feature: M14 task descriptions and show command
+- Issue: #60
+
 ## [2026-12-17 15:20] Commit Summary
 
 **Change Type:** Docs
