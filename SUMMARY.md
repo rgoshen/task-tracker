@@ -1,5 +1,59 @@
 # Summary
 
+## [2026-12-24 23:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** documentation (`README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `AGENTS.md`) and issue #61
+
+**Summary:**
+M15 (issue #61), Task 3: every record now describes the four `list` filters. `README.md` gains the filter
+examples in both example blocks, a filter bullet in the command reference (AND combination, exclusive
+`--due-before` with undated tasks never matching, `casefold` substring search of name and description,
+`--status DONE` implying `--all`, repeat-exits-2, the `No matching tasks in <path>` message, and the M14
+`--search=-x` spelling rule), two options-table rows marked list-only, the extended scope prose (`-s`/`-S`
+Shift pair, `--due` abbreviating `--due-before` on `list`), three new exit-code-2 cases, and feature 9 — the
+command count stays seven. `docs/user-guide.md` gains a "Narrow the list" section and the three bad-value
+cases. `docs/implementation-plan.md` gains `### M15. Filter and search in list (#61)` with the acceptance
+boxes proven by Tasks 1–3 ticked, the four adopted issue proposals, the short-form rationale, the
+`filter_tasks` placement and scope-agnosticism, the message rule, and the accepted default abbreviation; the
+Global Constraints option line lists the M15 pairs. `CLAUDE.md` project state runs through M15 (nine
+features, M0–M15, M15 #61); `ARCHITECTURE.md` names `filter_tasks` and the `list` filters (with `_Once`) and
+keeps `list` among the read-only, lock-free commands; `AGENTS.md`'s milestone range is M0–M15. Issue #61:
+the four open questions are replaced by the adopted decisions, the search criterion now reads "matches the
+name or description, ignoring case", the plan is linked, every acceptance box is ticked, and the issue stays
+open until the pull request merges.
+
+**Rationale:**
+The plan's Task 3 wording, applied record by record; historical milestone entries and the plan's original
+"seven features" goal line are left as written, per the plan's "without rewriting historical milestones".
+Three of my own edited lines broke the 400-character markdownlint limit (implementation-plan Global
+Constraints bullet, user-guide exit-code bullet, README scope paragraph) and are wrapped at sentence or
+clause boundaries — configuration untouched. Prettier re-aligned the options table's Short column by one
+space; its output is committed verbatim, as the repo treats Prettier as the gate.
+
+**Verification:**
+Documentation checks from the plan all flipped from exit 1 to exit 0 (`--due-before`/`--search`/`No matching
+tasks` in README.md, `--due-before` in user-guide.md, `### M15.` in implementation-plan.md, `filter_tasks` in
+ARCHITECTURE.md, `M15` in CLAUDE.md); no stale "eight features"/"M0–M14" claims remain; the changed files'
+relative links resolve. Real CLI exercise in a fresh directory (`uv run --project` from the worktree):
+`list --priority HIGH` showed only "Buy milk"; `list --status DONE` showed "File taxes" without `--all`;
+`list --due-before 2099-01-16` showed only "Buy milk" (strict bound, undated done task excluded);
+`list --search TRANSFER` found the description; `list --search buy --priority HIGH` showed "Buy milk";
+`list --search zzz` printed `No matching tasks in <path>` with exit 0. Observed exit codes: every filter
+command 0; `list --status BAD` 2 (`invalid choice`); `list --priority HIGH --priority LOW` 2 (`may be given
+only once`); `cmp tasks.json before.json` identical — the reads and refusals wrote nothing. Markdown gates at
+CI-faithful versions on all seven changed files: markdownlint 0.49.0 (repository config) pass; Prettier 3.8.4
+pass; codespell 2.4.2 (uvx) and the super-linter v8.7.0 image's own codespell pass; textlint v15.7.1 from
+the super-linter v8.7.0 image with its bundled terminology config passes — the rule verified non-vacuous by
+probe (bare `README` and `Tradeoffs` flagged, exit 1).
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61 (updated, open until the PR merges)
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 3
+
 ## [2026-12-24 22:35] Commit Summary
 
 **Change Type:** Feature
