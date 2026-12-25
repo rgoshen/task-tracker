@@ -21,6 +21,9 @@ _CONFORMING = [
     "hotfix/m14-plan-close",
     "bugfix/typo-in-readme",
     "release/0.7.0",
+    # The branches Dependabot's own app names, allowed as the tool writes them.
+    "dependabot/pip/requests-2.32.4",
+    "dependabot/github_actions/actions/checkout-6",
 ]
 _NON_CONFORMING = [
     "Feature/upper",
@@ -32,6 +35,8 @@ _NON_CONFORMING = [
     "release/v0.7.0",
     "release/0.7.0-rc1",
     "hotfix/UPPER",
+    "dependabot/",
+    "dependabot/-leading",
 ]
 
 

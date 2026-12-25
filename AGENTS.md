@@ -57,8 +57,9 @@ uv run pre-commit run --all-files
 - Never hand-edit the version in `pyproject.toml`, `uv.lock`, or `CHANGELOG.md` — release automation owns them.
 - GitFlow: work on `feature/`, `release/`, `hotfix/`, or `bugfix/` branches; no direct commits to `main`/`develop`.
   The Branch Naming workflow enforces the pattern (`main`, `develop`, `feature/<slug>`, `hotfix/<slug>`,
-  `bugfix/<slug>`, `release/<semver>`) on every branch push and pull request, and it is a required check
-  for pull requests into `main` and `develop`.
+  `bugfix/<slug>`, `release/<semver>`, plus the `dependabot/<ecosystem>/...` branches Dependabot's own app
+  creates) on every branch push and pull request, and it is a required check for pull requests into
+  `main` and `develop`.
   No co-author or AI-generation tags in commits, PRs, or docs.
 - Before each milestone, add an entry to `TODO.md`; before each commit, prepend an entry to `SUMMARY.md`
   (formats are in the global CLAUDE.md and existing file history).
