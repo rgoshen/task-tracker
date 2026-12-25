@@ -5,14 +5,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state
 
 `task-tracker` is a Python 3.14 CLI for task management, grown in vertical slices, one milestone at a time.
-`README.md` is the product spec (task fields, status/priority enums, the eight features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10, the release distribution of M11 and M12, the version reporting and `done` shortcut of M13, and the task descriptions and `show` command of M14.
-All eight features exist: 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks),
-4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`), 7 (`delete`), 8 (task descriptions with `add` and `update`, and `show`), and 1 (install: the native installers and
+`README.md` is the product spec (task fields, status/priority enums, the ten features); the code implements the task model, storage, and the commands of M1 to M8, plus the concurrency lock of M10, the release distribution of M11 and M12, the version reporting and `done` shortcut of M13, the task descriptions and `show` command of M14, the list filters of M15, and the JSON output of M16.
+All ten features exist: 2 (`--global` and `--dir PATH`, the choice of list), 3 (`list`, the current tasks),
+4 (`list --all`, short `-a`), 5 (`add`), 6 (`update`), 7 (`delete`), 8 (task descriptions with `add` and `update`, and `show`), 9 (narrow the list with the `list` filters of M15), 10 (read the selected tasks as machine-readable JSON with `list --json` and `show ID --json`), and 1 (install: the native installers and
 Homebrew of M11 and M12).
 M13 adds `--version`/`-V`/`-v`, reported from the installed distribution metadata and bundled into the frozen builds,
 and `done ID`, a parser-only shortcut whose handler is `_update` with `status=Status.DONE.value`, so it equals
 `update ID --status DONE` in output, timestamps, locking, and no-ops.
 M14 adds `--description`/`-m` to `add` and `update`, the long-only `--clear-description` on `update` (exclusive with either description spelling), and the read-only `show ID`, which prints every field and takes no lock. `list` keeps its six columns; a record with no `description` key loads as empty.
+M15 adds the four `list` filters — `--priority`/`-p`, `--status`/`-s`, `--due-before`/`-D`, and `--search`/`-S` — combined with AND and applied before the unchanged current/done split;
+`--status DONE` implies `--all`, a repeated filter exits 2, and a filtered empty list prints `No matching tasks in <path>`, or `No matching current tasks in <path>` when the matches are all done tasks, with exit 0. `list` stays six columns, read-only, and lock-free.
+M16 adds `--json` to `list` and `show`: the same selection as one UTF-8 JSON document — an array of records, or a single record — plus a newline on standard output, with the table's ordering and the M15 filters applied first, the terminal-unsafe characters escaped as JSON `\uNNNN`, and the records from `storage.task_record` (the renamed `_to_record`) that `save` also writes.
 The two list options belong to the top-level parser and go before the command (`task-tracker --global add ...`): a subcommand that also took `-d` would turn the slip `add Milk -d 2026-11-02` (for `-D`) into a directory.
 The code is three layers under `src/task_tracker/` (`domain`, `infrastructure`, `cli`) that depend only downward. [ARCHITECTURE.md](ARCHITECTURE.md) says what belongs in each, why `cli.py` stays one module, and the known leaks; `tests/test_architecture.py` fails when a layer reaches up or does another layer's work. A layer change updates `ARCHITECTURE.md` in the same pull request.
 
@@ -20,7 +23,7 @@ The code is three layers under `src/task_tracker/` (`domain`, `infrastructure`, 
 
 Labels are reconciled (Q1): users type and see the enum names (`TO_DO`, `IN_PROGRESS`, `DONE`; `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and `Priority.MED` was renamed `MEDIUM` to match `README.md` (M1).
 
-Work is tracked in `docs/implementation-plan.md` (milestones M0 to M14, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues, one per milestone: M10 mirrors issue #27, M11 #46, M12 #53, M13 #59, and M14 #60. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
+Work is tracked in `docs/implementation-plan.md` (milestones M0 to M16, decisions D1 to D6, spec questions Q1 to Q6) and mirrored by GitHub issues, one per milestone: M10 mirrors issue #27, M11 #46, M12 #53, M13 #59, M14 #60, M15 #61, and M16 #62. When a decision or milestone changes, update the plan, the matching issue, and `README.md` together.
 
 ## Commands
 

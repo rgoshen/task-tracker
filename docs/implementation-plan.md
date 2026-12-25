@@ -19,7 +19,10 @@
 - Timeline: `created <= start <= stop <= date completed`, with equality allowed at every link.
 - "Current" tasks are `TO_DO` plus `IN_PROGRESS`.
 - The project-level list in the current directory is the default; `--dir PATH` selects another directory and `--global` selects the home list. The two flags are mutually exclusive.
-- Every option has a long and a short form: `--dir`/`-d`, `--global`/`-g`, `--priority`/`-p`, `--due`/`-D`, `--status`/`-s`, `--name`/`-n`, `--description`/`-m` (M14), `--all`/`-a`. The one exception is `--clear-description`, which is long-only (M14). `-d` and `-D` differ by one Shift, so a slip must fail safe (M7). A letter claimed twice in one parser raises `ArgumentError` when the parser is built.
+- Every option has a long and a short form: `--dir`/`-d`, `--global`/`-g`, `--priority`/`-p`, `--due`/`-D`, `--status`/`-s`, `--name`/`-n`,
+  `--description`/`-m` (M14), `--all`/`-a`, `--due-before`/`-D` and `--search`/`-S` on `list` (M15).
+  The one exception is `--clear-description`, which is long-only (M14). `-d` and `-D` differ by one Shift, so a slip must fail safe (M7);
+  on `list`, `-s` and `-S` differ by one Shift too, and both only narrow a read (M15). A letter claimed twice in one parser raises `ArgumentError` when the parser is built.
 - Commits use Conventional Commits with lowercase scopes. `scripts/bump-version.sh` only recognizes scopes matching `[a-z0-9_-]+`, so `feat(CLI):` produces no version bump.
 - From your global CLAUDE.md: tests first, at least 80% coverage on changed code, GitFlow branches, a `TODO.md` entry before each milestone, a `SUMMARY.md` entry before each commit.
 
@@ -601,3 +604,56 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 was needed this time — and the version-consistency gate, the four-platform builds and smoke tests, the
 checksummed assets, the regenerated formula, and the Homebrew installs on the Ubuntu and macOS runners
 verified it. Issue #60 closed at the merge of #67.
+
+### M15. Filter and search in list (#61)
+
+Branch `feature/m15-filter-and-search` (from `develop`). Implementation plan: [superpowers/plans/2026-12-24-m15-filter-and-search.md](superpowers/plans/2026-12-24-m15-filter-and-search.md).
+
+- [x] `list --priority P` (`-p`), `list --status S` (`-s`), `list --due-before DATE` (`-D`), and `list --search TEXT` (`-S`) show only the matching tasks, in the usual order.
+- [x] `list --search TEXT` matches the name or the description, ignoring case, as a substring of the text as given (`casefold`, so `STRASSE` matches `Straße`); `--search ""` matches every task.
+- [x] Filters combine with AND: a task must match all of them, and they run before the current/done split, so the usual order is unchanged.
+- [x] A filter that matches nothing prints `No matching tasks in <path>`, and one whose matches are all done tasks prints `No matching current tasks in <path>` in the plain scope; both exit 0, and the no-filter messages stay byte for byte.
+- [x] Bad values exit 2 before any file access: an unknown `list` priority or status, a `--due-before` that is not a local date or date and time, and a filter option given twice (even with the same value twice).
+- [x] `list` keeps exactly six columns, takes no lock, and never saves, with or without filters.
+- [x] `README.md`, `docs/user-guide.md`, this plan, `CLAUDE.md`, `ARCHITECTURE.md`, and `AGENTS.md` describe the feature. Issue #61 is updated and stays open until the pull request merges.
+
+**Decided (2026-12-24, the issue's own proposals adopted):**
+
+- `--status DONE` implies `--all`, so it searches the done half instead of silently matching nothing; `--status TO_DO --all` still excludes the done tasks.
+- `--search` reads the description too, because #60 shipped in `v0.6.0` (the proposal's condition). Case folding uses `str.casefold`, the text is used as given — no stripping, no word boundaries, no regular expression — and `""` matches every task.
+- A filter option cannot repeat: one value each, and a repeat exits 2 even when both values are identical. `--all` keeps its harmless `store_true` repetition.
+- `--due-before` is exclusive — a task due exactly at the given instant does not match, and a task with no due date never matches. Past dates are accepted; the `add`-only today rule does not leak into the filter. No `--due-after` is built (the issue: only if asked).
+- Short forms: `-p` and `-s` match `add`/`update`; `-D` reuses the `--due` letter, renamed `--due-before` on `list`; `-S` is the free Shift next to `-s`, and both are read-only on `list`, so a slip cannot write anything.
+- The filter rule is `filter_tasks` in `domain/task_list.py`: scope-agnostic — which half of the list a command shows stays with `current_tasks`/`done_tasks` in `cli.py` — preserving input order and never sorting.
+- Message rule: with at least one filter, `No matching tasks in <path>` with exit 0 when nothing matched, and `No matching current tasks in <path>` when the matches are all done tasks the plain scope hides (issue #61 asks for "a clear line such as"; the owner chose the scope naming in the PR #73 review, 2026-12-25, superseding the original wording); with no filter, the existing messages stay unchanged.
+- argparse's default abbreviation stays: on `list`, `--due` uniquely abbreviates `--due-before` and is accepted; `--s` is ambiguous (`--status`/`--search`) and exits 2. Documented, not special-cased.
+- A search text that looks like an option, such as `-x`, must be written `--search=-x`, as for `--description` (M14 rule carried over).
+- The top-level help's one-line `list` summary names the filters, following the M4 precedent for that line.
+
+### M16. JSON output for list and show (#62)
+
+Branch `feature/62-json-output` (from `develop`). Implementation plan: [superpowers/plans/2026-12-24-m16-json-output.md](superpowers/plans/2026-12-24-m16-json-output.md). #61's filters landed on `develop` with PR #73 (2026-12-25), after this milestone started;
+this milestone adds no parallel filtering implementation, and the merge integration runs the deferred parity check. This entry is not a ship marker: the release automation closes the milestone.
+
+- [x] `list --json` prints the selected tasks as one JSON array — the same ordering and the same `--all`/`-a` behaviour as the table — and `show ID --json` prints one task as one JSON object. An empty selection is `[]`, not a sentence.
+- [x] Every task is an object with all eleven stored fields; dates are `YYYY-MM-DDTHH:MM:SS` strings, and absent `due` and `date_completed` are `null`. Non-ASCII text is written as UTF-8, not `\uXXXX` escapes, matching the storage file.
+- [x] Errors keep their contract: the one `task-tracker: error:` line on standard error, the exit codes 0/1/2, and standard output carrying the document and nothing else on success.
+- [x] `README.md` documents the field names and shape as a stable interface, and `docs/user-guide.md` carries a working example.
+- [x] Integration with #61's filters: they landed with PR #73, and the merge integration exercised a matching filter with `--all`, a DONE selection, the done-only scopes, a description hit, and a no-match query through the combined parser, comparing the ordered IDs with the table rows (`tests/test_cli_list_filters.py`, mutation-verified). The cross-issue check recorded on #61 is complete.
+
+**Decided (2026-12-24):**
+
+- `--json` is a long-only option of `list` and `show`, per the issue's proposals: `show` exists, so it takes the flag; `add` prints the new task's ID only, so it does not. The other commands refuse the flag with exit code 2.
+- Load and selection happen exactly once, and only the final representation changes: `_list` serializes the same `shown` selection the table renders,
+  so the JSON ordering cannot diverge from it. The records come from `storage.task_record` — the private `_to_record` renamed and made public so
+  `save` and the CLI share one validated conversion — and the public schema is pinned by tests written independently of it.
+- The document is `json.dumps(..., ensure_ascii=False)` plus a newline, encoded as UTF-8 bytes: text stays text, as in the storage file (D1), even when
+  stdout is configured for another encoding. Terminal-unsafe characters that JSON allows literally (DEL, the C1 controls, the separators, the bidi marks)
+  become `\uNNNN` escapes — `_escape`'s `\xNN` form is invalid JSON — so the decoded text is unchanged and nothing drives the terminal.
+- Machine bytes go to stdout's binary buffer through `_write_document`, advancing by the count each write accepts; a write that accepts none (0 or `None`)
+  is an output failure, not a retry. A text-only stream without a buffer takes the decoded string directly. `_show` keeps the one error boundary: the
+  broken pipe stays quiet, a failed write, a refused encoding, or a stopped sink is one diagnostic line and exit 1, and the discard-at-exit recipe now
+  skips descriptorless streams.
+- Compatibility is a promise, not a format lock: adding fields is allowed and consumers ignore unknown keys; removing, renaming, or incompatibly changing a field or its meaning requires a major version. Object key order and whitespace are not public.
+- #61's filters are not implemented here and no parallel filtering is added: the starting `develop` has none, and when #61 lands, its commit integrates and the combined parser gets the parity test (a matching filter with `--all`, a DONE selection, a no-match `[]`). Until then the check stays outstanding on #61.
+  (Superseded 2026-12-25: #61 landed with PR #73; the merge integration ran the parity test — see the acceptance item above.)

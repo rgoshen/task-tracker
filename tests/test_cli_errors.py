@@ -21,13 +21,23 @@ from task_tracker.infrastructure.storage import save
     [
         ["list"],
         ["list", "--all"],
+        ["list", "--priority", "HIGH"],
         ["add", "Buy milk"],
         ["update", "1", "--name", "x"],
         ["done", "1"],
         ["delete", "1"],
         ["show", "1"],
     ],
-    ids=["list", "list-all", "add", "update", "done", "delete", "show"],
+    ids=[
+        "list",
+        "list-all",
+        "list-filter",
+        "add",
+        "update",
+        "done",
+        "delete",
+        "show",
+    ],
 )
 @pytest.mark.parametrize(
     "text",
@@ -100,12 +110,13 @@ def test_add_with_a_name_that_cannot_be_kept_gives_a_one_line_error_and_writes_n
     "argv",
     [
         ["list"],
+        ["list", "--priority", "HIGH"],
         ["update", "1", "--name", "x"],
         ["done", "1"],
         ["delete", "1"],
         ["show", "1"],
     ],
-    ids=["list", "update", "done", "delete", "show"],
+    ids=["list", "list-filter", "update", "done", "delete", "show"],
 )
 def test_a_directory_where_the_list_should_be_gives_a_one_line_error(
     project: Path, capsys: pytest.CaptureFixture[str], argv: list[str]

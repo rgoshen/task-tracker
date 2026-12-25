@@ -53,6 +53,29 @@ task-tracker list
 
 `list` shows the tasks you have not finished as a table: ID, Status, Priority, Due, Completed, and Name. The earliest due date comes first, and tasks without one come last. `list --all` (or `list -a`) shows the finished tasks too, after the current ones. The table does not show descriptions: to read one, use `show`.
 
+## Narrow the list
+
+Four options narrow `list`, and a task must match all of them:
+
+```bash
+task-tracker list --priority HIGH
+task-tracker list --status IN_PROGRESS
+task-tracker list --due-before 2099-02-01
+task-tracker list --search milk
+task-tracker list --search buy --priority HIGH
+```
+
+The short forms are `-p`, `-s`, `-D`, and `-S`. `--status DONE` shows the finished tasks without `--all`.
+`--search` reads the name and the description, ignoring case, and matches substrings exactly as typed —
+`--search ""` matches every task, though the plain list still shows only the current ones. `--due-before` is
+exclusive: a task due exactly at that moment does not match, a task with no due date never matches, and past
+dates are accepted.
+
+A filter that matches nothing prints `No matching tasks in <path>` and exits with code 0.
+When only finished tasks match, the plain list prints `No matching current tasks in <path>` instead — add `--all` to see them.
+Each option takes one value; giving it twice is a bad value (exit code 2), even with the same value twice.
+If a search text looks like an option, such as `-x`, write it as `--search=-x`, as you would for `--description`.
+
 ## Read every field of a task
 
 `show` prints everything stored for one task, one labeled line each:
@@ -95,6 +118,31 @@ If there is no task with that ID, `show` prints an error and exits with code 1:
 task-tracker show 99
 task-tracker: error: No task with ID 99
 ```
+
+## Read your list as JSON
+
+Scripts and other tools read the same data with `--json`, which prints one JSON document instead of a table or labeled lines:
+
+```bash
+task-tracker list --json
+task-tracker show 1 --json
+{"id": 1, "name": "Buy domain name", "description": "Register it with the registrar", "created": "2026-12-24T09:15:02", "updated": "2026-12-24T09:15:02", "due": null, "date_completed": null, "status": "TO_DO", "priority": "LOW", "start": "2026-12-24T09:15:02", "stop": "2026-12-24T09:15:02"}
+```
+
+`list --json` prints the current tasks as an array, in the table's order, and `list -a --json` adds the done tasks after them.
+Each task is an object with all eleven fields, under the same names the `tasks.json` file uses.
+The `list` filters apply first: `task-tracker list --search taxes --json` reports the same tasks the filtered table shows.
+With nothing current, the output is an empty array:
+
+```bash
+task-tracker list --json
+[]
+```
+
+`show ID --json` prints one task as a single object, as above. Standard output carries only the document;
+an error still prints one `task-tracker: error:` line, keeps the usual exit codes, and leaves standard output empty.
+The full field reference — which fields can be `null`, and the compatibility promise — is in the
+[command reference](../README.md#command-reference) of `README.md`.
 
 ## Finish tasks with done
 
@@ -175,7 +223,10 @@ The exit code says what happened, and the shape of the message matches it. An ex
 
 - `0` — success. A command that changed nothing also exits 0, with `No change to task ID: NAME`.
 - `1` — the work could not be done: no task with that ID (for `show`, `task-tracker: error: No task with ID 99`), a corrupt or unreadable task file, a blank name, an `update` with no option to change, or a `delete` that got no answer.
-- `2` — a bad option value: an unknown priority or status, a due date that is not a local date, an `add --due` date before today, an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--description` given with `--clear-description`, `--global` given with `--dir`, an empty `--dir`, or a location option placed after the command.
+- `2` — a bad option value: an unknown priority or status, a due date that is not a local date, an unknown `list` priority or status,
+  a `list --due-before` that is not a local date or date and time, a `list` filter option given twice, an `add --due` date before today,
+  an ID that is not a whole number of 1 or more, `--due` given with `--clear-due`, `--description` given with `--clear-description`,
+  `--global` given with `--dir`, an empty `--dir`, or a location option placed after the command.
 
 ## Uninstall and retained data
 
