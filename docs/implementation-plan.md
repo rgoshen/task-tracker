@@ -612,7 +612,7 @@ Branch `feature/m15-filter-and-search` (from `develop`). Implementation plan: [s
 - [x] `list --priority P` (`-p`), `list --status S` (`-s`), `list --due-before DATE` (`-D`), and `list --search TEXT` (`-S`) show only the matching tasks, in the usual order.
 - [x] `list --search TEXT` matches the name or the description, ignoring case, as a substring of the text as given (`casefold`, so `STRASSE` matches `Straße`); `--search ""` matches every task.
 - [x] Filters combine with AND: a task must match all of them, and they run before the current/done split, so the usual order is unchanged.
-- [x] A filter that matches nothing prints `No matching tasks in <path>` and exits 0; the no-filter messages stay byte for byte.
+- [x] A filter that matches nothing prints `No matching tasks in <path>`, and one whose matches are all done tasks prints `No matching current tasks in <path>` in the plain scope; both exit 0, and the no-filter messages stay byte for byte.
 - [x] Bad values exit 2 before any file access: an unknown `list` priority or status, a `--due-before` that is not a local date or date and time, and a filter option given twice (even with the same value twice).
 - [x] `list` keeps exactly six columns, takes no lock, and never saves, with or without filters.
 - [x] `README.md`, `docs/user-guide.md`, this plan, `CLAUDE.md`, `ARCHITECTURE.md`, and `AGENTS.md` describe the feature. Issue #61 is updated and stays open until the pull request merges.
@@ -625,7 +625,7 @@ Branch `feature/m15-filter-and-search` (from `develop`). Implementation plan: [s
 - `--due-before` is exclusive — a task due exactly at the given instant does not match, and a task with no due date never matches. Past dates are accepted; the `add`-only today rule does not leak into the filter. No `--due-after` is built (the issue: only if asked).
 - Short forms: `-p` and `-s` match `add`/`update`; `-D` reuses the `--due` letter, renamed `--due-before` on `list`; `-S` is the free Shift next to `-s`, and both are read-only on `list`, so a slip cannot write anything.
 - The filter rule is `filter_tasks` in `domain/task_list.py`: scope-agnostic — which half of the list a command shows stays with `current_tasks`/`done_tasks` in `cli.py` — preserving input order and never sorting.
-- Message rule: with at least one filter and nothing shown, `No matching tasks in <path>` with exit 0; with no filter, the existing messages stay unchanged.
+- Message rule: with at least one filter, `No matching tasks in <path>` with exit 0 when nothing matched, and `No matching current tasks in <path>` when the matches are all done tasks the plain scope hides (issue #61 asks for "a clear line such as"; the owner chose the scope naming in the PR #73 review, 2026-12-25, superseding the original wording); with no filter, the existing messages stay unchanged.
 - argparse's default abbreviation stays: on `list`, `--due` uniquely abbreviates `--due-before` and is accepted; `--s` is ambiguous (`--status`/`--search`) and exits 2. Documented, not special-cased.
 - A search text that looks like an option, such as `-x`, must be written `--search=-x`, as for `--description` (M14 rule carried over).
 - The top-level help's one-line `list` summary names the filters, following the M4 precedent for that line.

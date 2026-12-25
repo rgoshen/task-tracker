@@ -1,5 +1,47 @@
 # Summary
 
+## [2026-12-25 12:04] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `cli` (`src/task_tracker/cli.py`, `tests/test_cli_list_filters.py`, `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`)
+
+**Summary:**
+Address the maintainer's review on PR #73: a filtered `list` said `No matching tasks in <path>`
+when the file held a matching task that was done, so someone checking whether a task exists was
+told it does not — `list --search taxes --all` found it. The no-match line now names the scope:
+`No matching tasks in <path>` when nothing matched, `No matching current tasks in <path>` when the
+matches are all done tasks the plain scope hides. `shown` empty with `tasks` non-empty is exactly
+that case, because `--all` or `--status DONE` would have shown the matches. Both lines exit 0; the
+no-filter messages stay byte for byte. The code comment is corrected (it claimed #61 pinned the
+wording; the acceptance criterion says "a clear line such as"), the one test assertion the reviewer
+identified changes, and README.md, the user guide, the implementation-plan M15 acceptance and
+message-rule bullets, and CLAUDE.md describe the two lines. Issue #61 and the pull-request body
+record the decision. The archived execution plan and the TODO.md entry keep their as-planned
+wording, per the repository's superseded-entry precedent.
+
+**Rationale:**
+The reviewer reproduced the behavior on a scratch copy and proposed the exact one-line fix; it was
+verified against every branch before implementing — the scope branch is unreachable with `--all` or
+`--status DONE`, and `--status TO_DO` over done-only tasks still says "No matching tasks" because
+the filter itself excluded them, so nothing matched at all. The message wording had been deferred
+to the owner at the final branch review; this review settles it.
+
+**Verification:**
+RED watched: the updated assertion failed with the old line at `tests/test_cli_list_filters.py:163`.
+GREEN: 674 passed, 2 skipped. Real CLI: plain `--search taxes` over a done "File taxes" prints
+`No matching current tasks in <path>` with exit 0 and `--all` finds it; `--search zzz` and the
+no-filter messages are unchanged. ruff and pyright clean; black 26.5.1, flake8 7.3.0, isort 8.0.1,
+pylint 4.0.6 (10.00/10), and mypy 2.1.0 clean on the 39 files; markdownlint 0.49.0, Prettier 3.8.4,
+codespell 2.4.2, textlint 15.7.1 (in-image), and pre-commit `--all-files` pass on the changed
+Markdown; three self-inflicted MD013 lines wrapped at sentence boundaries.
+
+**References:**
+
+- PR #73 review comment on `src/task_tracker/cli.py`
+- Issue: #61
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+
 ## [2026-12-25 00:25] Commit Summary
 
 **Change Type:** Docs

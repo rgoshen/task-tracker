@@ -71,7 +71,10 @@ The short forms are `-p`, `-s`, `-D`, and `-S`. `--status DONE` shows the finish
 exclusive: a task due exactly at that moment does not match, a task with no due date never matches, and past
 dates are accepted.
 
-A filter that matches nothing prints `No matching tasks in <path>` and exits with code 0; without `--all`, that line covers the current tasks only. Each option takes one value; giving it twice is a bad value (exit code 2), even with the same value twice. If a search text looks like an option, such as `-x`, write it as `--search=-x`, as you would for `--description`.
+A filter that matches nothing prints `No matching tasks in <path>` and exits with code 0.
+When only finished tasks match, the plain list prints `No matching current tasks in <path>` instead — add `--all` to see them.
+Each option takes one value; giving it twice is a bad value (exit code 2), even with the same value twice.
+If a search text looks like an option, such as `-x`, write it as `--search=-x`, as you would for `--description`.
 
 ## Read every field of a task
 

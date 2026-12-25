@@ -157,9 +157,10 @@ def test_list_search_ignores_case_and_matches_descriptions(
     main(["list", "--search", "transfer"])
     assert _listed_names(capsys) == ["Pay rent"]
 
-    # A done-only hit: the plain scope shows nothing, so the no-match line.
+    # A done-only hit: the filter matched, but the plain scope hides the done
+    # task, so the line names that scope (#61 asks for "a clear line such as").
     main(["list", "--search", "taxes"])
-    assert capsys.readouterr().out == f"No matching tasks in {project}\n"
+    assert capsys.readouterr().out == f"No matching current tasks in {project}\n"
 
     main(["list", "--search", "taxes", "--all"])
     assert _listed_names(capsys) == ["File taxes"]
