@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 15:40] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** design spec — release cut redesign (the bump moves to the cut)
+
+**Summary:** The v0.7.0 cut proved a synced `main` makes the release PR empty; #76 papered over it with an empty commit. The owner chose the standard shape: the cut commits a real bump to the release branch, the PR always has a diff, and merge verifies and tags instead of bumping again. Hotfixes unify via a `base_ref` input; #76's mechanism goes.
+
+**Rationale:** The release-please-style shape keeps the approval model intact (merge is the approval), lets the maintainer review exactly what ships, and removes the empty-diff failure class instead of patching the case.
+
+**References:** PR #75, PR #76, the failed cut run 51846608893; TODO.md entry comes with the implementation.
+
 ## [2026-12-25 14:17] Commit Summary
 
 **Change Type:** Fix
