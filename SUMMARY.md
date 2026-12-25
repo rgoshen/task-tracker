@@ -17,7 +17,7 @@ no-filter messages stay byte for byte. The code comment is corrected (it claimed
 wording; the acceptance criterion says "a clear line such as"), the one test assertion the reviewer
 identified changes, and README.md, the user guide, the implementation-plan M15 acceptance and
 message-rule bullets, and CLAUDE.md describe the two lines. Issue #61 and the pull-request body
-record the decision. The archived execution plan and the TODO.md entry keep their as-planned
+record the decision. The archived execution plan and the `TODO.md` entry keep their as-planned
 wording, per the repository's superseded-entry precedent.
 
 **Rationale:**
