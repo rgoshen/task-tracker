@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 13:32] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M16 integration — document the filter and JSON interaction (issues #61, #62)
+
+**Summary:** The merge integration makes the two features meet, so the docs say so: README.md and the user guide note that the M15 filters narrow the selection before `--json` renders, CLAUDE.md's M16 paragraph says the same, and the implementation-plan M16 record checks off the deferred parity item with its evidence, notes #61 landed with PR #73, and supersedes the deferral bullet in place.
+
+**Rationale:** A deferred check stays honest only while the record shows it was run: the acceptance item flips to done with the test that proves it, and the superseded wording follows the repository's precedent of annotating rather than rewriting.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); [issue #61](https://github.com/rgoshen/task-tracker/issues/61).
+
 ## [2026-12-25 13:28] Commit Summary
 
 **Change Type:** Test

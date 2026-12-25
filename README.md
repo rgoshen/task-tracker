@@ -200,6 +200,7 @@ Priority and status values are case-insensitive but restricted to the canonical 
 `list --json` and `show ID --json` print the selected data as one JSON document, so a script never parses the table or opens `tasks.json`.
 `--json` is long-only and belongs to `list` and `show` only; the other commands refuse it with exit code 2.
 It changes the representation, not the selection: `list --json` prints the current tasks in the table's order, `list --all --json` (or `-a`) adds the done tasks after them, and `show ID --json` prints that one task.
+The M15 filters narrow the selection first: `list --search taxes --json` reports the same tasks the filtered table shows, and `[]` when none match.
 
 ```bash
 task-tracker list --json

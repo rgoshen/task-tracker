@@ -131,6 +131,7 @@ task-tracker show 1 --json
 
 `list --json` prints the current tasks as an array, in the table's order, and `list -a --json` adds the done tasks after them.
 Each task is an object with all eleven fields, under the same names the `tasks.json` file uses.
+The `list` filters apply first: `task-tracker list --search taxes --json` reports the same tasks the filtered table shows.
 With nothing current, the output is an empty array:
 
 ```bash
