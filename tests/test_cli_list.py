@@ -496,3 +496,22 @@ def test_list_json_stops_at_a_later_invalid_record_with_the_existing_diagnostic(
 
     assert exit_code == 1
     _assert_one_line_error(capsys, "record 2")
+
+
+def test_list_json_reports_missing_dates_as_null(
+    project: Path, capsys: pytest.CaptureFixture[str]
+):
+    save([_stored(1, "Open"), _done(2, "Done", OCT_5)], project)
+
+    exit_code = main(["list", "--all", "--json"])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    documents = json.loads(captured.out)
+    assert [task["id"] for task in documents] == [1, 2]
+    # A missing due date or completion date is the JSON null under a present
+    # key — not "" and not an absent key — as README.md promises scripts (#62).
+    assert documents[0]["due"] is None
+    assert documents[0]["date_completed"] is None
+    assert documents[1]["due"] is None
+    assert documents[1]["date_completed"] == "2026-10-05T00:00:00"

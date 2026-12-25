@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-24 23:55] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** M16 final-review fix — null-date pin for JSON output (issue #62)
+
+**Summary:** Final review found no JSON test pinned `due`/`date_completed` as `null`, so a CLI-side drift (e.g. `""`) would pass the suite while breaking the documented contract. The new test pins both keys on an open and a done task, verified by mutation: the suite stayed green with null→"" injected in `_list`, the test failed, and it passes after revert.
+
+**Rationale:** The plan tests the public schema independently of storage; the file format pinned null in storage, but the CLI-facing representation needed its own pin. The mutation proves the pin catches the regression the reviewer described.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 23:08] Commit Summary
 
 **Change Type:** Docs
