@@ -49,7 +49,7 @@ task-tracker add "Book dentist appointment"
 task-tracker list
 ```
 
-`--description` (or `-m`) attaches a note to a task. It is optional, can be as long as you like, and can span several lines. A task without one has an empty description.
+`--description` (or `-m`) attaches an optional note that can span several lines. A task without one has an empty description. `task-tracker` sets no length limit, but your shell or operating system can limit the length of command-line arguments.
 
 `list` shows the tasks you have not finished as a table: ID, Status, Priority, Due, Completed, and Name. The earliest due date comes first, and tasks without one come last. `list --all` (or `list -a`) shows the finished tasks too, after the current ones. The table does not show descriptions: to read one, use `show`.
 
@@ -78,7 +78,16 @@ A task with no due date or no completion date shows `-` in that place, as `Due` 
 
 `show` only reads the list, so it never changes the file.
 
-Multiline text is shown on one line, with each line break written as `\n`. A description that was entered as `First line`, a line break, then `Second line` prints as `Description: First line\nSecond line`. The text is stored with its line breaks, and the `\n` is only how it is displayed.
+`show` keeps the description on one output line by displaying each real line break as `\n`. A typed `\n` stays a backslash and the letter `n` in storage and looks the same in `show`.
+
+To store a real line break in Bash, press Enter before closing the quote:
+
+```bash
+task-tracker update 1 -m 'First line
+Second line'
+```
+
+The file keeps the actual line break, and `show 1` prints `Description: First line\nSecond line`.
 
 If there is no task with that ID, `show` prints an error and exits with code 1:
 

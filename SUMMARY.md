@@ -1,5 +1,29 @@
 # Summary
 
+## [2026-12-24 18:19] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M14 description input and review records
+
+**Summary:**
+Document that `--d` after `add` or `update`, and `--clear` after `update`, now exit 2 as ambiguous.
+Explain how to enter a real line break, why `show` looks the same for a literal `\n`, and where command-line
+argument limits apply. Correct the two earlier summary headings to the times of `719a2f2` and `f94bff6`.
+
+**Rationale:**
+The full due-date flags are unchanged. The program preserves description text, while the shell and operating
+system can limit input size and `show` uses the shared terminal escaping.
+
+**Verification:**
+Reproduced all three ambiguous options and checked that literal and real line breaks stay distinct in
+`tasks.json`. Ran the new multiline example and verified its `show` output and stored text.
+
+**References:**
+
+- `TODO.md`: Fix: Address M14 review comments
+- PR #67
+
 ## [2026-12-24 18:18] Commit Summary
 
 **Change Type:** Fix
@@ -23,7 +47,7 @@ revised assertion failed. The unchanged product code passed all 190 focused test
 - `TODO.md`: Fix: Address M14 review comments
 - PR #67
 
-## [2026-12-24 18:05] Commit Summary
+## [2026-12-24 17:58] Commit Summary
 
 **Change Type:** Docs
 
@@ -112,7 +136,7 @@ The plan keeps its historical M5 wording, and M14 supersedes its no-description 
 - `TODO.md`: Feature: M14 task descriptions and show command
 - Issue: GH-60
 
-## [2026-12-24 18:00] Commit Summary
+## [2026-12-24 17:44] Commit Summary
 
 **Change Type:** Feature
 

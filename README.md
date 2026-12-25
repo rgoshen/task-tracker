@@ -133,7 +133,8 @@ Priority and status values are case-insensitive but restricted to the canonical 
   `--dir` takes a relative `PATH` from the current directory and expands a leading `~` (a shell does not expand it in `--dir=~/x`). The first `add` creates a missing directory for its owner only (the file is owner-only too); `list` on one that does not exist prints the empty-list message and creates nothing.
   Both options go before the command: `task-tracker --global add "Milk"`. After the command they are refused, so a slip such as `add "Milk" -d 2026-11-02` (for `-D`) creates nothing.
 - `add NAME` stores a task in the chosen list and prints its ID. `--priority` (`-p`) takes `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` and defaults to `LOW`. `--due` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`, in local time: a value with a UTC offset is refused, and the date cannot be before today.
-  `--description` (`-m`) sets the task's description. It defaults to empty, has no length limit, and may contain line breaks. The text is stored exactly as given, including any surrounding whitespace, and is shown with `show` (see below).
+  `--description` (`-m`) sets the task's description. It defaults to empty and may contain line breaks. The text is stored exactly as given, including any surrounding whitespace, and is shown with `show` (see below).
+  `task-tracker` sets no length limit for descriptions, but shells and operating systems can limit the length of command-line arguments.
   If a value looks like an option, such as `-x`, write it as `--description=-x`: argparse reads a separate `-x` as an option and exits with code 2. A separate value such as `-1` is accepted.
 - `list` shows the current tasks in an ASCII-bordered table with exactly six labeled columns: ID, Status, Priority, Due, Completed, and Name. ID is right-aligned; all other cells are left-aligned. The earliest due date comes first and tasks without one come last, then the highest priority, then the lowest ID. When nothing is current it says so and names the file it read.
   Missing Due and Completed values show `-`. Names are not truncated. Control characters and text-direction controls in a name are shown as escapes (`\n`, `\x1b`, `\u202e`), and a literal table delimiter (`|`) is shown as `\x7c`, so one task is always one row and a shared file cannot inject rows, cells, or borders. The table does not show descriptions; `show` does.
@@ -207,7 +208,7 @@ The rest of this section is the specification the program is built to, for anyon
 - Task object
   - ID (auto gen: highest existing ID + 1) (required)
   - task name (string) (required)
-  - task description (string, default empty, no length limit, may contain line breaks; a record with no `description` key loads as empty, and reading it never rewrites the file)
+  - task description (string, default empty, no application length limit, may contain line breaks; a record with no `description` key loads as empty, and reading it never rewrites the file)
   - created date (datetime, set by the tool when the task is added; never given by the user)
   - updated date (datetime, set by the tool when the task is added and each time it changes; never given by the user)
   - due date (datetime, default null; tasks without one sort last)
@@ -246,6 +247,8 @@ Every option has a long and a short form, except `--clear-description`, which is
 | `--all`               | `-a`       |
 | `--clear-due`         | `-C`       |
 | `--clear-description` | -          |
+
+Use `--due` or `-D` after `add` and `update`, and `--clear-due` or `-C` after `update`. The old abbreviations `--d` on `add` and `update`, and `--clear` on `update`, now exit with code 2 because they also match the description options.
 
 ### App requirements
 

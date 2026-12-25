@@ -577,7 +577,7 @@ closed at the merge of #63.
 
 Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation plan: [superpowers/plans/2026-12-24-m14-descriptions-and-show.md](superpowers/plans/2026-12-24-m14-descriptions-and-show.md). The M5 note that `update` has no option for the description is superseded by this milestone; the M5 entry above keeps its original wording.
 
-- [x] `add NAME --description TEXT` (`-m`) stores the description. Descriptions may be empty or multiline, have no length limit, and keep their text exactly, surrounding whitespace included.
+- [x] `add NAME --description TEXT` (`-m`) stores the description. Descriptions may be empty or multiline and keep their text exactly, surrounding whitespace included.
 - [x] `update ID --description TEXT` (`-m`) changes it, and `update ID --clear-description` removes it. The two cannot be combined, as `--due` and `--clear-due` cannot.
 - [x] `show ID` prints `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`, one `Label: value` line each, escaped for the terminal like other output (a literal `|` prints as `|`, unlike the table's `\x7c`). An absent Due or Completed prints `-`. A missing task prints `task-tracker: error: No task with ID n` and exits 1.
 - [x] Giving a task the description it already has, including clearing an empty one, prints `No change to task ID: NAME`, writes nothing, and leaves `updated` unchanged.
@@ -588,7 +588,8 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 **Decided (2026-12-17 planning session, carried into the plan on 2026-12-24):**
 
 - `--description` and `-m` work on `add` and `update`. `--clear-description` is long-only and cannot be combined with either description spelling on `update`.
-- Descriptions have no length limit and may be empty or multiline. They are stored exactly, including line breaks and surrounding whitespace. Display is escaped for the terminal, as M3 and M4 output is, so a line break prints as `\n` and a multiline description prints as one line. The table's `\x7c` for `|` does not apply to `show`.
+- The program sets no length limit for descriptions, but shells and operating systems can limit command-line arguments. Descriptions are stored exactly, including line breaks and surrounding whitespace.
+- Display is escaped for the terminal, as M3 and M4 output is. A line break prints as `\n`, so a multiline description prints as one line. A literal `\n` is displayed as typed and looks the same as an escaped line break. The table's `\x7c` for `|` does not apply to `show`.
 - `list` keeps its six columns. `show` is the one place a description appears in full.
 - `start` and `stop` get no setters. They are stored, and `show` displays them, because it displays every field.
 - `show` prints eleven `Label: value` lines in the order above. Its missing-task error is capitalized, `No task with ID n`; the other commands keep their lowercase `no task` wording.
