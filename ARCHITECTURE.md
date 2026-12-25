@@ -17,7 +17,7 @@ Three layers under `src/task_tracker/`, depending only downward: `domain`, then 
   - `priority.py` and `status.py` (the `Priority` and `Status` `StrEnum`s).
   - `task.py` (the `Task` dataclass, `Task.restore` for rebuilding a stored task, `Task.update` for changing one, and `as_naive_datetime`, the one home of the
     D6 date rule).
-  - `task_list.py` (`next_id`, `find`, `current_tasks`, `done_tasks`).
+  - `task_list.py` (`next_id`, `find`, `filter_tasks`, `current_tasks`, `done_tasks`).
   - Pure: no file or terminal import.
 - `infrastructure/` — the files:
   - `storage.py` (`load` and `save`, the atomic JSON write, and `task_record`, the one conversion from a task to its stored fields, which `save` and the
@@ -27,9 +27,10 @@ Three layers under `src/task_tracker/`, depending only downward: `domain`, then 
   - `locking.py` (`locked`, the exclusive list lock of #27).
   - It may import `domain` and knows nothing of the command line.
 - `cli.py` — `main()`, the parser (`_build_parser`, with the top-level `--version`/`-V`/`-v` option whose `_ShowVersion` action reads the installed distribution
-  metadata when the flag is used), the `add`, `list` (with `list --all`), `show`, `update`, `done` (`_update` with `status` defaulted to `DONE`), and `delete` commands, and
-  the two output paths: human lines (`_printable`, `_say`) and the `--json` document (`_json_document`, `_write_document`), both printed by `_show`.
-  `__init__.py` reexports `main` for the `task_tracker:main` entry point.
+  metadata when the flag is used), the `add`, `list` (with `list --all` and the M15 filters `--priority`, `--status`, `--due-before`, and `--search`, whose `_Once`
+  action refuses a repeated filter), `show`, `update`, `done` (`_update` with `status` defaulted to `DONE`), and `delete` commands, and
+  the two output paths: human lines (`_printable`, `_say`) and the `--json` document (`_json_document`, `_write_document`), both printed by `_show`. `list` stays a
+  read-only command that takes no lock. `__init__.py` reexports `main` for the `task_tracker:main` entry point.
 
 ## Where new code goes
 

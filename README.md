@@ -77,6 +77,9 @@ Open a terminal in the folder where you want your list and use the `task-tracker
 task-tracker add "Pay rent" --priority hIgH --due 2099-01-15 --description "Due from the shared account"
 task-tracker list
 task-tracker list --all
+task-tracker list --priority HIGH
+task-tracker list --search milk
+task-tracker list --search buy --priority HIGH
 task-tracker show 1
 task-tracker done 1
 task-tracker update 1 --name "Pay monthly rent" --priority medium --status dOnE
@@ -87,7 +90,8 @@ task-tracker --global add "Renew passport" --priority critical
 task-tracker --dir ~/groceries list
 ```
 
-`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, `show` prints every field of one
+`add` creates a task, `list` shows what is left to do, `list --all` also shows finished tasks, four filters narrow
+`list` (`--priority`, `--status`, `--due-before`, and `--search`, combined: a task must match all of them), `show` prints every field of one
 task, including its description, `done` marks a task done, `update` changes a task, and `delete` removes one (after asking
 you first). With no option, the list is the `tasks.json`
 in the current folder; `--global` uses your personal list instead, and `--dir` picks another folder.
@@ -115,6 +119,11 @@ Uninstalling does not remove your task files: `tasks.json` in each project direc
 task-tracker add "Pay rent" --priority HIGH --due 2099-01-15 --description "Due from the shared account"
 task-tracker list
 task-tracker list --all
+task-tracker list --priority HIGH
+task-tracker list --status DONE
+task-tracker list --due-before 2099-02-01
+task-tracker list --search milk
+task-tracker list --search buy --priority HIGH
 task-tracker show 1
 task-tracker done 1
 task-tracker update 1 --status DONE
@@ -142,6 +151,12 @@ Priority and status values are case-insensitive but restricted to the canonical 
   Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
   `list --json` prints the same selection as one JSON document instead of the table (see [Machine-readable JSON output](#machine-readable-json-output)).
+- Four filters narrow `list`, each taking one value, combined with AND: a task must match all of them. The filters run before the current/done split, so the usual order is unchanged. They narrow what `list` shows: plain `list` covers the current tasks, so a done task that matches is not shown without `--all`.
+  `--priority P` (`-p`) and `--status S` (`-s`) match exactly, case-insensitively like everywhere else. `--due-before DATE` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS` in local time and is exclusive: a task due exactly at that moment does not match, a task with no due date never matches, and past dates are accepted.
+  `--search TEXT` (`-S`) is a case-insensitive substring of the name and the description, so `STRASSE` matches `Straße`; the text is used as given, and `--search ""` matches every task. If a search text looks like an option, such as `-x`, write it as `--search=-x`, as for `--description`: argparse reads a separate `-x` as an option and exits with code 2.
+  `--status DONE` implies `--all`, so it shows the done tasks without the flag. Giving any filter twice is a bad value, exit code 2, even when both values are identical; `--all` may repeat harmlessly.
+  When a filter matches nothing, `list` prints `No matching tasks in <path>` and exits with code 0. When the matches are all done tasks, plain `list` hides them and prints
+  `No matching current tasks in <path>` instead — a finished task is never told it does not exist, and `--all` shows it. With no filter the messages are unchanged: `No current tasks in <path>` for plain `list`, `No tasks in <path>` for `list --all`.
 - `show ID` prints every field of one stored task in the chosen list, one `Label: value` line each, in this order: `ID`, `Name`, `Description`, `Created`, `Updated`, `Due`, `Completed`, `Status`, `Priority`, `Start`, and `Stop`. Dates and times are shown as `YYYY-MM-DDTHH:MM:SS`. A missing Due or Completed value shows `-`, and an empty description shows as `Description:` followed by one space.
   Each value is escaped for the terminal, as other output is: a line break in a description is shown as `\n`, so the whole description stays on its `Description:` line, and control and text-direction characters become escapes. Unlike the table, `show` does not replace a literal `|` with `\x7c`; it prints `|`.
   `show` reads the list only: it takes no lock and never saves, so it changes nothing, even while another command is writing.
@@ -167,7 +182,8 @@ Priority and status values are case-insensitive but restricted to the canonical 
   With no answer (standard input empty, at its end, not valid text or closed; standard output or error closed; Ctrl-C), nothing is deleted and the command exits with code 1. On a terminal the error starts on its own line.
   If the task changed or was removed while the prompt was open, nothing is deleted and the command exits with code 1.
 - Exit codes: 0 on success, 2 for a bad option value (an unknown priority or status, a `--due` that is not a local
-  date or date and time, an `add --due` date before today, an ID that is not a whole number of 1 or more, an extra
+  date or date and time, an unknown `list` priority or status value, a `list --due-before` that is not a local date
+  or date and time, a `list` filter option given twice, an `add --due` date before today, an ID that is not a whole number of 1 or more, an extra
   argument a command does not take, such as a second ID after `done`, `--due` given with `--clear-due`, `--description`
   given with `--clear-description`, `--dir` given with `--global`, an empty `--dir`, or `--global` or `--dir` after the
   command).
@@ -273,28 +289,36 @@ The rest of this section is the specification the program is built to, for anyon
 6. user should be able update a created task using the `update` command
 7. user should be able to delete a created task using the `delete` command, after a confirmation prompt that shows the task name
 8. user should be able to set a task's description with `add` or `update`, clear it with `update --clear-description`, and read every field of one task with `show`
-9. user should be able to read the selected tasks as machine-readable JSON with `list --json` and one task with `show ID --json`: the same ordering as the table, and the same field names the storage file holds
+9. user should be able to narrow the list with the `list` filters `--priority`, `--status`, `--due-before`, and `--search`, combined with AND
+10. user should be able to read the selected tasks as machine-readable JSON with `list --json` and one task with `show ID --json`: the same ordering as the table, and the same field names the storage file holds
 
 ### Options
 
 Every option has a long and a short form, except `--clear-description` and `--json`, which are long-only. `--version` has two short forms.
 
-| Long                  | Short      |
-| --------------------- | ---------- |
-| `--dir PATH`          | `-d`       |
-| `--global`            | `-g`       |
-| `--version`           | `-V`, `-v` |
-| `--priority`          | `-p`       |
-| `--due`               | `-D`       |
-| `--status`            | `-s`       |
-| `--name`              | `-n`       |
-| `--description`       | `-m`       |
-| `--all`               | `-a`       |
-| `--clear-due`         | `-C`       |
-| `--clear-description` | -          |
-| `--json`              | -          |
+| Long                  | Short       |
+| --------------------- | ----------- |
+| `--dir PATH`          | `-d`        |
+| `--global`            | `-g`        |
+| `--version`           | `-V`, `-v`  |
+| `--priority`          | `-p`        |
+| `--due`               | `-D`        |
+| `--status`            | `-s`        |
+| `--name`              | `-n`        |
+| `--description`       | `-m`        |
+| `--all`               | `-a`        |
+| `--clear-due`         | `-C`        |
+| `--clear-description` | -           |
+| `--due-before DATE`   | `-D` (list) |
+| `--search TEXT`       | `-S` (list) |
+| `--json`              | -           |
 
 Use `--due` or `-D` after `add` and `update`, and `--clear-due` or `-C` after `update`. The old abbreviations `--d` on `add` and `update`, and `--clear` on `update`, now exit with code 2 because they also match the description options.
+
+Scope of the shared letters: `--priority`/`-p` works on `add`, `update`, and `list`; `--status`/`-s` works on `update` and `list`;
+`--due-before`/`-D` and `--search`/`-S` are list-only. On `list`, `-D` names `--due-before` (there is no `--due` option there, and `--due`
+abbreviates `--due-before`), and `-s` and `-S` differ by one Shift like `-d` and `-D` do — but both only narrow a read, so a slip cannot
+write anything. `--s` on `list` is ambiguous between `--status` and `--search` and exits with code 2.
 
 ### App requirements
 

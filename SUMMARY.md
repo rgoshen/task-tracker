@@ -1,5 +1,47 @@
 # Summary
 
+## [2026-12-25 12:04] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** `cli` (`src/task_tracker/cli.py`, `tests/test_cli_list_filters.py`, `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`)
+
+**Summary:**
+Address the maintainer's review on PR #73: a filtered `list` said `No matching tasks in <path>`
+when the file held a matching task that was done, so someone checking whether a task exists was
+told it does not — `list --search taxes --all` found it. The no-match line now names the scope:
+`No matching tasks in <path>` when nothing matched, `No matching current tasks in <path>` when the
+matches are all done tasks the plain scope hides. `shown` empty with `tasks` non-empty is exactly
+that case, because `--all` or `--status DONE` would have shown the matches. Both lines exit 0; the
+no-filter messages stay byte for byte. The code comment is corrected (it claimed #61 pinned the
+wording; the acceptance criterion says "a clear line such as"), the one test assertion the reviewer
+identified changes, and README.md, the user guide, the implementation-plan M15 acceptance and
+message-rule bullets, and CLAUDE.md describe the two lines. Issue #61 and the pull-request body
+record the decision. The archived execution plan and the `TODO.md` entry keep their as-planned
+wording, per the repository's superseded-entry precedent.
+
+**Rationale:**
+The reviewer reproduced the behavior on a scratch copy and proposed the exact one-line fix; it was
+verified against every branch before implementing — the scope branch is unreachable with `--all` or
+`--status DONE`, and `--status TO_DO` over done-only tasks still says "No matching tasks" because
+the filter itself excluded them, so nothing matched at all. The message wording had been deferred
+to the owner at the final branch review; this review settles it.
+
+**Verification:**
+RED watched: the updated assertion failed with the old line at `tests/test_cli_list_filters.py:163`.
+GREEN: 674 passed, 2 skipped. Real CLI: plain `--search taxes` over a done "File taxes" prints
+`No matching current tasks in <path>` with exit 0 and `--all` finds it; `--search zzz` and the
+no-filter messages are unchanged. ruff and pyright clean; black 26.5.1, flake8 7.3.0, isort 8.0.1,
+pylint 4.0.6 (10.00/10), and mypy 2.1.0 clean on the 39 files; markdownlint 0.49.0, Prettier 3.8.4,
+codespell 2.4.2, textlint 15.7.1 (in-image), and pre-commit `--all-files` pass on the changed
+Markdown; three self-inflicted MD013 lines wrapped at sentence boundaries.
+
+**References:**
+
+- PR #73 review comment on `src/task_tracker/cli.py`
+- Issue: #61
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+
 ## [2026-12-25 01:02] Commit Summary
 
 **Change Type:** Docs
@@ -24,6 +66,47 @@
 
 **References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); PR #72.
 
+## [2026-12-25 00:25] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `cli` (`README.md`, `docs/user-guide.md`, `src/task_tracker/cli.py` comment only)
+
+**Summary:**
+Apply the final whole-branch review's fixes, with no behavior change. The reviewer's Important finding:
+a plain filtered `list` covers the current tasks only, so a done task that matches a filter is silently
+hidden behind `No matching tasks in <path>` — and neither document said so, while both said
+`--search ""` "matches every task". README.md's filter bullet now states the scope twice (the bullet head
+and the no-match line), the user guide's "Narrow the list" section says it beside `--search ""` and beside
+the no-match line, and the `_list` comment that claimed "current tasks" would mislead now says what the
+message is (#61 pins its wording) and points at the documents that give the scope. The review's Minor 3,
+re-graded Important by effect, is fixed in the same pass: the README.md command-reference example ran
+`list --due-before 2099-01-15` against a task due exactly `2099-01-15`, so the example printed the no-match
+line about the exclusive bound documented three lines below it; the bound is now `2099-02-01`, as the user
+guide uses.
+
+**Rationale:**
+The reviewer's "better" option — printing `No matching current tasks in <path>` in the plain scope —
+contradicts the plan's pinned message and issue #61's acceptance line, so the documentation fix is the
+boundary of this branch and the message-wording decision is deferred to the owner; it is raised in the
+pull request's reviewer notes. Every declined-to-judge item and the four deferred minors are ruled on in
+the execution ledger, and the rulings are collected in the hand-off message.
+
+**Verification:**
+No behavior changed: the suite is the same 674 passed, 2 skipped, 100% coverage; ruff check, ruff format,
+and pyright (0 errors) clean. One self-inflicted MD013 line (user-guide paragraph, 447 characters) wrapped
+at sentence boundaries. markdownlint 0.49.0, Prettier 3.8.4, codespell 2.4.2, and textlint 15.7.1
+(in-image, absolute mount) pass on both documents. Real CLI in a fresh directory: `list --due-before
+2099-02-01` shows the task added `--due 2099-01-15`; plain `list --search taxes` over a done "File taxes"
+prints `No matching tasks in <path>` with exit 0 and `--search taxes --all` finds it — exactly the
+documented scope.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 final review fix pass
+
 ## [2026-12-24 23:55] Commit Summary
 
 **Change Type:** Test
@@ -35,6 +118,78 @@
 **Rationale:** The plan tests the public schema independently of storage; the file format pinned null in storage, but the CLI-facing representation needed its own pin. The mutation proves the pin catches the regression the reviewer described.
 
 **References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
+## [2026-12-24 23:50] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** documentation (`README.md`, `TODO.md`, `SUMMARY.md`, `docs/implementation-plan.md`, `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`)
+
+**Summary:**
+Resolve the Markdown findings of the pinned Super-Linter v8.7.0 run. textlint terminology: bare `README`
+becomes `README.md` in `SUMMARY.md` and the M15 `TODO.md` entry, `repo` becomes `repository` in
+`SUMMARY.md`, `regex` becomes `regular expression` in the M15 milestone record and in the plan, and `ids`
+becomes `IDs` in the plan. jscpd duplication: the usage-block filter tour keeps `--priority`, `--search`,
+and the combined example while the command reference carries all five, and the plan's quoted fixture fence
+is retagged from `python` to `text` so the duplication scanner does not count the plan's documentation
+quote against the test file that implements it — the M13 and M14 plans carry no `python` fences.
+
+**Rationale:**
+Terminology wording follows the rule's own suggestions; no configuration was weakened. The plan's
+instructions and values are unchanged by the retag — it quotes the fixture the tests must seed, and M13's
+and M14's plans established the no-`python`-fence pattern this closes. The usage block is a quick tour, so
+three filter examples there plus the full set in the command reference still answers the plan's
+"filter examples to the usage and command-reference blocks". This entry also corrects the record: the
+23:05 entry's textlint claim was invalid — the in-image runs mounted the session's default working
+directory (the main checkout, on `develop`), not this worktree, so they linted the clean `develop` tree.
+The corrected runs mount the worktree by absolute path, and the copy-based full image run is what found
+these six terminology errors and three clones.
+
+**Verification:**
+markdownlint 0.49.0 (repository config), Prettier 3.8.4, codespell 2.4.2, and textlint 15.7.1 from the
+Super-Linter v8.7.0 image with its bundled terminology config all pass on every changed file, the worktree
+mounted at an absolute path; jscpd 5.0.10 on a clean snapshot of the tracked files reports no duplicates
+(threshold 0). The Python findings are resolved in the preceding test commit.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 Step 1
+
+## [2026-12-24 23:40] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `cli` (`tests/helpers.py`, `tests/test_cli_add.py`, `tests/test_cli_list_filters.py`)
+
+**Summary:**
+Resolve the Python findings of the pinned Super-Linter v8.7.0 run: pylint R0801 (duplicate code) and
+W0613 (unused argument), and the jscpd Python clone pair. The M4 top-level-help test and the new M15
+filters test shared a twelve-line body; `_top_level_subcommand_line` in `tests/helpers.py` now carries the
+wide-terminal, exit-0, and line-selection steps, following `_assert_name_and_enum_help`. The two parametrized
+filter tests whose bodies jscpd flagged as identical share the module-local `_list_filter_case`. And
+`test_list_ambiguous_abbreviation_exits_two` no longer requests the `project` fixture: parsing precedes any
+file access, which is exactly what the test pins.
+
+**Rationale:**
+Test names, parametrizations, and every pinned behavior are unchanged — the suite is the same 674 tests. The
+repository has precedent for both patterns: `_assert_name_and_enum_help` is the same extraction, and
+`test(cli): share the version-error assertion` did the same for the version tests. Dropping the unused
+fixture also removes a misleading suggestion that the test touches a file; it does not.
+
+**Verification:**
+RED was the pinned Super-Linter run: pylint 9.99/10 with R0801 + W0613, jscpd 0.3% over a 0.0% threshold.
+GREEN: `tests/test_cli_list_filters.py` plus the whole suite 674 passed, 2 skipped; ruff check and format
+clean; pyright 0 errors; pylint 4.0.6 with the image's `.python-lint` on all 39 files from
+`git ls-files -co --exclude-standard '*.py'` rates 10.00/10; the jscpd Python clone pair is gone (the two
+Markdown clones are resolved in the documentation commit).
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 Step 1
 
 ## [2026-12-24 23:08] Commit Summary
 
@@ -48,6 +203,60 @@
 
 **References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
 
+## [2026-12-24 23:05] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** documentation (`README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `AGENTS.md`) and issue #61
+
+**Summary:**
+M15 (issue #61), Task 3: every record now describes the four `list` filters. `README.md` gains the filter
+examples in both example blocks, a filter bullet in the command reference (AND combination, exclusive
+`--due-before` with undated tasks never matching, `casefold` substring search of name and description,
+`--status DONE` implying `--all`, repeat-exits-2, the `No matching tasks in <path>` message, and the M14
+`--search=-x` spelling rule), two options-table rows marked list-only, the extended scope prose (`-s`/`-S`
+Shift pair, `--due` abbreviating `--due-before` on `list`), three new exit-code-2 cases, and feature 9 — the
+command count stays seven. `docs/user-guide.md` gains a "Narrow the list" section and the three bad-value
+cases. `docs/implementation-plan.md` gains `### M15. Filter and search in list (#61)` with the acceptance
+boxes proven by Tasks 1–3 ticked, the four adopted issue proposals, the short-form rationale, the
+`filter_tasks` placement and scope-agnosticism, the message rule, and the accepted default abbreviation; the
+Global Constraints option line lists the M15 pairs. `CLAUDE.md` project state runs through M15 (nine
+features, M0–M15, M15 #61); `ARCHITECTURE.md` names `filter_tasks` and the `list` filters (with `_Once`) and
+keeps `list` among the read-only, lock-free commands; `AGENTS.md`'s milestone range is M0–M15. Issue #61:
+the four open questions are replaced by the adopted decisions, the search criterion now reads "matches the
+name or description, ignoring case", the plan is linked, every acceptance box is ticked, and the issue stays
+open until the pull request merges.
+
+**Rationale:**
+The plan's Task 3 wording, applied record by record; historical milestone entries and the plan's original
+"seven features" goal line are left as written, per the plan's "without rewriting historical milestones".
+Three of my own edited lines broke the 400-character markdownlint limit (implementation-plan Global
+Constraints bullet, user-guide exit-code bullet, README.md scope paragraph) and are wrapped at sentence or
+clause boundaries — configuration untouched. Prettier re-aligned the options table's Short column by one
+space; its output is committed verbatim, as the repository treats Prettier as the gate.
+
+**Verification:**
+Documentation checks from the plan all flipped from exit 1 to exit 0 (`--due-before`/`--search`/`No matching
+tasks` in README.md, `--due-before` in user-guide.md, `### M15.` in implementation-plan.md, `filter_tasks` in
+ARCHITECTURE.md, `M15` in CLAUDE.md); no stale "eight features"/"M0–M14" claims remain; the changed files'
+relative links resolve. Real CLI exercise in a fresh directory (`uv run --project` from the worktree):
+`list --priority HIGH` showed only "Buy milk"; `list --status DONE` showed "File taxes" without `--all`;
+`list --due-before 2099-01-16` showed only "Buy milk" (strict bound, undated done task excluded);
+`list --search TRANSFER` found the description; `list --search buy --priority HIGH` showed "Buy milk";
+`list --search zzz` printed `No matching tasks in <path>` with exit 0. Observed exit codes: every filter
+command 0; `list --status BAD` 2 (`invalid choice`); `list --priority HIGH --priority LOW` 2 (`may be given
+only once`); `cmp tasks.json before.json` identical — the reads and refusals wrote nothing. Markdown gates at
+CI-faithful versions on all seven changed files: markdownlint 0.49.0 (repository config) pass; Prettier 3.8.4
+pass; codespell 2.4.2 (uvx) and the super-linter v8.7.0 image's own codespell pass; textlint v15.7.1 from
+the super-linter v8.7.0 image with its bundled terminology config passes — the rule verified non-vacuous by
+probe (bare `README` and `Tradeoffs` flagged, exit 1).
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61 (updated, open until the PR merges)
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 3
+
 ## [2026-12-24 22:38] Commit Summary
 
 **Change Type:** Feature
@@ -60,6 +269,39 @@
 
 **References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
 
+## [2026-12-24 22:35] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `cli` (`src/task_tracker/cli.py`, `tests/test_cli_list_filters.py`)
+
+**Summary:**
+The one-line description of `list` in the top-level help now reads `list the current tasks (all tasks with --all;
+filters narrow the list)`. It predated the M15 filters, so a reader of `task-tracker --help` had no way to learn
+they exist without running `list --help`.
+
+**Rationale:**
+The M4 precedent (PR #28 review comment 1) made the same change to this line when `--all` was added: the one-line
+description is the first thing a user reads, so it must not go stale. Test-first: the new test reads the
+top-level help at COLUMNS=200 and failed on the old text (`filters` absent) before the string changed, and the
+existing M4 test that pins `--all` in the same line stays green. The M4 phrase `list the current tasks (all tasks
+with --all` is kept verbatim; `filters narrow the list` was chosen over the terser `filters narrow` so the
+80-column wrap breaks after `filters` with a three-word continuation instead of a one-word orphan line, matching
+how the `--global` and `--dir` descriptions already wrap. The full option help lives in `list --help`, which
+Task 2 already pins.
+
+**Verification:**
+RED watched: `test_the_top_level_help_says_list_can_be_narrowed` failed with
+`assert 'filters' in '    list                list the current tasks (all tasks with --all)'`. GREEN:
+`tests/test_cli_list_filters.py` and `tests/test_cli_add.py` 64 passed; ruff check and format clean; the
+rendered help inspected at COLUMNS=80 and COLUMNS=200.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 3 (help-system ask from the owner)
+
 ## [2026-12-24 22:26] Commit Summary
 
 **Change Type:** Feature
@@ -71,6 +313,107 @@
 **Rationale:** Selection happens exactly once and only the representation changes, so JSON ordering and `--all` semantics cannot diverge from the table. `ensure_ascii=False` matches the storage file's text-as-text rule, and `\uNNNN` (not `_escape`'s `\xNN`, which is invalid JSON) keeps the document parseable and terminal-safe. Tests pin the schema independently of `task_record`.
 
 **References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
+## [2026-12-24 22:20] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `cli` (`src/task_tracker/cli.py`, `tests/test_cli_list_filters.py`, `tests/test_cli_location.py`, `tests/test_cli_concurrency.py`, `tests/test_cli_errors.py`)
+
+**Summary:**
+M15 (issue #61), Task 2: the four `list` filters wired to Task 1's `filter_tasks`. `--priority`/`-p` and
+`--status`/`-s` take a case-insensitive enum label through the existing `_enum_label` + canonical `choices`;
+`--due-before`/`-D` reuses `_DUE_OPTION` (type `_due`, metavar `DATETIME`) with an exclusive-bound help;
+`--search`/`-S` takes TEXT. A new `_Once` argparse action refuses a repeated filter with exit 2, even when
+both values are identical; `--all` keeps its harmless repetition. `_list` filters first, then splits with the
+unchanged `current_tasks`/`done_tasks`, so the usual order holds; `--status DONE` implies `--all`. With at
+least one filter and nothing shown, the command prints exactly `No matching tasks in <path>` and exits 0;
+the no-filter messages stay byte for byte. `list` takes no lock and never saves.
+
+**Rationale:**
+Short forms: `-p`/`-s` match `add`/`update`; `-D` reuses the `add --due`/`update --due` letter with the
+option renamed to `--due-before`; `-S` is the only free Shift pair next to `-s` (both read-only). The
+`_Once` action keeps "one value per filter" a parse-time refusal, so a bad value exits 2 before any file
+access — pinned by the corrupt-file-plus-bad-value test. `--status DONE` implies `--all` per the issue
+proposal, so it searches the done half instead of silently matching nothing. Default argparse abbreviation
+stays: `--due` uniquely abbreviates `--due-before` on `list` (accepted, pinned); `--s` is ambiguous
+(`--status`/`--search`) and exits 2 (pinned).
+
+**Verification:**
+RED watched: 45 failures across the four touched test modules, all for the expected reasons — argparse
+rejects the new options (`unrecognized arguments`, exit 2 where 0 is expected, missing reason text on the
+bad-value cases); no import or fixture errors. GREEN: the four modules 125 passed; the neighbors
+(`test_cli_list.py`, `test_cli_output.py`, `test_cli_printable.py`, `test_architecture.py`) 161 passed;
+ruff check, ruff format --check, and pyright clean.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 2
+
+## [2026-12-24 21:55] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** `task-list` (`src/task_tracker/domain/task_list.py`, `tests/test_task_list.py`)
+
+**Summary:**
+M15 (issue #61), Task 1: the pure domain rule `filter_tasks(tasks, *, priority, status, due_before, search)`.
+It keeps the tasks matching every given filter, combined with AND, in input order, and never sorts — ordering
+stays with `current_tasks`/`done_tasks`, which receive its output unchanged. Each `None` filter is absent.
+`due_before` is exclusive and undated tasks never match it; `search` casefolds the needle once and tests
+membership in the casefolded name or description, so `STRASSE` matches `Straße` and `""` matches everything.
+
+**Rationale:**
+The filter is scope-agnostic on purpose: which half of the list a command shows is `cli.py`'s decision, so the
+rule answers only "which tasks match" and tests 1–8 pin order, the strict bound, casefold semantics, substring
+matching with the text used as given, and AND across all four filters. Identity (`is`) compares the enums;
+`casefold` was chosen over `lower` because `lower` leaves `ß` unfolded. No new import beyond the module's
+existing `datetime`.
+
+**Verification:**
+RED watched: the module failed collection with `ImportError: cannot import name 'filter_tasks'` while the rest
+of the suite stayed green (`--continue-on-collection-errors`: 607 passed). GREEN: `tests/test_task_list.py`
+21 passed; ruff check, ruff format --check, and pyright clean on both files.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 1
+
+## [2026-12-24 21:26] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+Plan M15 (issue #61): `list --priority`, `--status`, `--due-before`, and `--search` filters, combined with AND.
+The plan adds one pure rule, `filter_tasks`, to `domain/task_list.py`, four options and a repeat-refusing argparse
+action to the `list` subparser, and the `No matching tasks in <path>` message when a filter matches nothing. A
+dedicated documentation-sync task covers `README.md`, `docs/user-guide.md`, `docs/implementation-plan.md`,
+`CLAUDE.md`, `ARCHITECTURE.md`, `AGENTS.md`, and issue #61. A separate agent ran the spec-gap-auditor skill: nine
+findings (none Material, 3 Should-fix, 4 Minor, 2 Note), all accepted and closed in the plan's revision changelog.
+
+**Rationale:**
+The issue's own proposals answer its open questions: `--status DONE` implies `--all`; search reads descriptions too,
+because #60 shipped in `v0.6.0`; options cannot repeat; `--due-before` is exclusive and no `--due-after` is built.
+New decisions are recorded with rationale: short forms `-p`/`-s`/`-D`/`-S`, casefolded substring matching, empty
+search matching everything, and filtering before the unchanged current/done split. The audit fixes make the
+failing-first steps executable (collection-error RED, reason-specific bad-value assertions) and pin the documented
+abbreviation and parse-order behavior.
+
+**Verification:**
+markdownlint 0.49.0 (repository config), Prettier 3.8.4, codespell 2.4.2, and pre-commit pass on the changed files.
+The auditor verified helper signatures, the extended parametrizations, the M13 anchor, and the current CLI's exit
+behavior empirically. No product code changes; the plan's tasks carry the test-first verification.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
 
 ## [2026-12-24 21:18] Commit Summary
 

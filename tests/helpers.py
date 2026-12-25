@@ -63,6 +63,28 @@ def _assert_name_and_enum_help(
     assert "case-insensitive" in help_text
 
 
+def _top_level_subcommand_line(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+) -> str:
+    """Return the one-line description the top-level help shows for `command`.
+
+    A wide terminal keeps argparse from wrapping the line being checked. The
+    usage block and the subcommand summary never contain the command in spaced
+    form, so the first match is the subcommand's own row below them.
+    """
+    monkeypatch.setenv("COLUMNS", "200")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+
+    assert exit_info.value.code == 0
+    return next(
+        line for line in capsys.readouterr().out.splitlines() if f" {command} " in line
+    )
+
+
 def _table_rows(output: str) -> list[list[str]]:
     rows = []
     for line in output.splitlines():

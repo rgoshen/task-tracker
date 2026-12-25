@@ -15,7 +15,13 @@ from typing import Any, TextIO
 from task_tracker.domain.priority import Priority
 from task_tracker.domain.status import Status
 from task_tracker.domain.task import Task, as_naive_datetime
-from task_tracker.domain.task_list import current_tasks, done_tasks, find, next_id
+from task_tracker.domain.task_list import (
+    current_tasks,
+    done_tasks,
+    filter_tasks,
+    find,
+    next_id,
+)
 from task_tracker.infrastructure.location import HomeDirectoryError, list_path
 from task_tracker.infrastructure.locking import locked
 from task_tracker.infrastructure.storage import load, save, task_record
@@ -192,10 +198,21 @@ def _json_document(records: list[dict[str, Any]] | dict[str, Any]) -> bytes:
 
 
 def _list(args: argparse.Namespace, path: Path) -> list[str] | bytes:
-    """Return the lines to show, or one JSON document with `--json` (#62)."""
-    tasks = load(path)
+    """Return the lines to show, or one JSON document with `--json` (#62).
+
+    The filters run first and the split stays with `current_tasks`/`done_tasks`,
+    so the usual order is unchanged (M15). `--status DONE` implies `--all`, or
+    the done half would be filtered and then dropped.
+    """
+    tasks = filter_tasks(
+        load(path),
+        priority=Priority(args.priority) if args.priority is not None else None,
+        status=Status(args.status) if args.status is not None else None,
+        due_before=args.due_before,
+        search=args.search,
+    )
     shown = current_tasks(tasks)
-    if args.include_done:
+    if args.include_done or args.status == Status.DONE.value:
         shown += done_tasks(tasks)
     if args.json_output:
         # The selection, not the file: `--json` changes the representation
@@ -203,6 +220,18 @@ def _list(args: argparse.Namespace, path: Path) -> list[str] | bytes:
         # not a sentence, so a script can always parse standard output.
         return _json_document([task_record(task) for task in shown])
     if not shown:
+        if any(
+            value is not None
+            for value in (args.priority, args.status, args.due_before, args.search)
+        ):
+            # A filter was given, so the line is about the filter. When
+            # nothing matched at all it says so; when `tasks` is not empty but
+            # `shown` is, every match is a done task the plain scope hides —
+            # `--all` or `--status DONE` would have shown them — and the line
+            # names that scope the way the unfiltered lines do. Issue #61 asks
+            # for "a clear line such as", so naming the scope stays within it.
+            scope = "current tasks" if tasks else "tasks"
+            return [f"No matching {scope} in {path}"]
         # Under `--all` the done tasks count too, so "current" would mislead.
         scope = "tasks" if args.include_done else "current tasks"
         return [f"No {scope} in {path}"]
@@ -519,6 +548,28 @@ class _ShowVersion(argparse.Action):
         parser.exit(_show([f"{parser.prog} {version}"], parser.prog))
 
 
+class _Once(argparse.Action):
+    """A filter option that may be given only once (M15).
+
+    A repeated filter is a bad value even when both values are identical: the
+    person means one filter, and keeping the last would hide a slip. argparse
+    turns the `ArgumentError` into `parser.error` and exit 2, before any file
+    is read. All four filter destinations default to `None`, so `--search ""`
+    still counts as given.
+    """
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
+        if getattr(namespace, self.dest) is not None:
+            raise argparse.ArgumentError(self, "may be given only once")
+        setattr(namespace, self.dest, values)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="task-tracker")
     # The version comes from the installed distribution metadata, so `pyproject.toml`
@@ -582,7 +633,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     add.set_defaults(run=_add)
     listing = commands.add_parser(
-        "list", help="list the current tasks (all tasks with --all)"
+        "list",
+        help="list the current tasks (all tasks with --all; filters narrow the list)",
     )
     listing.add_argument(
         "--all",
@@ -590,6 +642,42 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         dest="include_done",
         help="also list the done tasks, after the current ones",
+    )
+    # The four filters of M15, each taking one value and combined with AND.
+    # `--status DONE` implies `--all`, so it searches the done half instead of
+    # silently matching nothing (#61).
+    listing.add_argument(
+        "--priority",
+        "-p",
+        action=_Once,
+        type=_enum_label,
+        choices=_PRIORITIES,
+        help="only tasks with this priority (case-insensitive)",
+    )
+    listing.add_argument(
+        "--status",
+        "-s",
+        action=_Once,
+        type=_enum_label,
+        choices=[status.value for status in Status],
+        help="only tasks with this status (case-insensitive; DONE implies --all)",
+    )
+    listing.add_argument(
+        "--due-before",
+        "-D",
+        action=_Once,
+        **{
+            **_DUE_OPTION,
+            "help": "only tasks due before this local date or date and time "
+            "(exclusive)",
+        },
+    )
+    listing.add_argument(
+        "--search",
+        "-S",
+        action=_Once,
+        metavar="TEXT",
+        help="case-insensitive text to find in the name or description",
     )
     listing.add_argument(
         "--json",

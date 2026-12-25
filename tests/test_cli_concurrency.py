@@ -133,8 +133,14 @@ def test_a_lock_holder_that_died_does_not_block_the_next_add(tmp_path: Path):
 
 @pytest.mark.parametrize(
     "argv",
-    [["list"], ["list", "--json"], ["show", "1"], ["show", "1", "--json"]],
-    ids=["list", "list-json", "show", "show-json"],
+    [
+        ["list"],
+        ["list", "--search", "milk"],
+        ["list", "--json"],
+        ["show", "1"],
+        ["show", "1", "--json"],
+    ],
+    ids=["list", "list-filter", "list-json", "show", "show-json"],
 )
 def test_read_commands_take_no_lock_and_create_no_lock_file(
     project: Path, argv: list[str]
