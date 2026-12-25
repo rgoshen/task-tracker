@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-24 21:18] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M16 implementation plan and `TODO.md`
+
+**Summary:** Plan machine-readable output for `list` and `show`. Include tests for complete UTF-8 writes, control escaping, text-only streams, and read-only access. Record how to verify filter parity when #61 is available.
+
+**Rationale:** Scripts need stable records and ordering without reading the storage file. Sharing task selection with the table preserves ordering; separate wire-format tests protect the public interface when storage changes.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 20:05] Commit Summary
 
 **Change Type:** Docs
