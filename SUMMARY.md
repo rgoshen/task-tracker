@@ -1,12 +1,24 @@
 # Summary
 
+## [2026-12-25 01:02] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md` — lint findings on the previous entry
+
+**Summary:** The 00:53 entry's Summary line ran 410 characters and spelled `ids` lowercase; CI's Markdown lint (MD013, 400 limit) and the textlint terminology rule each flagged that line. It is rewritten under the limit with the term capitalized, and the exact super-linter v8.7.0 image with the workflow's exclusions is green again.
+
+**Rationale:** A record about a lint fix should not itself fail the linter; the rewrite keeps the entry's meaning and drops the parenthetical the limit no longer leaves room for.
+
+**References:** [PR #72](https://github.com/rgoshen/task-tracker/pull/72); issue #62.
+
 ## [2026-12-25 00:53] Commit Summary
 
 **Change Type:** Test
 
 **Scope:** M16 CI lint fix — super-linter findings on PR #72 (issue #62)
 
-**Summary:** Lint failed on two findings: jscpd cloned the two JSON `show` tests onto the existing ones; pylint flagged the single-method sink double and a raw `Popen`. The variants fold into the existing tests by parametrization (`[table, json]` ids), the sink carries an inline suppression with its reason, and the `Popen` a `with`. The exact super-linter v8.7.0 image with the workflow's exclusions: exit 0.
+**Summary:** Lint failed on two findings: jscpd cloned the two JSON `show` tests onto the existing ones; pylint flagged the single-method sink double and a raw `Popen`. The variants fold into the existing tests by parametrization, the sink carries an inline suppression with its reason, and the `Popen` a `with`. The exact super-linter v8.7.0 image with the workflow's exclusions: exit 0.
 
 **Rationale:** The repo's recorded policy fixes duplication at the source instead of configuring jscpd away (the M11 precedent); parametrizing keeps the plan's coverage — the same 656 cases — and the suppression follows the file's inline-with-reason pattern.
 
