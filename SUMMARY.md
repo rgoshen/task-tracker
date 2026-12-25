@@ -1,5 +1,30 @@
 # Summary
 
+## [2026-12-24 20:01] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `docs/implementation-plan.md`, `TODO.md`, `SUMMARY.md`
+
+**Summary:**
+Close M14 now that `v0.6.0` is published: replace the trailing line that still says issue #60 stays open
+until the implementation pull request merges with a dated **Closed** paragraph, following the M13 pattern,
+naming the release, what its first-dispatch run verified, and the issue's closure at the merge of #67.
+
+**Rationale:**
+The milestone record should not claim a pending state that ended two events ago; the M13 close is the
+repository's established shape for this step, and no acceptance criterion or decision changes.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0, and codespell 2.4.2 pass on the changed files. The release facts
+(clean first dispatch, four-platform builds, regenerated formula, Homebrew installs, the #67 merge, and
+the #60 closure) come from the workflow runs and pull requests recorded above.
+
+**References:**
+
+- `TODO.md`: Docs: Close M14 in the plan record
+- PR #67, PR #69
+
 ## [2026-12-24 19:28] Commit Summary
 
 **Change Type:** Docs

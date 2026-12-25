@@ -1,5 +1,23 @@
 # TODO
 
+## [2026-12-24] Docs: Close M14 in the plan record
+
+**Objective:**
+Record that M14 is complete now that `v0.6.0` is published, replacing the trailing line that still says
+issue #60 stays open until the implementation pull request merges.
+
+**Approach:**
+Follow the M13 close: replace the M14 section's trailing status line with a dated **Closed** paragraph
+naming the release, what its first-dispatch run verified, and the issue's closure at the merge of #67. No
+acceptance criterion or decision changes.
+
+**Tests:**
+No product code changes. Run the local Markdown gates on the changed files and let CI run the rest.
+
+**Risks & Trade-offs:**
+The close records what the release run verified and rewrites nothing else in the milestone record, matching
+how M13 was closed.
+
 ## [2026-12-24] Docs: Add a contributing guide and refresh the agent docs
 
 **Objective:**

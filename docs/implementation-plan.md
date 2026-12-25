@@ -597,4 +597,7 @@ Branch `feature/m14-task-descriptions-show` (from `develop`). Implementation pla
 - `show` is read-only: it takes no lock and never saves. The write commands keep their no-op check and the `locked(path)` window from load to save (#27).
 - A value that looks like an option, such as `-x`, must be given as `--description=-x`: argparse reads a separate `-x` as an option and exits with code 2, while a separate `-1` is accepted.
 
-Issue [#60](https://github.com/rgoshen/task-tracker/issues/60) stays open until the implementation pull request merges.
+**Closed (2026-12-24):** met by `v0.6.0`. The release ran cleanly on its first dispatch — no workflow fix
+was needed this time — and the version-consistency gate, the four-platform builds and smoke tests, the
+checksummed assets, the regenerated formula, and the Homebrew installs on the ubuntu and macOS runners
+verified it. Issue #60 closed at the merge of #67.
