@@ -6,7 +6,9 @@ Supersedes: the empty-commit mechanism merged in PR #76 (this design removes it)
 
 ## Intent and why
 
-The Cut Release workflow cannot open a release PR when `main` already carries `develop`: GitHub refuses a pull request with no commits between the branches, and every release file (`pyproject.toml`, `uv.lock`, `CHANGELOG.md`) is automation-owned after merge. The v0.7.0 cut hit exactly this — run 51846608893 computed 0.7.0, pushed `release/0.7.0`, then failed at "Open the release pull request" ("No commits between main and release/0.7.0"); a maintainer finished it by hand (PR #75, one `--allow-empty` commit). PR #76 codified that empty commit as a conditional workaround. The owner judged the workaround hacky and chose the standard, release-please-style shape instead: **the release branch carries the real bump commit, the PR always has a diff, and the merge-time workflow tags and publishes.**
+The Cut Release workflow cannot open a release PR when `main` already carries `develop`: GitHub refuses a pull request with no commits between the branches, and every release file (`pyproject.toml`, `uv.lock`, `CHANGELOG.md`) is automation-owned after merge.
+The v0.7.0 cut hit exactly this — run 51846608893 computed 0.7.0, pushed `release/0.7.0`, then failed at "Open the release pull request" ("No commits between main and release/0.7.0"); a maintainer finished it by hand (PR #75, one `--allow-empty` commit).
+PR #76 codified that empty commit as a conditional workaround. The owner judged the workaround hacky and chose the standard, release-please-style shape instead: **the release branch carries the real bump commit, the PR always has a diff, and the merge-time workflow tags and publishes.**
 
 ## Goals
 
@@ -33,6 +35,9 @@ The Cut Release workflow cannot open a release PR when `main` already carries `d
 - GitHub refuses PR creation with no commits between the branches; no flag exists.
 - `version-bump.yml` fires only on a merged PR with base `main` and head `release/*` or `hotfix/*` (the gate stays).
 - The hotfix branch's history sets the scan range (`git describe --tags --abbrev=0` from the branch head): a hotfix branch cut before the last tag would scan from an older tag and over-count. Maintainer rule: cut hotfix branches from current `main`; the PR diff shows the full changelog entry for review.
+- A hotfix cut releases everything in the branch's history since the last tag — including synced-but-untagged content when `main` already carries unreleased `feat` commits (the normal state right after a develop→main sync).
+  The scan computes the honest level (a `feat` in range makes it a minor), and the PR shows the full changelog entry before merging. This is today's on-merge semantics unchanged — release-please/semantic-release-style tools behave the same way —
+  and the maintainer sees and approves it at merge time, so it is a visible choice, not a silent failure.
 - Release automation ships artifacts: a failure must be loud and must happen before anything is published.
 
 ## Approaches considered
@@ -49,6 +54,9 @@ Within option 4, the hotfix path was an open decision (the empty-PR problem is u
 ### `cut-release.yml` — one workflow, two bases
 
 - Gains a `workflow_dispatch` input **`base_ref`** (default `develop`): the branch the cut starts from. `develop` means a release cut; any other value means a hotfix cut on a maintainer-prepared branch.
+- **Validates `base_ref` before anything else:** only `develop` (release mode) or a `hotfix/*` branch (hotfix mode) is accepted; everything else — including `main`, `bugfix/*`, or a ref that does not exist — fails loudly with a message naming the accepted values.
+  The holes it closes: a `main` base would push the bump commit straight onto `main` (the rulesets' non-fast-forward rule does not stop a fast-forward push, and a dispatch is not an approval), and a base outside the gate's
+  `release/*`/`hotfix/*` head patterns would open a PR whose merge `version-bump.yml` ignores — a silent no-release. `bugfix/*` is excluded on purpose: those branches have never triggered the release gate, and their fixes ride the next cut's versioning.
 - Checks out `base_ref` at full depth (today: `develop` hardcoded).
 - Runs `./scripts/bump-version.sh` and captures stdout as `VERSION` — **the file edits are kept, not discarded**. Empty output means "nothing to release" and the run stops, as today.
 - Commits the edited files (`pyproject.toml`, `uv.lock`, `CHANGELOG.md`) as `chore(release): v$VERSION`, authored by `github-actions[bot]` (the identity pattern `version-bump.yml` already uses).
@@ -73,13 +81,19 @@ The consistency gate (tag ↔ `pyproject.toml` ↔ CHANGELOG agree) stays as the
 ### Docs
 
 - **README "How a release is cut"**: the cut now commits the version and changelog entry to the release branch; the PR shows what ships; the merge tags and publishes. A new hotfix paragraph: cut a hotfix branch from current `main`, carry the fix, dispatch Cut Release with `base_ref` set to that branch, merge to release. The #76 synced-main/empty-commit sentence goes away.
+- **CONTRIBUTING.md "Releases"**: its description of the cut mechanism goes stale under the new flow — rewrite it to the cut-carries-the-bump shape, including the hotfix paragraph and the `base_ref` validation rule.
 - **CLAUDE.md "Release automation (spans three files)"**: rewrite the mechanism — bump at cut time, tag at merge time — keeping the "never hand-edit the version or CHANGELOG.md" rule, which this design strengthens (the workflow owns the cut-time commit too).
+- **docs/implementation-plan.md**: the repo convention updates the plan, the matching issue, and README.md together when a decision changes.
+  The M11-era Decided block describes the old bump-on-merge shape; add a dated superseding note rather than rewriting history (the M14 precedent).
+  No GitHub issue mirrors release tooling, so the PR body and this spec carry the record; the owner can ask for an issue if they want one mirrored.
 - **TODO.md** entry and **SUMMARY.md** entries per repo convention.
 
 ### Tests (`tests/test_release_workflows.py`, structural style, written failing first)
 
 - Remove `test_the_cut_survives_a_main_that_is_already_synced` and the mechanism it pins.
-- Pin: `cut-release.yml` commits the bump (the `chore(release)` commit over the three files; the scratch-discard `git checkout -- .` is gone); it takes a `base_ref` input defaulting to `develop`; `version-bump.yml` tags without running `bump-version.sh` (contains `git tag`, does not contain `bump-version.sh`); `version-bump.yml` guards an existing tag.
+- Pin: `cut-release.yml` commits the bump (the `chore(release)` commit over the three files; the scratch-discard `git checkout -- .` is gone); it takes a `base_ref` input defaulting to `develop`;
+  it validates `base_ref` (accepts `develop` and `hotfix/*`, rejects `main`, `bugfix/*`, and everything else); `version-bump.yml` tags without running `bump-version.sh`
+  (contains `git tag`, does not contain `bump-version.sh`); `version-bump.yml` guards an existing tag.
 - The existing pins (release.yml smoke/verify wiring, package.yml, the reusable-workflow concurrency group) stay as they are.
 
 ## What's left to the builder

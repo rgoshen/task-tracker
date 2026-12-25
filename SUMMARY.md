@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 16:06] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** design spec — builder-check answers
+
+**Summary:** A reviewer raised three questions on the redesign spec; the doc answers all: `base_ref` validation (accepts `develop` or `hotfix/*`; rejects `main`, `bugfix/*`, anything else), hotfix cuts carrying synced-but-untagged content (today's scan semantics, visible in the PR changelog), and a widened docs list (CONTRIBUTING.md, an implementation-plan superseding note). Five over-length lines wrapped.
+
+**Rationale:** Every answer follows from constraints the spec already stated or from repo files; the three judgment calls are flagged in the handoff message for the owner to veto while reading.
+
+**References:** `TODO.md`: entry comes with the implementation; PR #75, PR #76; the failed cut run 51846608893.
+
 ## [2026-12-25 15:40] Commit Summary
 
 **Change Type:** Docs
