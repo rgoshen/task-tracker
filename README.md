@@ -78,8 +78,6 @@ task-tracker add "Pay rent" --priority hIgH --due 2099-01-15 --description "Due 
 task-tracker list
 task-tracker list --all
 task-tracker list --priority HIGH
-task-tracker list --status DONE
-task-tracker list --due-before 2099-01-15
 task-tracker list --search milk
 task-tracker list --search buy --priority HIGH
 task-tracker show 1

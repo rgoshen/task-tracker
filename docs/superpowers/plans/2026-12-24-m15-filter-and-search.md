@@ -25,7 +25,7 @@ terminal-safety pipeline are untouched; `list` stays read-only.
   - `--priority P` (`-p`): exact priority match; input case-insensitive via the existing `_enum_label` + canonical `choices`, as on `add`/`update`.
   - `--status S` (`-s`): exact status match, same case handling. `--status DONE` implies `--all` (issue proposal), so it searches the done half instead of silently matching nothing.
   - `--due-before DATE` (`-D`): strictly before — a task due exactly at the given instant does not match, and a task with no due date never matches. Accepts `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS` in local time through the existing `_due` converter (past dates allowed, unlike `add --due`; a UTC offset or malformed value exits 2). No `--due-after` (issue: only if asked).
-  - `--search TEXT` (`-S`): case-insensitive substring match on the name **and the description** (issue proposal, adopted because #60 shipped). Case folding uses `str.casefold`, so `STRASSE` matches `Straße`. The text is used as given — no stripping, no word boundaries, no regex. An empty `--search ""` matches every task.
+  - `--search TEXT` (`-S`): case-insensitive substring match on the name **and the description** (issue proposal, adopted because #60 shipped). Case folding uses `str.casefold`, so `STRASSE` matches `Straße`. The text is used as given — no stripping, no word boundaries, no regular expression. An empty `--search ""` matches every task.
 - A filter option given twice is a bad value: exit 2, even when both values are identical. `--all` keeps its harmless `store_true` repetition.
 - With at least one filter given and nothing shown, print exactly `No matching tasks in <path>` and exit 0. With no filter, the existing messages stay byte for byte: `No current tasks in <path>` (plain `list`) and `No tasks in <path>` (`list --all`).
 - `list` keeps exactly six columns, takes no lock, and never saves, with or without filters.
@@ -120,7 +120,7 @@ Prepend `SUMMARY.md` with the interface, the scope-agnostic decision, and RED/GR
 
 Create `tests/test_cli_list_filters.py` with the imports and pylint header of `tests/test_cli_list.py`, plus `_stored` from helpers and `datetime` from the standard library. Seed fixture (`_stored` builds the done HIGH task because `helpers._done` takes no priority):
 
-```python
+```text
 def _save_filter_case(path: Path) -> None:
     save(
         [
@@ -155,7 +155,7 @@ The usual order is `Buy bread, Buy milk, Pay rent` current and `File taxes, Rene
 - `test_list_filters_combine_with_and`: `--search buy --priority HIGH --due-before 2026-11-02` lists `["Buy milk"]`; adding `--status IN_PROGRESS` prints the no-match line.
 - `test_list_with_no_match_prints_no_matching_tasks_and_exits_zero`: parametrize `["--search", "zzz"]` and `["--priority", "CRITICAL", "--status", "DONE"]`; assert exit 0, standard output exactly `f"No matching tasks in {project}\n"`, empty standard error, and unchanged file bytes.
 - `test_list_filters_on_a_missing_or_empty_file_name_the_file_and_create_nothing`: parametrize no file / empty file with `["--search", "milk"]`, using the
-  existing ids `no file` / `empty file`; empty means `save([], project)` — a 0-byte file is corrupt JSON (exit 1) and belongs to the `test_cli_errors.py`
+  existing IDs `no file` / `empty file`; empty means `save([], project)` — a 0-byte file is corrupt JSON (exit 1) and belongs to the `test_cli_errors.py`
   extension, not here. [G4] Same exact message and exit 0; the missing file is still missing afterwards. On the empty file, `["--search", ""]` also prints the
   no-match line: a filter was given, even though it matches everything.
 - `test_list_bad_filter_values_exit_two`: parametrize `(["--priority", "URGENT"], "invalid choice")`, `(["--status", "BAD"], "invalid choice")`, and

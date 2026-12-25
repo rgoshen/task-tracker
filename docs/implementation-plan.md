@@ -620,7 +620,7 @@ Branch `feature/m15-filter-and-search` (from `develop`). Implementation plan: [s
 **Decided (2026-12-24, the issue's own proposals adopted):**
 
 - `--status DONE` implies `--all`, so it searches the done half instead of silently matching nothing; `--status TO_DO --all` still excludes the done tasks.
-- `--search` reads the description too, because #60 shipped in `v0.6.0` (the proposal's condition). Case folding uses `str.casefold`, the text is used as given — no stripping, no word boundaries, no regex — and `""` matches every task.
+- `--search` reads the description too, because #60 shipped in `v0.6.0` (the proposal's condition). Case folding uses `str.casefold`, the text is used as given — no stripping, no word boundaries, no regular expression — and `""` matches every task.
 - A filter option cannot repeat: one value each, and a repeat exits 2 even when both values are identical. `--all` keeps its harmless `store_true` repetition.
 - `--due-before` is exclusive — a task due exactly at the given instant does not match, and a task with no due date never matches. Past dates are accepted; the `add`-only today rule does not leak into the filter. No `--due-after` is built (the issue: only if asked).
 - Short forms: `-p` and `-s` match `add`/`update`; `-D` reuses the `--due` letter, renamed `--due-before` on `list`; `-S` is the free Shift next to `-s`, and both are read-only on `list`, so a slip cannot write anything.

@@ -1,5 +1,43 @@
 # Summary
 
+## [2026-12-24 23:50] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** documentation (`README.md`, `TODO.md`, `SUMMARY.md`, `docs/implementation-plan.md`, `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`)
+
+**Summary:**
+Resolve the Markdown findings of the pinned Super-Linter v8.7.0 run. textlint terminology: bare `README`
+becomes `README.md` in `SUMMARY.md` and the M15 `TODO.md` entry, `repo` becomes `repository` in
+`SUMMARY.md`, `regex` becomes `regular expression` in the M15 milestone record and in the plan, and `ids`
+becomes `IDs` in the plan. jscpd duplication: the usage-block filter tour keeps `--priority`, `--search`,
+and the combined example while the command reference carries all five, and the plan's quoted fixture fence
+is retagged from `python` to `text` so the duplication scanner does not count the plan's documentation
+quote against the test file that implements it — the M13 and M14 plans carry no `python` fences.
+
+**Rationale:**
+Terminology wording follows the rule's own suggestions; no configuration was weakened. The plan's
+instructions and values are unchanged by the retag — it quotes the fixture the tests must seed, and M13's
+and M14's plans established the no-`python`-fence pattern this closes. The usage block is a quick tour, so
+three filter examples there plus the full set in the command reference still answers the plan's
+"filter examples to the usage and command-reference blocks". This entry also corrects the record: the
+23:05 entry's textlint claim was invalid — the in-image runs mounted the session's default working
+directory (the main checkout, on `develop`), not this worktree, so they linted the clean `develop` tree.
+The corrected runs mount the worktree by absolute path, and the copy-based full image run is what found
+these six terminology errors and three clones.
+
+**Verification:**
+markdownlint 0.49.0 (repository config), Prettier 3.8.4, codespell 2.4.2, and textlint 15.7.1 from the
+Super-Linter v8.7.0 image with its bundled terminology config all pass on every changed file, the worktree
+mounted at an absolute path; jscpd 5.0.10 on a clean snapshot of the tracked files reports no duplicates
+(threshold 0). The Python findings are resolved in the preceding test commit.
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 Step 1
+
 ## [2026-12-24 23:40] Commit Summary
 
 **Change Type:** Test
@@ -17,7 +55,7 @@ file access, which is exactly what the test pins.
 
 **Rationale:**
 Test names, parametrizations, and every pinned behavior are unchanged — the suite is the same 674 tests. The
-repo has precedent for both patterns: `_assert_name_and_enum_help` is the same extraction, and
+repository has precedent for both patterns: `_assert_name_and_enum_help` is the same extraction, and
 `test(cli): share the version-error assertion` did the same for the version tests. Dropping the unused
 fixture also removes a misleading suggestion that the test touches a file; it does not.
 

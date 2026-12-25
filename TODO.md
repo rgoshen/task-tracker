@@ -28,7 +28,7 @@ extensions to the concurrency and error parametrizations. The CI gate stays tota
 Adopting the description-search proposal amends the issue's acceptance criterion, so Task 3
 updates issue #61 itself. `-D` means `--due` on `add`/`update` but `--due-before` on `list`, and
 `-s`/`-S` differ by one Shift; both are read-only on `list`, so a slip changes the view but never
-writes, and the README documents the pairing. Default argparse abbreviation makes `list --due`
+writes, and the README.md documents the pairing. Default argparse abbreviation makes `list --due`
 mean `--due-before`; the plan pins and documents that instead of special-casing it.
 
 ## [2026-12-24] Docs: Close M14 in the plan record
