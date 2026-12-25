@@ -1,5 +1,34 @@
 # Summary
 
+## [2026-12-24 19:06] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** CONTRIBUTING.md, AGENTS.md, README.md, TODO.md
+
+**Summary:**
+Add a contributing guide covering the development setup, the test-first and layer rules, the branch and
+Conventional Commits workflow, the record-keeping rules, and how releases compute their version. Fix two
+stale statements in `AGENTS.md`: the plan now pins milestones M0–M14, and the single-test example names
+`tests/test_cli_show.py` because `tests/test_cli.py` no longer exists. Link the guide from the README's
+developer section.
+
+**Rationale:**
+The guide is written from the repository's own conventions because the template folder the global
+instructions reference is not on disk. The two `AGENTS.md` statements predate M11 and could mislead an
+agent session into thinking the plan stops at M10. The commit type is `docs`, so `scripts/bump-version.sh`
+ignores it and the change rides with the next release cut without affecting the version.
+
+**Verification:**
+Prettier 3.8.4, markdownlint 0.49.0 with the repository config, and codespell 2.4.2 pass on the changed
+files. `scripts/bump-version.sh` reports nothing to release. No product code changed, so the test suite
+and the coverage gate are unaffected.
+
+**References:**
+
+- `TODO.md`: Docs: Add a contributing guide and refresh the agent docs
+- Branch: feature/contributing-guide
+
 ## [2026-12-24 18:19] Commit Summary
 
 **Change Type:** Docs

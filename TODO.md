@@ -1,5 +1,27 @@
 # TODO
 
+## [2026-12-24] Docs: Add a contributing guide and refresh the agent docs
+
+**Objective:**
+Give human contributors one entry point for setup, workflow, and quality gates, and correct the two stale
+statements in `AGENTS.md` that predate the current milestone range.
+
+**Approach:**
+Add `CONTRIBUTING.md` covering the development setup, the test-first and layer rules, the branch and
+Conventional Commits workflow, the record-keeping rules, and how releases are computed. Fix `AGENTS.md`:
+the plan now pins milestones M0–M14, and `tests/test_cli.py` no longer exists, so the single-test example
+names a module that does. Link the guide from the README's developer section.
+
+**Tests:**
+No product code changes. Run the local Markdown gates (Prettier, markdownlint, codespell) on the changed
+files and let CI run the rest. Confirm `scripts/bump-version.sh` still reports nothing to release, because
+`docs` commits never bump the version.
+
+**Risks & Trade-offs:**
+The guide summarizes rules that also live in `CLAUDE.md` and `AGENTS.md`; it points at them instead of
+restating every detail, so the summaries can drift if a rule changes. The commit type is `docs`, so the
+change ships in the next release cut without affecting its version.
+
 ## [2026-12-24] Fix: Address M14 review comments
 
 **Objective:**

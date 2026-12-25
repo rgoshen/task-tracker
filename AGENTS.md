@@ -2,7 +2,7 @@
 
 Guidance for AI agents working in this repository. `README.md` is the product spec;
 `CLAUDE.md` carries the full detail (commands, testing, release automation, lint/CI conventions) —
-read it before non-trivial work. `docs/implementation-plan.md` pins milestones M0–M10 and decisions D1–D6,
+read it before non-trivial work. `docs/implementation-plan.md` pins milestones M0–M14 and decisions D1–D6,
 mirrored by GitHub issues.
 
 ## Commands
@@ -11,7 +11,7 @@ Package management is `uv` (Python pinned to 3.14.7 in `.python-version`); `uv r
 
 ```bash
 uv sync                          # setup: .venv + project + dev tools
-uv run pytest                    # tests; single test: uv run pytest tests/test_cli.py::test_name -k pattern
+uv run pytest                    # tests; single test: uv run pytest tests/test_cli_show.py::test_name -k pattern
 uv run ruff check . && uv run ruff format .
 uv run pyright
 uv run pre-commit run --all-files
