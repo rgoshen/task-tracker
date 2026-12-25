@@ -150,6 +150,7 @@ Priority and status values are case-insensitive but restricted to the canonical 
 - `list --all` (`-a`) shows every task: the current tasks first, in the order above, then the done tasks by date completed, the earliest first, then the lowest ID. It uses the same six-column table.
   Completed shows a `DONE` task's timestamp as `YYYY-MM-DDTHH:MM:SS`, or `-` when no completion date exists. Moving a task from `DONE` to `TO_DO` or `IN_PROGRESS` clears its completion date, so its Completed cell returns to `-`.
   When the file holds no tasks it prints `No tasks in <path>`. Plain `list` still prints `No current tasks in <path>` when nothing is current, including when every task is done.
+  `list --json` prints the same selection as one JSON document instead of the table (see [Machine-readable JSON output](#machine-readable-json-output)).
 - Four filters narrow `list`, each taking one value, combined with AND: a task must match all of them. The filters run before the current/done split, so the usual order is unchanged. They narrow what `list` shows: plain `list` covers the current tasks, so a done task that matches is not shown without `--all`.
   `--priority P` (`-p`) and `--status S` (`-s`) match exactly, case-insensitively like everywhere else. `--due-before DATE` (`-D`) takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS` in local time and is exclusive: a task due exactly at that moment does not match, a task with no due date never matches, and past dates are accepted.
   `--search TEXT` (`-S`) is a case-insensitive substring of the name and the description, so `STRASSE` matches `Straße`; the text is used as given, and `--search ""` matches every task. If a search text looks like an option, such as `-x`, write it as `--search=-x`, as for `--description`: argparse reads a separate `-x` as an option and exits with code 2.
@@ -160,6 +161,7 @@ Priority and status values are case-insensitive but restricted to the canonical 
   Each value is escaped for the terminal, as other output is: a line break in a description is shown as `\n`, so the whole description stays on its `Description:` line, and control and text-direction characters become escapes. Unlike the table, `show` does not replace a literal `|` with `\x7c`; it prints `|`.
   `show` reads the list only: it takes no lock and never saves, so it changes nothing, even while another command is writing.
   An ID is checked the same way as for `update` and `done`, so a bad value exits with code 2. When no task has the ID, it prints `task-tracker: error: No task with ID N` on standard error and exits with code 1.
+  `show ID --json` prints the task as one JSON object instead (see [Machine-readable JSON output](#machine-readable-json-output)).
 - `update ID` changes one stored task in the chosen list and prints one line, `Updated task ID: NAME`, where `NAME` is the name after the change.
   `--name` (`-n`), `--priority` (`-p`), `--status` (`-s`), `--due` (`-D`), and `--description` (`-m`) change those fields, and `--clear-due` (`-C`) removes the due date. `--clear-description` removes the description and has no short form. `--due` may be a past date. `--due` and `--clear-due` cannot be given together, and `--description` and `--clear-description` cannot be given together.
   `ID` is a whole number of 1 or more in plain digits: a sign, a space, an underscore, or `0` is a bad value.
@@ -192,6 +194,49 @@ Priority and status values are case-insensitive but restricted to the canonical 
   `delete` needs standard output for its prompt, so with it closed `delete` exits with code 1 and deletes nothing.
 - Two `add`, `update`, `done` or `delete` commands running at the same moment serialise: each holds the list's lock from its read to its write, and the second waits for the first ([#27](https://github.com/rgoshen/task-tracker/issues/27)). A command that is stuck but alive holds the lock, and the next waits for it; a command that has died lets it go. `list` and `show` take no lock, because a save replaces
   the file in one step, and `delete` holds no lock while its prompt waits on a person.
+
+### Machine-readable JSON output
+
+`list --json` and `show ID --json` print the selected data as one JSON document, so a script never parses the table or opens `tasks.json`.
+`--json` is long-only and belongs to `list` and `show` only; the other commands refuse it with exit code 2.
+It changes the representation, not the selection: `list --json` prints the current tasks in the table's order, `list --all --json` (or `-a`) adds the done tasks after them, and `show ID --json` prints that one task.
+The M15 filters narrow the selection first: `list --search taxes --json` reports the same tasks the filtered table shows, and `[]` when none match.
+
+```bash
+task-tracker list --json
+task-tracker list -a --json
+task-tracker show 1 --json
+```
+
+Standard output carries the document and nothing else: one line of UTF-8 JSON plus a trailing newline.
+Non-ASCII text is written as text, not `\uXXXX` escapes, matching the storage file, and what JSON allows literally but a terminal must not receive —
+the control characters, DEL and the C1 controls, the line and paragraph separators, and the bidi marks — appears as `\uNNNN` escapes inside strings,
+so the parsed text is exactly what the file holds. Errors keep their contract: one `task-tracker: error:` line on standard error, exit code 1,
+exit code 2 for a bad option value, and an empty standard output.
+
+With nothing to select, the result is an empty array, and a successful read never changes the file:
+
+```bash
+task-tracker list --json
+[]
+```
+
+Each task is an object with all eleven fields, always present:
+
+```bash
+task-tracker show 1 --json
+{"id": 1, "name": "Pay rent", "description": "Due from the shared account", "created": "2026-12-24T09:15:02", "updated": "2026-12-24T09:15:02", "due": "2099-01-15T00:00:00", "date_completed": null, "status": "TO_DO", "priority": "HIGH", "start": "2026-12-24T09:15:02", "stop": "2026-12-24T09:15:02"}
+```
+
+- `id` is a positive JSON integer. `name` and `description` are strings; an empty description is `""`, including for a record stored before descriptions existed.
+- `status` is `TO_DO`, `IN_PROGRESS`, or `DONE`, and `priority` is `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` — the canonical labels the file stores.
+- `created`, `updated`, `start`, and `stop` are required timestamp strings; `due` and `date_completed` are timestamp strings or `null`.
+  Every timestamp is local `YYYY-MM-DDTHH:MM:SS`, without a UTC offset or fractional seconds.
+- The field names and this shape are a stable interface for scripts: adding a field is allowed, and consumers should ignore unknown keys.
+  Removing or renaming a field, or changing one's type or meaning incompatibly, is a breaking change and requires a major version.
+  Object key order and whitespace are not part of the interface.
+
+The example uses task 1 of the `add` above; the timestamps are examples, and yours show the times of your own commands.
 
 ## Technical reference
 
@@ -246,10 +291,11 @@ The rest of this section is the specification the program is built to, for anyon
 7. user should be able to delete a created task using the `delete` command, after a confirmation prompt that shows the task name
 8. user should be able to set a task's description with `add` or `update`, clear it with `update --clear-description`, and read every field of one task with `show`
 9. user should be able to narrow the list with the `list` filters `--priority`, `--status`, `--due-before`, and `--search`, combined with AND
+10. user should be able to read the selected tasks as machine-readable JSON with `list --json` and one task with `show ID --json`: the same ordering as the table, and the same field names the storage file holds
 
 ### Options
 
-Every option has a long and a short form, except `--clear-description`, which is long-only. `--version` has two short forms.
+Every option has a long and a short form, except `--clear-description` and `--json`, which are long-only. `--version` has two short forms.
 
 | Long                  | Short       |
 | --------------------- | ----------- |
@@ -266,6 +312,7 @@ Every option has a long and a short form, except `--clear-description`, which is
 | `--clear-description` | -           |
 | `--due-before DATE`   | `-D` (list) |
 | `--search TEXT`       | `-S` (list) |
+| `--json`              | -           |
 
 Use `--due` or `-D` after `add` and `update`, and `--clear-due` or `-C` after `update`. The old abbreviations `--d` on `add` and `update`, and `--clear` on `update`, now exit with code 2 because they also match the description options.
 

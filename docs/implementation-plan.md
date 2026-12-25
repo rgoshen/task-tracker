@@ -629,3 +629,31 @@ Branch `feature/m15-filter-and-search` (from `develop`). Implementation plan: [s
 - argparse's default abbreviation stays: on `list`, `--due` uniquely abbreviates `--due-before` and is accepted; `--s` is ambiguous (`--status`/`--search`) and exits 2. Documented, not special-cased.
 - A search text that looks like an option, such as `-x`, must be written `--search=-x`, as for `--description` (M14 rule carried over).
 - The top-level help's one-line `list` summary names the filters, following the M4 precedent for that line.
+
+### M16. JSON output for list and show (#62)
+
+Branch `feature/62-json-output` (from `develop`). Implementation plan: [superpowers/plans/2026-12-24-m16-json-output.md](superpowers/plans/2026-12-24-m16-json-output.md). #61's filters landed on `develop` with PR #73 (2026-12-25), after this milestone started;
+this milestone adds no parallel filtering implementation, and the merge integration runs the deferred parity check. This entry is not a ship marker: the release automation closes the milestone.
+
+- [x] `list --json` prints the selected tasks as one JSON array — the same ordering and the same `--all`/`-a` behaviour as the table — and `show ID --json` prints one task as one JSON object. An empty selection is `[]`, not a sentence.
+- [x] Every task is an object with all eleven stored fields; dates are `YYYY-MM-DDTHH:MM:SS` strings, and absent `due` and `date_completed` are `null`. Non-ASCII text is written as UTF-8, not `\uXXXX` escapes, matching the storage file.
+- [x] Errors keep their contract: the one `task-tracker: error:` line on standard error, the exit codes 0/1/2, and standard output carrying the document and nothing else on success.
+- [x] `README.md` documents the field names and shape as a stable interface, and `docs/user-guide.md` carries a working example.
+- [x] Integration with #61's filters: they landed with PR #73, and the merge integration exercised a matching filter with `--all`, a DONE selection, the done-only scopes, a description hit, and a no-match query through the combined parser, comparing the ordered IDs with the table rows (`tests/test_cli_list_filters.py`, mutation-verified). The cross-issue check recorded on #61 is complete.
+
+**Decided (2026-12-24):**
+
+- `--json` is a long-only option of `list` and `show`, per the issue's proposals: `show` exists, so it takes the flag; `add` prints the new task's ID only, so it does not. The other commands refuse the flag with exit code 2.
+- Load and selection happen exactly once, and only the final representation changes: `_list` serializes the same `shown` selection the table renders,
+  so the JSON ordering cannot diverge from it. The records come from `storage.task_record` — the private `_to_record` renamed and made public so
+  `save` and the CLI share one validated conversion — and the public schema is pinned by tests written independently of it.
+- The document is `json.dumps(..., ensure_ascii=False)` plus a newline, encoded as UTF-8 bytes: text stays text, as in the storage file (D1), even when
+  stdout is configured for another encoding. Terminal-unsafe characters that JSON allows literally (DEL, the C1 controls, the separators, the bidi marks)
+  become `\uNNNN` escapes — `_escape`'s `\xNN` form is invalid JSON — so the decoded text is unchanged and nothing drives the terminal.
+- Machine bytes go to stdout's binary buffer through `_write_document`, advancing by the count each write accepts; a write that accepts none (0 or `None`)
+  is an output failure, not a retry. A text-only stream without a buffer takes the decoded string directly. `_show` keeps the one error boundary: the
+  broken pipe stays quiet, a failed write, a refused encoding, or a stopped sink is one diagnostic line and exit 1, and the discard-at-exit recipe now
+  skips descriptorless streams.
+- Compatibility is a promise, not a format lock: adding fields is allowed and consumers ignore unknown keys; removing, renaming, or incompatibly changing a field or its meaning requires a major version. Object key order and whitespace are not public.
+- #61's filters are not implemented here and no parallel filtering is added: the starting `develop` has none, and when #61 lands, its commit integrates and the combined parser gets the parity test (a matching filter with `--all`, a DONE selection, a no-match `[]`). Until then the check stays outstanding on #61.
+  (Superseded 2026-12-25: #61 landed with PR #73; the merge integration ran the parity test — see the acceptance item above.)

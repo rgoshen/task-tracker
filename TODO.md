@@ -31,6 +31,16 @@ updates issue #61 itself. `-D` means `--due` on `add`/`update` but `--due-before
 writes, and the README.md documents the pairing. Default argparse abbreviation makes `list --due`
 mean `--due-before`; the plan pins and documents that instead of special-casing it.
 
+## [2026-12-24] Feature: M16 JSON output (plan)
+
+**Objective:** Give scripts a stable JSON interface to the tasks selected by `list` and `show` (issue #62).
+
+**Approach:** Follow [the M16 plan](docs/superpowers/plans/2026-12-24-m16-json-output.md): reuse the ordered list and task record conversion, emit UTF-8 through the CLI output boundary, then document the schema.
+
+**Tests:** Plan CLI contract tests for ordering, empty results, every field, UTF-8 bytes, legacy files, and output failures; check parity with #61 filters once available.
+
+**Risks & Trade-offs:** Human terminal escaping can corrupt JSON. Preserve round-trip text and existing error behavior, and pin the public schema independently of storage.
+
 ## [2026-12-24] Docs: Close M14 in the plan record
 
 **Objective:**

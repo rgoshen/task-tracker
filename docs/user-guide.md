@@ -119,6 +119,31 @@ task-tracker show 99
 task-tracker: error: No task with ID 99
 ```
 
+## Read your list as JSON
+
+Scripts and other tools read the same data with `--json`, which prints one JSON document instead of a table or labeled lines:
+
+```bash
+task-tracker list --json
+task-tracker show 1 --json
+{"id": 1, "name": "Buy domain name", "description": "Register it with the registrar", "created": "2026-12-24T09:15:02", "updated": "2026-12-24T09:15:02", "due": null, "date_completed": null, "status": "TO_DO", "priority": "LOW", "start": "2026-12-24T09:15:02", "stop": "2026-12-24T09:15:02"}
+```
+
+`list --json` prints the current tasks as an array, in the table's order, and `list -a --json` adds the done tasks after them.
+Each task is an object with all eleven fields, under the same names the `tasks.json` file uses.
+The `list` filters apply first: `task-tracker list --search taxes --json` reports the same tasks the filtered table shows.
+With nothing current, the output is an empty array:
+
+```bash
+task-tracker list --json
+[]
+```
+
+`show ID --json` prints one task as a single object, as above. Standard output carries only the document;
+an error still prints one `task-tracker: error:` line, keeps the usual exit codes, and leaves standard output empty.
+The full field reference — which fields can be `null`, and the compatibility promise — is in the
+[command reference](../README.md#command-reference) of `README.md`.
+
 ## Finish tasks with done
 
 When you finish a task, mark it done with its ID:

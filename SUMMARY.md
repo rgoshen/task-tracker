@@ -1,5 +1,29 @@
 # Summary
 
+## [2026-12-25 13:32] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M16 integration — document the filter and JSON interaction (issues #61, #62)
+
+**Summary:** The merge integration makes the two features meet, so the docs say so: README.md and the user guide note that the M15 filters narrow the selection before `--json` renders, CLAUDE.md's M16 paragraph says the same, and the implementation-plan M16 record checks off the deferred parity item with its evidence, notes #61 landed with PR #73, and supersedes the deferral bullet in place.
+
+**Rationale:** A deferred check stays honest only while the record shows it was run: the acceptance item flips to done with the test that proves it, and the superseded wording follows the repository's precedent of annotating rather than rewriting.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); [issue #61](https://github.com/rgoshen/task-tracker/issues/61).
+
+## [2026-12-25 13:28] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** M16 integration — #61/#62 parity through the combined parser (issues #61, #62)
+
+**Summary:** The deferred #61/#62 parity check now runs: parametrized comparisons of `list <filter> --json` IDs against the same argv's table rows — matching filter with `--all`, DONE selection, done-only scopes, description hit — plus a no-match query that must parse as `[]`. Mutation-verified: serializing pre-split matches fails two cases.
+
+**Rationale:** The parity check is where both features meet, so the pin lives in the filter test module beside the fixture and the scope wording it verifies; comparing against the table's own rows keeps the claim independent of any second ordering implementation.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); [issue #61](https://github.com/rgoshen/task-tracker/issues/61).
+
 ## [2026-12-25 12:04] Commit Summary
 
 **Change Type:** Fix
@@ -42,6 +66,30 @@ Markdown; three self-inflicted MD013 lines wrapped at sentence boundaries.
 - Issue: #61
 - `TODO.md`: Feature: M15 filter and search in list (plan)
 
+## [2026-12-25 01:02] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** `SUMMARY.md` — lint findings on the previous entry
+
+**Summary:** The 00:53 entry's Summary line ran 410 characters and spelled `ids` lowercase; CI's Markdown lint (MD013, 400 limit) and the textlint terminology rule each flagged that line. It is rewritten under the limit with the term capitalized, and the exact super-linter v8.7.0 image with the workflow's exclusions is green again.
+
+**Rationale:** A record about a lint fix should not itself fail the linter; the rewrite keeps the entry's meaning and drops the parenthetical the limit no longer leaves room for.
+
+**References:** [PR #72](https://github.com/rgoshen/task-tracker/pull/72); issue #62.
+
+## [2026-12-25 00:53] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** M16 CI lint fix — super-linter findings on PR #72 (issue #62)
+
+**Summary:** Lint failed on two findings: jscpd cloned the two JSON `show` tests onto the existing ones; pylint flagged the single-method sink double and a raw `Popen`. The variants fold into the existing tests by parametrization, the sink carries an inline suppression with its reason, and the `Popen` a `with`. The exact super-linter v8.7.0 image with the workflow's exclusions: exit 0.
+
+**Rationale:** The repo's recorded policy fixes duplication at the source instead of configuring jscpd away (the M11 precedent); parametrizing keeps the plan's coverage — the same 656 cases — and the suppression follows the file's inline-with-reason pattern.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62); PR #72.
+
 ## [2026-12-25 00:25] Commit Summary
 
 **Change Type:** Docs
@@ -82,6 +130,18 @@ documented scope.
 - `TODO.md`: Feature: M15 filter and search in list (plan)
 - Issue: #61
 - Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 final review fix pass
+
+## [2026-12-24 23:55] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** M16 final-review fix — null-date pin for JSON output (issue #62)
+
+**Summary:** Final review found no JSON test pinned `due`/`date_completed` as `null`, so a CLI-side drift (e.g. `""`) would pass the suite while breaking the documented contract. The new test pins both keys on an open and a done task, verified by mutation: the suite stayed green with null→"" injected in `_list`, the test failed, and it passes after revert.
+
+**Rationale:** The plan tests the public schema independently of storage; the file format pinned null in storage, but the CLI-facing representation needed its own pin. The mutation proves the pin catches the regression the reviewer described.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
 
 ## [2026-12-24 23:50] Commit Summary
 
@@ -155,6 +215,18 @@ Markdown clones are resolved in the documentation commit).
 - Issue: #61
 - Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 Step 1
 
+## [2026-12-24 23:08] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M16 Task 3 — document and verify the JSON interface (issue #62)
+
+**Summary:** README.md gains a Machine-readable JSON output section — invocations, empty array, complete object, eleven fields, streams, ordering, compatibility — with pointers from the list/show bullets, feature 9, and an Options row. The user guide gains a working example, ARCHITECTURE.md the two output paths, the plan the M16 decisions. Examples verified against the real commands.
+
+**Rationale:** The JSON shape is a stable interface for scripts, so it belongs in the product spec with the same care as the table; the milestone record keeps the decisions fresh and defers the #61 parity check rather than claiming it. Prose stays under the repo's 400-character markdownlint line limit.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 23:05] Commit Summary
 
 **Change Type:** Docs
@@ -209,6 +281,18 @@ probe (bare `README` and `Tradeoffs` flagged, exit 1).
 - Issue: #61 (updated, open until the PR merges)
 - Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 3
 
+## [2026-12-24 22:38] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** M16 Task 2 — JSON output for `show` (issue #62)
+
+**Summary:** `show ID --json` prints one task as a bare JSON object through the same encoder and record conversion `list --json` uses, branching only after a successful `find`, so the missing-ID error is unchanged. The DONE fixture is now shared, a round-trip test pins the record against literal values and the matching `list -a --json` element, and `add` refuses the flag.
+
+**Rationale:** One task is one record, so the list's contract extends to `show` without a second serializer: shape (object vs array) is the only difference, and the shared `_json_document` keeps the wire format from drifting between the two commands. Error and parse-time contracts are re-pinned for the new flag rather than assumed, because scripts will rely on them staying identical.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
+
 ## [2026-12-24 22:35] Commit Summary
 
 **Change Type:** Feature
@@ -241,6 +325,18 @@ rendered help inspected at COLUMNS=80 and COLUMNS=200.
 - `TODO.md`: Feature: M15 filter and search in list (plan)
 - Issue: #61
 - Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 3 (help-system ask from the owner)
+
+## [2026-12-24 22:26] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** M16 Task 1 — JSON output for `list` (issue #62)
+
+**Summary:** `list --json` prints the same selection as the table as one UTF-8 JSON array plus a newline; empty is `[]`, and reads change no file. Storage's private `_to_record` becomes the public `task_record`, shared by `save` and the CLI; the document goes out through stdout's binary buffer — or decoded, to a text-only stdout — with terminal-unsafe characters escaped as JSON `\uNNNN`.
+
+**Rationale:** Selection happens exactly once and only the representation changes, so JSON ordering and `--all` semantics cannot diverge from the table. `ensure_ascii=False` matches the storage file's text-as-text rule, and `\uNNNN` (not `_escape`'s `\xNN`, which is invalid JSON) keeps the document parseable and terminal-safe. Tests pin the schema independently of `task_record`.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
 
 ## [2026-12-24 22:20] Commit Summary
 
@@ -342,6 +438,18 @@ behavior empirically. No product code changes; the plan's tasks carry the test-f
 
 - `TODO.md`: Feature: M15 filter and search in list (plan)
 - Issue: #61
+
+## [2026-12-24 21:18] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** M16 implementation plan and `TODO.md`
+
+**Summary:** Plan machine-readable output for `list` and `show`. Include tests for complete UTF-8 writes, control escaping, text-only streams, and read-only access. Record how to verify filter parity when #61 is available.
+
+**Rationale:** Scripts need stable records and ordering without reading the storage file. Sharing task selection with the table preserves ordering; separate wire-format tests protect the public interface when storage changes.
+
+**References:** `TODO.md`: M16 JSON output (plan); [issue #62](https://github.com/rgoshen/task-tracker/issues/62).
 
 ## [2026-12-24 20:05] Commit Summary
 
