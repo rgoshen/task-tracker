@@ -1,5 +1,39 @@
 # Summary
 
+## [2026-12-24 23:40] Commit Summary
+
+**Change Type:** Test
+
+**Scope:** `cli` (`tests/helpers.py`, `tests/test_cli_add.py`, `tests/test_cli_list_filters.py`)
+
+**Summary:**
+Resolve the Python findings of the pinned Super-Linter v8.7.0 run: pylint R0801 (duplicate code) and
+W0613 (unused argument), and the jscpd Python clone pair. The M4 top-level-help test and the new M15
+filters test shared a twelve-line body; `_top_level_subcommand_line` in `tests/helpers.py` now carries the
+wide-terminal, exit-0, and line-selection steps, following `_assert_name_and_enum_help`. The two parametrized
+filter tests whose bodies jscpd flagged as identical share the module-local `_list_filter_case`. And
+`test_list_ambiguous_abbreviation_exits_two` no longer requests the `project` fixture: parsing precedes any
+file access, which is exactly what the test pins.
+
+**Rationale:**
+Test names, parametrizations, and every pinned behavior are unchanged — the suite is the same 674 tests. The
+repo has precedent for both patterns: `_assert_name_and_enum_help` is the same extraction, and
+`test(cli): share the version-error assertion` did the same for the version tests. Dropping the unused
+fixture also removes a misleading suggestion that the test touches a file; it does not.
+
+**Verification:**
+RED was the pinned Super-Linter run: pylint 9.99/10 with R0801 + W0613, jscpd 0.3% over a 0.0% threshold.
+GREEN: `tests/test_cli_list_filters.py` plus the whole suite 674 passed, 2 skipped; ruff check and format
+clean; pyright 0 errors; pylint 4.0.6 with the image's `.python-lint` on all 39 files from
+`git ls-files -co --exclude-standard '*.py'` rates 10.00/10; the jscpd Python clone pair is gone (the two
+Markdown clones are resolved in the documentation commit).
+
+**References:**
+
+- `TODO.md`: Feature: M15 filter and search in list (plan)
+- Issue: #61
+- Plan: `docs/superpowers/plans/2026-12-24-m15-filter-and-search.md`, Task 4 Step 1
+
 ## [2026-12-24 23:05] Commit Summary
 
 **Change Type:** Docs
@@ -28,9 +62,9 @@ open until the pull request merges.
 The plan's Task 3 wording, applied record by record; historical milestone entries and the plan's original
 "seven features" goal line are left as written, per the plan's "without rewriting historical milestones".
 Three of my own edited lines broke the 400-character markdownlint limit (implementation-plan Global
-Constraints bullet, user-guide exit-code bullet, README scope paragraph) and are wrapped at sentence or
+Constraints bullet, user-guide exit-code bullet, README.md scope paragraph) and are wrapped at sentence or
 clause boundaries — configuration untouched. Prettier re-aligned the options table's Short column by one
-space; its output is committed verbatim, as the repo treats Prettier as the gate.
+space; its output is committed verbatim, as the repository treats Prettier as the gate.
 
 **Verification:**
 Documentation checks from the plan all flipped from exit 1 to exit 0 (`--due-before`/`--search`/`No matching

@@ -17,6 +17,7 @@ from helpers import (
     _done,
     _listed_names,
     _stored,
+    _top_level_subcommand_line,
 )
 
 from task_tracker import main
@@ -53,6 +54,21 @@ def _save_filter_case(path: Path) -> None:
 # File taxes, Renew passport done.
 
 
+def _list_filter_case(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    expected: list[str],
+) -> None:
+    # Seed the fixture, run `list` with `argv`, and check exit 0 and the names.
+    _save_filter_case(project)
+
+    exit_code = main(["list", *argv])
+
+    assert exit_code == 0
+    assert _listed_names(capsys) == expected
+
+
 @pytest.mark.parametrize(
     ("argv", "expected"),
     [
@@ -68,12 +84,7 @@ def test_list_priority_filter_keeps_the_usual_order(
     argv: list[str],
     expected: list[str],
 ):
-    _save_filter_case(project)
-
-    exit_code = main(["list", *argv])
-
-    assert exit_code == 0
-    assert _listed_names(capsys) == expected
+    _list_filter_case(project, capsys, argv, expected)
 
 
 @pytest.mark.parametrize(
@@ -91,12 +102,7 @@ def test_list_status_done_implies_all(
     argv: list[str],
     expected: list[str],
 ):
-    _save_filter_case(project)
-
-    exit_code = main(["list", *argv])
-
-    assert exit_code == 0
-    assert _listed_names(capsys) == expected
+    _list_filter_case(project, capsys, argv, expected)
 
 
 def test_list_due_before_is_strict_at_date_and_time_precision(
@@ -409,10 +415,9 @@ def test_list_due_abbreviates_due_before(
     assert abbreviated == capsys.readouterr().out
 
 
-def test_list_ambiguous_abbreviation_exits_two(
-    project: Path, capsys: pytest.CaptureFixture[str]
-):
+def test_list_ambiguous_abbreviation_exits_two(capsys: pytest.CaptureFixture[str]):
     # `--s` could match `--status` or `--search`: argparse refuses it, exit 2.
+    # Parsing precedes any file access, so no list file is needed here.
     with pytest.raises(SystemExit) as exit_info:
         main(["list", "--s", "x"])
 
@@ -443,15 +448,6 @@ def test_the_top_level_help_says_list_can_be_narrowed(
 ):
     # The one-line description the top-level help prints is the first thing a
     # reader sees, so it names the filters as it names --all (the M4 precedent).
-    # A wide terminal, so argparse does not wrap the line being checked.
-    monkeypatch.setenv("COLUMNS", "200")
+    list_line = _top_level_subcommand_line(capsys, monkeypatch, "list")
 
-    with pytest.raises(SystemExit) as exit_info:
-        main(["--help"])
-
-    list_line = next(
-        line for line in capsys.readouterr().out.splitlines() if " list " in line
-    )
-    assert exit_info.value.code == 0
-    assert "--all" in list_line
     assert "filters" in list_line
