@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write # to commit the version bump, tag, and push to main
+      contents: write # to push the release tag
 
     outputs:
       version: ${{ steps.bump.outputs.version }}
@@ -41,7 +41,10 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: main
+          # The merge commit the approval landed on — not wherever main is
+          # when the job runs: a re-run after another merge would otherwise
+          # tag a later commit and ship work the approval never covered.
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
           persist-credentials: true
 
@@ -49,25 +52,74 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
-      - name: Bump version and update changelog
+      - name: Read the version and guard the tag
         if: steps.gate.outputs.should_run == 'true'
         id: bump
         run: |
-          new_version=$(./scripts/bump-version.sh)
-          echo "version=${new_version}" >> "$GITHUB_OUTPUT"
+          # The cut carried the bump: the merged main already holds the
+          # chore(release) commit, so the version is read, not computed.
+          # Tags are fetched explicitly: the scans below name them.
+          git fetch --quiet --tags origin
+          VERSION=$(uv version --short)
 
-      - name: Commit and tag
+          # feat/fix/breaking detection mirroring scripts/bump-version.sh,
+          # the source of truth for the patterns. This is a safety scan, not
+          # a version computation: the script must never run here — its
+          # feat/fix commits are still in history and would double-bump.
+          has_unreleased() {
+            local range=$1 hash subject message
+            while IFS= read -r hash; do
+              [[ -n "$hash" ]] || continue
+              subject=$(git show -s --format=%s "$hash")
+              message=$(git show -s --format=%B "$hash")
+              if [[ "$message" == *"BREAKING CHANGE:"* ]] \
+                || [[ "$subject" =~ ^(\* |- )?[a-z]+(\([a-z0-9_-]+\))?!:[[:space:]]*.+ ]] \
+                || grep -qE '^(\* |- )?feat(\([a-z0-9_-]+\))?:[[:space:]]*.+' <<<"$message" \
+                || grep -qE '^(\* |- )?fix(\([a-z0-9_-]+\))?:[[:space:]]*.+' <<<"$message"; then
+                return 0
+              fi
+            done < <(git log "$range" --pretty=tformat:%H)
+            return 1
+          }
+
+          if git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null 2>&1; then
+            # The version on this branch is already tagged. Either a merge
+            # with nothing to release — every past hotfix merge was docs/ci
+            # only, and the old flow skipped those — or a release-shaped PR
+            # merged without its cut. The scan tells them apart.
+            if has_unreleased "v$VERSION..HEAD"; then
+              echo "version-bump: error: tag v$VERSION already exists, but feat/fix commits since it are unreleased; was the PR merged without its cut? Recovery: cut a new hotfix/<slug> branch from main carrying the fix, then run Cut Release on it." >&2
+              exit 1
+            fi
+            echo "Nothing to release since v$VERSION; skipping the tag and the release."
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The cut's bump: verify nothing landed after it. A review fix
+          # pushed post-cut would otherwise ship without a changelog entry,
+          # and a feat under a patch number is lost to later scans.
+          BUMP=$(git log --format='%H %s' | grep -m1 "chore(release): v$VERSION" | cut -d' ' -f1)
+          if [[ -z "$BUMP" ]]; then
+            echo "version-bump: error: no chore(release): v$VERSION commit on main; was the PR merged without its cut? Recovery: cut a new hotfix/<slug> branch from main and run Cut Release on it." >&2
+            exit 1
+          fi
+          if has_unreleased "$BUMP..HEAD"; then
+            echo "version-bump: error: commits after the cut's chore(release): v$VERSION bump include unreleased feat/fix/breaking changes; they would ship without a changelog entry. Nothing was tagged or published; see the README section 'Recovering a release cut'." >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Tag the release
         if: steps.gate.outputs.should_run == 'true' && steps.bump.outputs.version != ''
         env:
           VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add pyproject.toml uv.lock CHANGELOG.md
-          git commit -m "chore(release): v${VERSION}"
-          git tag "v${VERSION}"
-          git push origin main
-          git push origin "v${VERSION}"
+          # The tag lands on the checked-out merge commit: the one the
+          # approval covered. Nothing is committed here, so the old step's
+          # bot-identity config is gone.
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
 
   release:
     name: Build and publish release

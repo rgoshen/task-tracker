@@ -5,6 +5,12 @@ on: # yamllint disable-line rule:truthy
   push:
     branches: ["**"]
   pull_request:
+  # The Cut Release workflow dispatches this check on the release head: a
+  # pull_request run of a GITHUB_TOKEN-created PR is approval-required, and
+  # Branch Naming is required on main; dispatch runs are never gated, so the
+  # cut can satisfy the required check without a hand click. The dispatched
+  # ref arrives as github.ref_name and is validated like any other.
+  workflow_dispatch: null
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -59,8 +59,12 @@ def test_the_pattern_rejects_everything_else(name: str):
     assert not re.fullmatch(_pattern(), name)
 
 
-def test_the_workflow_runs_on_branch_pushes_and_pull_requests():
+def test_the_workflow_runs_on_branch_pushes_pull_requests_and_dispatches():
     text = _WORKFLOW.read_text(encoding="utf-8")
 
     assert "pull_request:" in text
     assert re.search(r"push:\n\s+branches:", text)
+    # The Cut Release workflow dispatches this check on the release head:
+    # pull_request runs of a GITHUB_TOKEN-created PR are approval-required,
+    # dispatch runs never are.
+    assert "workflow_dispatch:" in text

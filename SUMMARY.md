@@ -1,5 +1,103 @@
 # Summary
 
+## [2026-12-25 20:03] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** release
+
+**Summary:** The review round's ten findings, all fixed. The cut now guards its preconditions — the base must contain `main` (a diverged base re-computes a shipped version) and stops when the current version is untagged (re-runs used to double-bump: 0.7.1 then 0.7.2, reproduced by the reviewer) — adopts an existing open pull request instead of failing on a duplicate,
+warns hotfix cuts when a `release/*` pull request is open, and starts the Branch Naming check itself via a new `workflow_dispatch` trigger, because a `GITHUB_TOKEN`-created pull request's runs are approval-required and that check is required on `main`.
+The merge workflow checks out the pull request's merge commit SHA (not `main` as it stands), scans before tagging — an existing tag with unreleased feat/fix/breaking commits fails with the recovery, one with nothing skips cleanly as the old flow did for docs/ci-only hotfix merges — and scans after the cut's bump so post-cut review fixes fail loudly instead of shipping unrecorded.
+`README.md` gains a "Recovering a release cut" section and names the dispatch branch; `CLAUDE.md` matches. Two claims of mine are corrected in the PR body: the #77 pushback's mechanism and "hotfixes had no automated path at all" (the old workflow did automate hotfix merges).
+
+**Rationale:** Every finding came with a reproduction or a mechanism the reviewer verified; each is fixed at the source with a structural test written failing first, and the two wrong claims are corrected rather than defended.
+The dispatch fix keeps "merging is the approval" true without a hand click, which the documented approval-required state would otherwise force on every release.
+
+**References:** PR #78 review threads (10 comments, all resolved with the fix); GitHub docs on `GITHUB_TOKEN` approval-required pull_request runs; PR body's transition commitment (develop→main sync before any cut).
+
+## [2026-12-25 18:21] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** lint
+
+**Summary:** The super-linter image repro (exit 0 after three fix rounds) needed three pieces of configuration and some terminology surgery. `cut-release.yml`'s `base_ref` input carries a `checkov:skip=CKV_GHA_7` with its reason beside it — a dispatch input is the approved design, and the Validate step restricts it before anything lands.
+`.github/linters/.jscpd.json` adds `**/docs/superpowers/**` to the image's own defaults: planning docs quote implemented code by design, and duplication detection targets source files.
+A root `biome.json` aligns biome's JSON formatter with the repository's prettier convention (two spaces) — the repository's first `.json` file exposed that the two formatters' defaults conflict (tabs versus spaces), and aligning them beats hiding the file from either.
+Twenty-six textlint terminology findings across the spec, this file, and the plan are fixed (`repo`→`repository`, `bash`/`git`→`Bash`/`Git`, `id`→`ID`, `TODO.md`/`README.md` into code spans per the files' own precedent, quoted `semver`/`regex` into code spans, `Bug Fix Context`→`Bugfix Context`), and prettier 3.8.4 (the image's version) reformatted the plan.
+
+**Rationale:** The repro is the pre-push gate the repository's history established after #73 — CI caught there what local checks missed — so every finding is fixed at the source rather than excluded, except the jscpd ignore, which encodes a real distinction: design docs quote code, source files do not duplicate it.
+
+**References:** Plan Task 5 Step 2 (the repro gate); super-linter v8.7.0 image; repro rounds 1–3 outputs.
+
+## [2026-12-25 17:55] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** files
+
+**Summary:** Pre-commit's `Fix End of Files` hook added the missing trailing newline to `cut-release.yml`, the redesign plan, and the redesign spec — three files written during this work that ended without one. No content changed; the fixer's own output.
+
+**Rationale:** The hook is part of the repo's gate and super-linter's prettier also wants a final newline, so leaving these red would fail CI. Committed as its own fix rather than folded into a feature commit, per the plan's "a fix commit only if verification finds one."
+
+**References:** Plan Task 5 Step 1 (full gates); pre-commit `Fix End of Files`.
+
+## [2026-12-25 17:53] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** release
+
+**Summary:** The docs now describe the cut-carries-the-bump flow: README's maintainer steps say the cut commits the version and changelog to the release branch and the merge reads and tags it, with a new hotfix paragraph (`base_ref`, cut from current `main`, the over-count rule);
+CONTRIBUTING says the cut commits the version and names the `base_ref` hotfix path; CLAUDE.md's release-automation section gains the `cut-release.yml` bullet and rewrites the `version-bump.yml` bullet to read-not-compute;
+the M11 Decided block in `docs/implementation-plan.md` gets a dated Amended note (original wording kept, M14 precedent); `TODO.md` records the fix.
+
+**Rationale:** The mechanism changed in Tasks 2–3, so every doc that described bump-on-merge would now mislead a maintainer or an agent; each is updated to match the workflows as they now are.
+
+**References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan Task 4; Tasks 2–3 (the workflows these describe).
+
+## [2026-12-25 17:46] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** version-bump
+
+**Summary:** `version-bump.yml` no longer re-runs the bump script at merge. It now reads the version from the checked-out `main` with `uv version --short`, fails loudly if that tag already exists (a release-shaped PR merged without its cut), tags the merge commit, and calls `release.yml` — the same path for `release/*` and `hotfix/*` heads.
+Two structural tests pin the read-not-compute behavior and the tag guard; the job's `contents: write` comment now says what it is for (pushing the tag), since nothing is committed or pushed to `main` here anymore.
+
+**Rationale:** The feat/fix commits the script scans are still in main's history after the merge, so re-running it would double-bump. The cut already wrote the real bump; the merge's job is to verify and tag, not to recompute.
+
+**References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan Task 3; Task 2's cut commit (the bump this reads).
+
+## [2026-12-25 17:43] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** cut-release
+
+**Summary:** The cut now carries the bump: `cut-release.yml` gains a `base_ref` dispatch input (default `develop`, validated to `develop` or `hotfix/*` before anything lands), keeps the script's edits instead of discarding them, and commits them as `chore(release): v$VERSION` under the bot identity
+— a new `release/<semver>` branch for develop cuts, the maintainer's own `hotfix/*` branch (plain fast-forward) for hotfix cuts. The PR opens against that head, so it always shows a genuine diff; #76's empty-commit workaround is removed.
+Three structural tests replace the synced-main pin; the plan's test name lost a hyphen (invalid in a Python identifier).
+
+**Rationale:** The v0.7.0 cut proved the gap — a bump written only at merge left the release PR with no diff when main was already synced, and a maintainer finished it by hand. Moving the commit to cut time makes the PR the approval artifact it was always meant to be, and one mechanism now serves both release and hotfix cuts.
+
+**Bugfix Context:** Supersedes PR #76's empty-commit workaround, which masked the missing diff rather than removing it.
+
+**References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan `docs/superpowers/plans/2026-12-25-release-cut-redesign.md` Task 2; PR #76 (the mechanism removed).
+
+## [2026-12-25 17:27] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** implementation plan — release cut redesign
+
+**Summary:** The spec now has a task-by-task plan: integrate develop, rewrite the two workflows test-first with structural pins, document the flow across README/CONTRIBUTING/CLAUDE/implementation-plan, then verify with the full gates and the exact super-linter image before a PR. Every builder judgment call is pinned — step names, commit message, tag target, PR text, hotfix push.
+
+**Rationale:** Release automation mistakes are expensive, so the plan fixes the exact strings the structural tests pin and the exact commands each step runs; the Review Focus names the five failure modes the spec implies and the test that pins each.
+
+**References:** Spec: `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; PR #76 (the mechanism this supersedes); PR #77 (Branch Naming, now required on both rulesets).
+
 ## [2026-12-25 16:54] Commit Summary
 
 **Change Type:** CI
@@ -23,6 +121,30 @@
 **Rationale:** CI is the repo's enforcement mechanism for everything else — tests, lint, release gating — and the pattern lives in one place, extracted and exercised by a test written failing first.
 
 **References:** `TODO.md`: Enforce the branch naming convention in CI; CONTRIBUTING.md "Branches and commits"; the AGENTS.md GitFlow line.
+
+## [2026-12-25 16:06] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** design spec — builder-check answers
+
+**Summary:** A reviewer raised three questions; the doc answers all: `base_ref` validation (accepts `develop` or `hotfix/*`; rejects `main`, `bugfix/*`, anything else), hotfix cuts carrying synced-but-untagged content (today's scan semantics, visible in the PR changelog), and a widened docs list (CONTRIBUTING.md, an implementation-plan superseding note). Five over-length lines wrapped.
+
+**Rationale:** Every answer follows from constraints the spec already stated or from repository files; the three judgment calls are flagged in the handoff message for the owner to veto while reading.
+
+**References:** `TODO.md`: entry comes with the implementation; PR #75, PR #76; the failed cut run 51846608893.
+
+## [2026-12-25 15:40] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** design spec — release cut redesign (the bump moves to the cut)
+
+**Summary:** The v0.7.0 cut proved a synced `main` makes the release PR empty; #76 papered over it with an empty commit. The owner chose the standard shape: the cut commits a real bump to the release branch, the PR always has a diff, and merge verifies and tags instead of bumping again. Hotfixes unify via a `base_ref` input; #76's mechanism goes.
+
+**Rationale:** The release-please-style shape keeps the approval model intact (merge is the approval), lets the maintainer review exactly what ships, and removes the empty-diff failure class instead of patching the case.
+
+**References:** PR #75, PR #76, the failed cut run 51846608893; `TODO.md` entry comes with the implementation.
 
 ## [2026-12-25 14:17] Commit Summary
 
