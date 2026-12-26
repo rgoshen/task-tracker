@@ -1,12 +1,24 @@
 # Summary
 
+## [2026-12-25 17:27] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** implementation plan — release cut redesign
+
+**Summary:** The spec now has a task-by-task plan: integrate develop, rewrite the two workflows test-first with structural pins, document the flow across README/CONTRIBUTING/CLAUDE/implementation-plan, then verify with the full gates and the exact super-linter image before a PR. Every builder judgment call is pinned — step names, commit message, tag target, PR text, hotfix push.
+
+**Rationale:** Release automation mistakes are expensive, so the plan fixes the exact strings the structural tests pin and the exact commands each step runs; the Review Focus names the five failure modes the spec implies and the test that pins each.
+
+**References:** Spec: `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; PR #76 (the mechanism this supersedes); PR #77 (Branch Naming, now required on both rulesets).
+
 ## [2026-12-25 16:06] Commit Summary
 
 **Change Type:** Docs
 
 **Scope:** design spec — builder-check answers
 
-**Summary:** A reviewer raised three questions on the redesign spec; the doc answers all: `base_ref` validation (accepts `develop` or `hotfix/*`; rejects `main`, `bugfix/*`, anything else), hotfix cuts carrying synced-but-untagged content (today's scan semantics, visible in the PR changelog), and a widened docs list (CONTRIBUTING.md, an implementation-plan superseding note). Five over-length lines wrapped.
+**Summary:** A reviewer raised three questions; the doc answers all: `base_ref` validation (accepts `develop` or `hotfix/*`; rejects `main`, `bugfix/*`, anything else), hotfix cuts carrying synced-but-untagged content (today's scan semantics, visible in the PR changelog), and a widened docs list (CONTRIBUTING.md, an implementation-plan superseding note). Five over-length lines wrapped.
 
 **Rationale:** Every answer follows from constraints the spec already stated or from repo files; the three judgment calls are flagged in the handoff message for the owner to veto while reading.
 
