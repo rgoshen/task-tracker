@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-26 00:12] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Spells out the regular expression flag.
+
+**Rationale:** ruff rejects the short alias, and CI runs ruff.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
 ## [2026-12-26 00:08] Commit Summary
 
 **Change Type:** Fix

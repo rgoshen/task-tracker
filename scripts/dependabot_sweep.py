@@ -328,7 +328,7 @@ class Sweep:
         if not self.run(["git", "ls-tree", "--name-only", "origin/main", path]):
             return ""
         found = re.search(
-            r'^\s*version "([^"]+)"', self._show("origin/main", path), re.M
+            r'^\s*version "([^"]+)"', self._show("origin/main", path), re.MULTILINE
         )
         return found.group(1) if found else ""
 
