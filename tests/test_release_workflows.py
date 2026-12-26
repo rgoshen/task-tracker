@@ -84,21 +84,37 @@ def test_the_contributor_install_and_formula_checks_use_the_shared_smoke_script(
     assert './scripts/verify-formula.sh dist/task-tracker.rb "$VERSION"' in package
 
 
-def test_the_cut_survives_a_main_that_is_already_synced():
-    # A develop->main sync merged before the cut leaves the release branch with
-    # no commits ahead of main, and GitHub refuses an empty pull request: the
-    # v0.7.0 cut computed its version and pushed the branch, then failed to
-    # open the PR, and a maintainer finished it by hand. The step gives the
-    # branch one empty commit in that case; the version, changelog, tag, and
-    # publish stay the automation's, done when the PR merges.
+def test_the_cut_commits_the_bump_and_never_discards_it():
+    # The v0.7.0 cut proved the gap: a bump written after the merge left the
+    # release PR with no diff when main was already synced. The cut now keeps
+    # the script's own edits — the PR shows what ships.
     cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
-    step = cut.split("- name: Create and push the release branch")[1].split(
-        "\n      - name:"
-    )[0]
 
-    assert "git rev-list origin/main..HEAD" in step
-    assert "git commit --allow-empty" in step
-    assert "github-actions[bot]" in step
-    assert step.index("git commit --allow-empty") < step.index(
-        'git push origin "release/$VERSION"'
+    assert "git add pyproject.toml uv.lock CHANGELOG.md" in cut
+    assert 'git commit -m "chore(release): v$VERSION"' in cut
+    assert "git checkout -- ." not in cut
+
+
+def test_the_cut_validates_base_ref_before_anything_lands():
+    # A dispatch is not an approval: a main base would push the bump straight
+    # onto the protected branch, and a base outside the gate's head patterns
+    # would merge a PR nothing tags. Validation runs before the commit step.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+
+    assert "default: develop" in cut
+    assert "hotfix/*" in cut
+    assert cut.index("Validate the base ref") < cut.index(
+        'git commit -m "chore(release): v$VERSION"'
     )
+
+
+def test_the_cut_keeps_the_no_work_and_exists_guards():
+    # Nothing to release still stops the run; a re-dispatch over an existing
+    # release branch still fails; and the #76 empty-commit workaround is gone —
+    # the bump commit always creates the diff.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+
+    assert "steps.version.outputs.version != ''" in cut
+    assert "already exists" in cut
+    assert "--allow-empty" not in cut
+    assert "git rev-list origin/main..HEAD" not in cut

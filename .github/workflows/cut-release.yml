@@ -2,7 +2,12 @@
 name: Cut Release
 
 on: # yamllint disable-line rule:truthy
-  workflow_dispatch: null
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: "develop for a release cut; a hotfix/* branch for a hotfix cut"
+        default: develop
+        type: string
 
 concurrency:
   group: cut-release
@@ -20,12 +25,24 @@ jobs:
       pull-requests: write # to open the release pull request
 
     steps:
-      - name: Checkout develop
+      - name: Checkout the base ref
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: develop
+          ref: ${{ github.event.inputs.base_ref }}
           fetch-depth: 0 # bump-version.sh scans history since the last tag
           persist-credentials: true # to push the release branch
+
+      - name: Validate the base ref
+        env:
+          BASE_REF: ${{ github.event.inputs.base_ref }}
+        run: |
+          # A dispatch is not an approval: a main base would push the bump
+          # onto the protected branch, and a base outside the gate's release/*
+          # and hotfix/* head patterns would merge a PR nothing tags.
+          if [[ "$BASE_REF" != "develop" && ! "$BASE_REF" =~ ^hotfix/[a-z0-9][a-z0-9._-]*$ ]]; then
+            echo "cut-release: error: base_ref must be 'develop' or a hotfix/* branch, not '$BASE_REF'" >&2
+            exit 1
+          fi
 
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
@@ -40,42 +57,45 @@ jobs:
             echo "Next version: $version"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          # The script bumped pyproject.toml, uv.lock, and CHANGELOG.md only to
-          # compute the version; the real bump happens when version-bump.yml
-          # runs on the release merge. Discard the scratch edits.
-          git checkout -- .
-          git clean -fd
 
-      - name: Create and push the release branch
+      - name: Commit and push the bump
         if: steps.version.outputs.version != ''
+        id: commit
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          BASE_REF: ${{ github.event.inputs.base_ref }}
         run: |
-          if git ls-remote --exit-code --heads origin "release/$VERSION" >/dev/null 2>&1; then
-            echo "cut-release: error: branch release/$VERSION already exists" >&2
-            exit 1
+          if [[ "$BASE_REF" == "develop" ]]; then
+            if git ls-remote --exit-code --heads origin "release/$VERSION" >/dev/null 2>&1; then
+              echo "cut-release: error: branch release/$VERSION already exists" >&2
+              exit 1
+            fi
+            git checkout -b "release/$VERSION"
           fi
-          git checkout -b "release/$VERSION"
-          # A develop->main sync merged first leaves the branch with no commits
-          # ahead of main, and GitHub refuses an empty pull request: the v0.7.0
-          # cut computed its version and pushed the branch, then failed there,
-          # and a maintainer finished it by hand. One empty commit keeps the cut
-          # possible; the version, changelog, tag, and publish are still the
-          # automation's, done by version-bump.yml when the PR merges.
-          git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
-          if [[ -z "$(git rev-list origin/main..HEAD)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit --allow-empty -m "chore(release): empty cut commit; main already carries develop"
+          # The script's edits are the release: committed here so the pull
+          # request shows exactly what ships. The bot identity because the
+          # automation owns these files, not a person.
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml uv.lock CHANGELOG.md
+          git commit -m "chore(release): v$VERSION"
+          if [[ "$BASE_REF" == "develop" ]]; then
+            git push origin "release/$VERSION"
+            echo "head_ref=release/$VERSION" >> "$GITHUB_OUTPUT"
+          else
+            # A hotfix branch is the maintainer's own: this push is a plain
+            # fast-forward, and a moved remote rejects it loudly. Never force.
+            git push origin "$BASE_REF"
+            echo "head_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
           fi
-          git push origin "release/$VERSION"
 
       - name: Open the release pull request
         if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+          HEAD_REF: ${{ steps.commit.outputs.head_ref }}
         run: |
-          gh pr create --base main --head "release/$VERSION" \
+          gh pr create --base main --head "$HEAD_REF" \
             --title "Release v$VERSION" \
-            --body "Automated release cut. Merging this PR triggers version-bump.yml (version commit and tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and publishes the GitHub Release. Merging is the approval: the release goes public with no further step."
+            --body "Automated release cut carrying the version bump. Merging this PR triggers version-bump.yml (the tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and publishes the GitHub Release. Merging is the approval: the release goes public with no further step."

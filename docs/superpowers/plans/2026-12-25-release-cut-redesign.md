@@ -112,7 +112,7 @@ def test_the_cut_validates_base_ref_before_anything_lands():
     )
 
 
-def test_the_cut_keeps_the_no-work-and-exists-guards():
+def test_the_cut_keeps_the_no_work_and_exists_guards():
     # Nothing to release still stops the run; a re-dispatch over an existing
     # release branch still fails; and the #76 empty-commit workaround is gone —
     # the bump commit always creates the diff.

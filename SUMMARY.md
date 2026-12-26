@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-25 17:43] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** cut-release
+
+**Summary:** The cut now carries the bump: `cut-release.yml` gains a `base_ref` dispatch input (default `develop`, validated to `develop` or `hotfix/*` before anything lands), keeps the script's edits instead of discarding them, and commits them as `chore(release): v$VERSION` under the bot identity
+— a new `release/<semver>` branch for develop cuts, the maintainer's own `hotfix/*` branch (plain fast-forward) for hotfix cuts. The PR opens against that head, so it always shows a genuine diff; #76's empty-commit workaround is removed.
+Three structural tests replace the synced-main pin; the plan's test name lost a hyphen (invalid in a Python identifier).
+
+**Rationale:** The v0.7.0 cut proved the gap — a bump written only at merge left the release PR with no diff when main was already synced, and a maintainer finished it by hand. Moving the commit to cut time makes the PR the approval artifact it was always meant to be, and one mechanism now serves both release and hotfix cuts.
+
+**Bug Fix Context:** Supersedes PR #76's empty-commit workaround, which masked the missing diff rather than removing it.
+
+**References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan `docs/superpowers/plans/2026-12-25-release-cut-redesign.md` Task 2; PR #76 (the mechanism removed).
+
 ## [2026-12-25 17:27] Commit Summary
 
 **Change Type:** Docs
