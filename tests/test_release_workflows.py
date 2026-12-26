@@ -123,12 +123,14 @@ def test_the_cut_keeps_the_no_work_and_exists_guards():
 def test_the_version_bump_tags_without_bumping_again():
     # Re-running the script at merge would double-bump: the feat/fix commits
     # since the last tag are still in main's history after the merge. The cut
-    # carried the bump; here the version is read, not computed.
+    # carried the bump; here the version is read, not computed. The pin is the
+    # invocation — a comment citing the script is how the scan stays honest
+    # about the patterns it mirrors.
     bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
 
     assert "uv version --short" in bump
     assert 'git tag "v$VERSION"' in bump
-    assert "bump-version.sh" not in bump
+    assert "./scripts/bump-version.sh" not in bump
 
 
 def test_the_version_bump_guards_an_existing_tag():
@@ -138,3 +140,108 @@ def test_the_version_bump_guards_an_existing_tag():
 
     assert "ls-remote" in bump
     assert "already exists" in bump
+
+
+def test_the_version_bump_checks_out_the_approved_merge():
+    # ref: main is wherever main is when the job runs: a re-run after another
+    # merge, or a merge landing before the checkout, would tag a later commit
+    # and ship work the approval never covered. The merge commit SHA is the
+    # commit the approval landed on.
+    bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
+
+    assert "github.event.pull_request.merge_commit_sha" in bump
+    assert "ref: main" not in bump
+
+
+def test_the_version_bump_scans_for_unreleased_work():
+    # An existing tag means either a docs/ci-only merge — the old flow skipped
+    # those, and every past hotfix merge was one — or a release PR merged
+    # without its cut; the scan tells them apart. And a version without its
+    # tag checks what landed after the cut's bump: post-cut feat/fix would
+    # ship without a changelog entry and under the wrong bump level. The
+    # patterns mirror scripts/bump-version.sh, the source of truth.
+    bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
+
+    assert "BREAKING CHANGE:" in bump
+    assert "v$VERSION..HEAD" in bump
+    assert "$BUMP..HEAD" in bump
+
+
+def test_the_version_bump_tag_step_needs_a_version():
+    # The nothing-to-release notice leaves version empty; the tag step must
+    # stand down on it, as the old flow did for docs/ci-only hotfix merges.
+    bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
+
+    assert "steps.bump.outputs.version != ''" in bump
+
+
+def test_the_version_bump_names_the_recovery():
+    # A fix merged from a hand-opened hotfix PR now stops at the guard, and
+    # the repository deletes branches on merge, so the error must carry the
+    # way round: a new hotfix branch from main, cut with Cut Release.
+    bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
+
+    assert "hotfix/" in bump
+    assert "run Cut Release" in bump
+
+
+def test_the_cut_requires_the_base_to_contain_main():
+    # The version is computed from the base branch's history now. A base
+    # missing the last release re-computes a shipped version: develop without
+    # the hotfix release scans from the older tag, conflicts in the version
+    # files, and dies at the tag guard on merge. The ancestor check also
+    # enforces the README rule that hotfix branches come from current main.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+
+    assert "git merge-base --is-ancestor origin/main HEAD" in cut
+    assert "+refs/heads/main:refs/remotes/origin/main" in cut
+    assert cut.index("merge-base") < cut.index("Compute the next version")
+
+
+def test_the_cut_stops_when_a_bump_is_already_waiting():
+    # Re-running a hotfix cut after a failed PR step bumps the already-bumped
+    # version a second time and skips a release: 0.7.1 then 0.7.2, the same
+    # fix under both, and the consistency gate passes. An untagged current
+    # version means a bump is waiting for release — stop before computing.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+
+    assert "uv version --short" in cut
+    assert "a bump is already waiting for release" in cut
+    assert cut.index("already waiting") < cut.index("Compute the next version")
+
+
+def test_the_cut_updates_an_existing_pull_request():
+    # Every past hotfix PR here was opened by hand, and `gh pr create` fails
+    # when a PR from that head already exists — after the bump is already
+    # pushed. Look for an open PR first, then edit it instead.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+
+    assert "gh pr list --head" in cut
+    assert "gh pr edit" in cut
+    assert "gh pr create" in cut
+
+
+def test_the_cut_starts_the_branch_naming_check_itself():
+    # A pull request opened with GITHUB_TOKEN has its pull_request runs
+    # created in an approval-required state, and Branch Naming is a required
+    # check on main: the cut would stall the merge box until a write-access
+    # user clicks. workflow_dispatch runs are never approval-gated, so the
+    # cut starts the check on its own head and merging stays the only
+    # approval.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+    naming = (_WORKFLOWS / "branch-naming.yml").read_text(encoding="utf-8")
+
+    assert "gh workflow run branch-naming.yml --ref" in cut
+    assert "actions: write" in cut
+    assert "workflow_dispatch:" in naming
+
+
+def test_the_cut_warns_about_an_open_release_pull_request():
+    # Shipping a hotfix while a release cut is open leaves that pull request
+    # conflicted in pyproject.toml, uv.lock, and CHANGELOG.md, with no way to
+    # refresh it. A warning, not a gate: hotfixes are urgent, and the README
+    # carries the recovery.
+    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
+
+    assert "::warning::" in cut
+    assert "gh pr list --base main --state open" in cut

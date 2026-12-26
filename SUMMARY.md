@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-25 20:03] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** release
+
+**Summary:** The review round's ten findings, all fixed. The cut now guards its preconditions — the base must contain `main` (a diverged base re-computes a shipped version) and stops when the current version is untagged (re-runs used to double-bump: 0.7.1 then 0.7.2, reproduced by the reviewer) — adopts an existing open pull request instead of failing on a duplicate,
+warns hotfix cuts when a `release/*` pull request is open, and starts the Branch Naming check itself via a new `workflow_dispatch` trigger, because a `GITHUB_TOKEN`-created pull request's runs are approval-required and that check is required on `main`.
+The merge workflow checks out the pull request's merge commit SHA (not `main` as it stands), scans before tagging — an existing tag with unreleased feat/fix/breaking commits fails with the recovery, one with nothing skips cleanly as the old flow did for docs/ci-only hotfix merges — and scans after the cut's bump so post-cut review fixes fail loudly instead of shipping unrecorded.
+`README.md` gains a "Recovering a release cut" section and names the dispatch branch; `CLAUDE.md` matches. Two claims of mine are corrected in the PR body: the #77 pushback's mechanism and "hotfixes had no automated path at all" (the old workflow did automate hotfix merges).
+
+**Rationale:** Every finding came with a reproduction or a mechanism the reviewer verified; each is fixed at the source with a structural test written failing first, and the two wrong claims are corrected rather than defended.
+The dispatch fix keeps "merging is the approval" true without a hand click, which the documented approval-required state would otherwise force on every release.
+
+**References:** PR #78 review threads (10 comments, all resolved with the fix); GitHub docs on `GITHUB_TOKEN` approval-required pull_request runs; PR body's transition commitment (develop→main sync before any cut).
+
 ## [2026-12-25 18:21] Commit Summary
 
 **Change Type:** Chore

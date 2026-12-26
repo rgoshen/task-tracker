@@ -24,6 +24,7 @@ jobs:
     permissions:
       contents: write # to push the release branch
       pull-requests: write # to open the release pull request
+      actions: write # to start the branch naming check on the release head
 
     steps:
       - name: Checkout the base ref
@@ -45,8 +46,34 @@ jobs:
             exit 1
           fi
 
+      - name: Require the base to contain main
+        env:
+          BASE_REF: ${{ github.event.inputs.base_ref }}
+        run: |
+          # The version is computed from this branch's history: a base missing
+          # the last release re-computes a shipped version (develop without a
+          # hotfix release scans from the older tag, conflicts in the version
+          # files, and dies at the tag guard on merge). This also enforces the
+          # README rule that hotfix branches are cut from current main.
+          git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "cut-release: error: $BASE_REF does not contain main; merge main into it before cutting a release" >&2
+            exit 1
+          fi
+
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Guard against re-cutting a waiting bump
+        run: |
+          # A bump commit already on this branch means a cut ran and its
+          # release has not shipped (no tag yet). Computing again would bump
+          # the bumped version and skip a release silently.
+          CURRENT=$(uv version --short)
+          if ! git ls-remote --exit-code --tags origin "v$CURRENT" >/dev/null 2>&1; then
+            echo "cut-release: error: v$CURRENT has no tag — a bump is already waiting for release; do not cut again" >&2
+            exit 1
+          fi
 
       - name: Compute the next version
         id: version
@@ -90,6 +117,24 @@ jobs:
             echo "head_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Warn about an open release pull request
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.inputs.base_ref }}
+        run: |
+          # Shipping a hotfix while a release cut is open leaves that pull
+          # request conflicted in the version files, with no supported way to
+          # refresh it. A warning, not a gate: hotfixes are urgent, and the
+          # README carries the recovery.
+          if [[ "$BASE_REF" != "develop" ]]; then
+            OPEN=$(gh pr list --base main --state open --json headRefName \
+              --jq '[.[] | select(.headRefName | startswith("release/"))] | length')
+            if [[ "$OPEN" != "0" ]]; then
+              echo "::warning::$OPEN release/* pull request(s) into main are open; shipping this hotfix will conflict them in pyproject.toml, uv.lock, and CHANGELOG.md; see the README section 'Recovering a release cut'."
+            fi
+          fi
+
       - name: Open the release pull request
         if: steps.version.outputs.version != ''
         env:
@@ -97,6 +142,30 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           HEAD_REF: ${{ steps.commit.outputs.head_ref }}
         run: |
-          gh pr create --base main --head "$HEAD_REF" \
-            --title "Release v$VERSION" \
-            --body "Automated release cut carrying the version bump. Merging this PR triggers version-bump.yml (the tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and publishes the GitHub Release. Merging is the approval: the release goes public with no further step."
+          BODY="Automated release cut carrying the version bump. Merging this PR triggers version-bump.yml (the tag), which invokes release.yml (consistency gate, four-platform builds, smoke tests, checksums) and publishes the GitHub Release. Merging is the approval: the release goes public with no further step."
+          PR_NUMBER=$(gh pr list --head "$HEAD_REF" --base main --state open --json number \
+            --jq 'if length > 0 then .[0].number else "" end')
+          if [[ -n "$PR_NUMBER" ]]; then
+            # A hotfix pull request opened by hand is the normal path here:
+            # update it instead of failing on the duplicate creation.
+            echo "Pull request #$PR_NUMBER already exists for $HEAD_REF; updating it."
+            gh pr edit "$PR_NUMBER" --title "Release v$VERSION" --body "$BODY"
+          else
+            gh pr create --base main --head "$HEAD_REF" \
+              --title "Release v$VERSION" \
+              --body "$BODY"
+          fi
+
+      - name: Start the branch naming check
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ steps.commit.outputs.head_ref }}
+        run: |
+          # A pull request opened with GITHUB_TOKEN has its pull_request runs
+          # created in an approval-required state, and Branch Naming is a
+          # required check on main. workflow_dispatch runs are never
+          # approval-gated, so start the check on the release head and the
+          # merge box stays a single click. The dispatched run validates the
+          # ref name, which release/<semver> and hotfix/* pass by construction.
+          gh workflow run branch-naming.yml --ref "$HEAD_REF"
