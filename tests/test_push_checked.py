@@ -58,9 +58,7 @@ class _Scratch:
 
     def _commit(self, message: str) -> str:
         identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
-        self._git(
-            self.clone, *identity, "commit", "-q", "--allow-empty", "-m", message
-        )
+        self._git(self.clone, *identity, "commit", "-q", "--allow-empty", "-m", message)
         return self._git(self.clone, "rev-parse", "HEAD")
 
     def push(
@@ -105,7 +103,9 @@ def test_a_passing_check_moves_the_protected_branch(scratch):
     assert scratch.remote_sha("main") == scratch.head
     assert scratch.remote_branches() == {"main"}
     log = scratch.log.read_text(encoding="utf-8")
-    assert f"workflow run branch-naming.yml --ref bugfix/bot-7-{scratch.head[:7]}" in log
+    assert (
+        f"workflow run branch-naming.yml --ref bugfix/bot-7-{scratch.head[:7]}" in log
+    )
     assert "run watch 4242 --exit-status" in log
 
 
