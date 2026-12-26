@@ -118,3 +118,23 @@ def test_the_cut_keeps_the_no_work_and_exists_guards():
     assert "already exists" in cut
     assert "--allow-empty" not in cut
     assert "git rev-list origin/main..HEAD" not in cut
+
+
+def test_the_version_bump_tags_without_bumping_again():
+    # Re-running the script at merge would double-bump: the feat/fix commits
+    # since the last tag are still in main's history after the merge. The cut
+    # carried the bump; here the version is read, not computed.
+    bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
+
+    assert "uv version --short" in bump
+    assert 'git tag "v$VERSION"' in bump
+    assert "bump-version.sh" not in bump
+
+
+def test_the_version_bump_guards_an_existing_tag():
+    # A release-shaped PR merged without its cut reads the old version, whose
+    # tag already exists: fail loudly instead of re-tagging or releasing.
+    bump = (_WORKFLOWS / "version-bump.yml").read_text(encoding="utf-8")
+
+    assert "ls-remote" in bump
+    assert "already exists" in bump

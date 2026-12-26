@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write # to commit the version bump, tag, and push to main
+      contents: write # to push the release tag
 
     outputs:
       version: ${{ steps.bump.outputs.version }}
@@ -49,25 +49,31 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
-      - name: Bump version and update changelog
+      - name: Read the version and guard the tag
         if: steps.gate.outputs.should_run == 'true'
         id: bump
         run: |
-          new_version=$(./scripts/bump-version.sh)
-          echo "version=${new_version}" >> "$GITHUB_OUTPUT"
+          # The cut carried the bump: the merged main already holds the
+          # chore(release) commit, so the version is read, not computed.
+          # A release-shaped PR merged without its cut reads the old version,
+          # whose tag exists: fail loudly instead of re-tagging or releasing.
+          VERSION=$(uv version --short)
+          if git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null 2>&1; then
+            echo "version-bump: error: tag v$VERSION already exists; was the PR merged without its cut?" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Commit and tag
-        if: steps.gate.outputs.should_run == 'true' && steps.bump.outputs.version != ''
+      - name: Tag the release
+        if: steps.gate.outputs.should_run == 'true'
         env:
           VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add pyproject.toml uv.lock CHANGELOG.md
-          git commit -m "chore(release): v${VERSION}"
-          git tag "v${VERSION}"
-          git push origin main
-          git push origin "v${VERSION}"
+          # The tag lands on the checked-out main HEAD: the merge commit that
+          # carries the cut's bump. Nothing is committed here, so the old
+          # step's bot-identity config is gone.
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
 
   release:
     name: Build and publish release

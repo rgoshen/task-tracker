@@ -1,5 +1,18 @@
 # Summary
 
+## [2026-12-25 17:46] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** version-bump
+
+**Summary:** `version-bump.yml` no longer re-runs the bump script at merge. It now reads the version from the checked-out `main` with `uv version --short`, fails loudly if that tag already exists (a release-shaped PR merged without its cut), tags the merge commit, and calls `release.yml` — the same path for `release/*` and `hotfix/*` heads.
+Two structural tests pin the read-not-compute behavior and the tag guard; the job's `contents: write` comment now says what it is for (pushing the tag), since nothing is committed or pushed to `main` here anymore.
+
+**Rationale:** The feat/fix commits the script scans are still in main's history after the merge, so re-running it would double-bump. The cut already wrote the real bump; the merge's job is to verify and tag, not to recompute.
+
+**References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan Task 3; Task 2's cut commit (the bump this reads).
+
 ## [2026-12-25 17:43] Commit Summary
 
 **Change Type:** CI
