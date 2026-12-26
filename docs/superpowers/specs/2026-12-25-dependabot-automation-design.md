@@ -70,7 +70,8 @@ A `withdrawn/vX.Y.Z` tag says a release was pulled and must not be published aga
 
    A `shipped` update gets the merge subject `fix(deps): ...`, so `bump-version.sh` counts it as a patch with no change to the script.
 
-3. **Decide** whether to promote: every non-merge commit in `main..develop` is Dependabot's and passes the same minor-or-patch rule as step 2, and the difference touches only `pyproject.toml` and `uv.lock`. A hand-merged major therefore waits for the next manual release. A shipped change with no `fix(deps):` commit is promoted without a release. Otherwise stop; the updates ride along with the next manual release.
+3. **Decide** whether to promote: every non-merge commit in `main..develop` is Dependabot's and passes the same minor-or-patch rule as step 2, and the difference touches only `pyproject.toml` and `uv.lock`. A hand-merged major therefore waits for the next manual release.
+   A shipped change with no `fix(deps):` commit is promoted without a release. Otherwise stop; the updates ride along with the next manual release.
 4. **Verify** the exact `develop` SHA, also after any merge that nothing will land, by calling `tests.yml` and `package.yml` as reusable workflows. Both gain `workflow_call` with a `ref` input, because a called workflow otherwise checks out the caller's ref. Their concurrency groups must also differ when called, or one cancels the other (the trap `release.yml` documents).
    This is the real gate: the merged combination was never tested as pull requests.
 5. **Release or promote.**

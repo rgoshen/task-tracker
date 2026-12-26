@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-26 00:18] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Wraps one more long specification line.
+
+**Rationale:** markdownlint in CI allows 400 characters.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
 ## [2026-12-26 00:16] Commit Summary
 
 **Change Type:** Fix
