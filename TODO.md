@@ -6,10 +6,11 @@
 Merge minor and patch dependency updates into `develop` unattended, promote `main`, and release when a shipped dependency changes.
 
 **Approach:**
-See `docs/superpowers/plans/2026-12-25-dependabot-automation.md`. First fix bot pushes under the branch rules, then `dependabot.yml` and the sweep job.
+See `docs/superpowers/plans/2026-12-25-dependabot-automation.md`: `dependabot.yml` and the sweep job.
+The maintainer removes `Branch Naming` from the required checks, because a bot commit cannot earn it.
 
 **Tests:**
-pytest for eligibility and promotion rules; a dry-run dispatch; the push script against a local bare repository.
+pytest for eligibility, promotion, and the driver against real Git repositories; a dry-run dispatch.
 
 **Risks & Trade-offs:**
 A bad PyInstaller release can publish with no human check.
@@ -31,6 +32,7 @@ A bad PyInstaller release can publish with no human check.
 
 **Approach:** A small Branch Naming workflow checks every branch push and pull request against one pattern regular expression taken from the documented convention and fails with a message naming it. Tag pushes are excluded by the `branches` filter.
 The owner chose the hard gate: once the workflow has merged and run, its check becomes a required status check on the "Protect main" and "Protect develop from deletion" rulesets.
+(Superseded 2026-12-25 by the Dependabot automation: the requirement is removed, and the check only reports.)
 
 **Tests:** `tests/test_branch_naming.py` extracts the workflow's PATTERN and runs the documented and counterexample branch names through it, written failing first; a third test pins the push/PR triggers.
 

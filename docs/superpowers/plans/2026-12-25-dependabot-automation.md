@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Changed after review (2026-12-25):** Task 1 was dropped, and with it the two-pull-request delivery. Dispatched checks do not satisfy a required check, so the maintainer removes the requirement instead. See the spec's bot push section.
+
 **Goal:** Merge minor and patch dependency updates into `develop` unattended, bring `main` up to date, and release when a shipped dependency changes.
 
 **Architecture:** First make every bot push pass the `Branch Naming` rule. Then add pure decision rules (`scripts/dependabot_rules.py`), a thin `git`/`gh` driver (`scripts/dependabot_sweep.py`), and one daily workflow that merges, verifies, lands, and releases in a single run.

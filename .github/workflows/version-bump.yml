@@ -130,7 +130,6 @@ jobs:
 
     permissions:
       contents: write # the called workflow publishes the release
-      actions: write # the formula job starts the branch naming check
 
     uses: ./.github/workflows/release.yml
     with:

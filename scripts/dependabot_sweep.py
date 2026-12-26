@@ -13,7 +13,6 @@ import json
 import os
 import re
 import subprocess
-import time
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
@@ -107,7 +106,8 @@ class Sweep:
         if self._count("origin/main..origin/develop") != "0":
             return
         try:
-            self.write([str(_SCRIPTS / "push-checked.sh"), "origin/main", "develop"])
+            # Never forced: git refuses the push unless it fast-forwards.
+            self.write(["git", "push", "origin", "origin/main:refs/heads/develop"])
         except subprocess.CalledProcessError as error:
             self.note(f"develop not brought up to main: {error.stderr or error}")
             return
@@ -275,13 +275,12 @@ class Sweep:
             return self._release(sha)
         self._publish("develop", sha, "chore(deps): update dependencies")
         self._fetch()
-        self.write([str(_SCRIPTS / "push-checked.sh"), "origin/main", "develop"])
+        self._sync_develop()
         self.note("promoted develop to main")
         return ""
 
     def _publish(self, branch: str, sha: str, title: str) -> str:
-        """Merge `branch`, at `sha`, into main through a checked pull request."""
-        self._require_check(branch, sha)
+        """Merge `branch`, at `sha`, into main through a pull request."""
         number = self.run(
             ["gh", "pr", "list", "--head", branch, "--base", "main",
              "--state", "open", "--json", "number", "--jq", ".[0].number // empty"]
@@ -294,22 +293,6 @@ class Sweep:
             number = url.rsplit("/", 1)[-1]
         self.write(["gh", "pr", "merge", number, "--merge", "--match-head-commit", sha])
         return number
-
-    def _require_check(self, branch: str, sha: str) -> None:
-        """Run Branch Naming on `sha`: a commit merged by the sweep has none."""
-        self.write(["gh", "workflow", "run", "branch-naming.yml", "--ref", branch])
-        for _ in range(30):
-            run_id = self.run(
-                ["gh", "run", "list", "--workflow", "branch-naming.yml",
-                 "--commit", sha, "--branch", branch,
-                 "--event", "workflow_dispatch", "--json", "databaseId",
-                 "--jq", ".[0].databaseId // empty"]
-            )  # fmt: skip
-            if run_id:
-                self.run(["gh", "run", "watch", run_id, "--exit-status"])
-                return
-            time.sleep(float(os.environ.get("PUSH_CHECKED_DELAY", "2")))
-        raise SystemExit(f"no Branch Naming run appeared for {sha}")
 
     def _release(self, sha: str) -> str:
         self.run(["git", "checkout", "--quiet", "--detach", sha])

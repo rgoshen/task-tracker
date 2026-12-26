@@ -665,7 +665,7 @@ this milestone adds no parallel filtering implementation, and the merge integrat
 
 Spec: [superpowers/specs/2026-12-25-dependabot-automation-design.md](superpowers/specs/2026-12-25-dependabot-automation-design.md). Implementation plan: [superpowers/plans/2026-12-25-dependabot-automation.md](superpowers/plans/2026-12-25-dependabot-automation.md).
 
-- [ ] Bot commits reach `main` and `develop` under the required `Branch Naming` check.
+- [ ] The maintainer removes `Branch Naming` from the required checks on both rulesets, so bot commits can reach `main` and `develop`.
 - [ ] Minor and patch `uv` updates merge into `develop` without a click; majors and GitHub Actions updates wait for a human.
 - [ ] `main` follows when `develop` differs from it by dependency updates alone, and a shipped dependency change publishes a patch release.
 - [ ] Confirmed by a first live run: a dry run, then a real one.

@@ -64,8 +64,8 @@ layer's work. Keep `main()`'s contract: it returns the exit code (0 on success, 
   `release/<semver>`, or `dependabot/<ecosystem>/...` — the last is the branches Dependabot's own app
   creates, allowed as the tool names them. A slug starts alphanumeric and then uses lowercase letters,
   digits, `.`, `_`, `-`, and `release/` takes exact SemVer without a `v`. The Branch Naming workflow checks
-  every branch push and pull request against it, and the check is required for pull requests into
-  `main` and `develop`.
+  every branch push and pull request against it. It reports and does not block: the release and dependency
+  automation push commits that cannot earn a required check, so fix a red one before you merge.
 - Use [Conventional Commits](https://www.conventionalcommits.org/): a type such as `feat`, `fix`, `docs`,
   `test`, `refactor`, or `chore`, with a lowercase scope, as in `feat(cli): add the show command`. The type
   and scope decide the release version, so they are load-bearing, not cosmetic.

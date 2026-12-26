@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-25 23:25] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** Removes the dispatched branch naming check and the checked push built on it. Bots push and merge with plain `git` and `gh`. `release.yml` is back to its `develop` version.
+
+**Rationale:** A `workflow_dispatch` run does not satisfy a required check. The maintainer chose to stop requiring `Branch Naming` rather than have the workflow post its own status or add a GitHub App key.
+
+**Bugfix Context:** Both rulesets required the check with no bypass, so bot commits could not reach `main` or `develop`. Removing the requirement is the maintainer's step, outside this repository.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
 ## [2026-12-25 22:55] Commit Summary
 
 **Change Type:** Chore

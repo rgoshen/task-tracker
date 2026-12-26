@@ -223,21 +223,6 @@ def test_the_cut_updates_an_existing_pull_request():
     assert "gh pr create" in cut
 
 
-def test_the_cut_starts_the_branch_naming_check_itself():
-    # A pull request opened with GITHUB_TOKEN has its pull_request runs
-    # created in an approval-required state, and Branch Naming is a required
-    # check on main: the cut would stall the merge box until a write-access
-    # user clicks. workflow_dispatch runs are never approval-gated, so the
-    # cut starts the check on its own head and merging stays the only
-    # approval.
-    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
-    naming = (_WORKFLOWS / "branch-naming.yml").read_text(encoding="utf-8")
-
-    assert "gh workflow run branch-naming.yml --ref" in cut
-    assert "actions: write" in cut
-    assert "workflow_dispatch:" in naming
-
-
 def test_the_cut_warns_about_an_open_release_pull_request():
     # Shipping a hotfix while a release cut is open leaves that pull request
     # conflicted in pyproject.toml, uv.lock, and CHANGELOG.md, with no way to
@@ -249,15 +234,14 @@ def test_the_cut_warns_about_an_open_release_pull_request():
     assert "gh pr list --base main --state open" in cut
 
 
-def test_release_pushes_go_through_the_checked_push():
-    # `main` and `develop` require the Branch Naming check on any commit pushed
-    # to them, and a commit made in a workflow has none.
-    release = (_WORKFLOWS / "release.yml").read_text(encoding="utf-8")
-
-    assert "./scripts/push-checked.sh HEAD main" in release
-    assert "./scripts/push-checked.sh HEAD develop" in release
-    assert "git push origin main" not in release
-    assert "git push origin HEAD:develop" not in release
+def test_nothing_dispatches_a_check_to_satisfy_a_branch_rule():
+    # GitHub does not count a `workflow_dispatch` run toward a required check,
+    # so starting one only looks like it unblocks a merge or a push.
+    for path in (*_WORKFLOWS.glob("*.yml"), *_WORKFLOWS.parents[1].glob("scripts/*")):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            assert "gh workflow run" not in text, path.name
+            assert '"workflow", "run"' not in text, path.name
 
 
 @pytest.mark.parametrize("workflow", ["tests", "package"])

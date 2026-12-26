@@ -98,8 +98,6 @@ jobs:
     permissions:
       contents: write # to push the release branch and tag
       pull-requests: write # to open and merge into main
-      actions: write # to start the branch naming check
-      checks: read # to wait for it
 
     outputs:
       tag: ${{ steps.land.outputs.tag }}
@@ -132,7 +130,6 @@ jobs:
 
     permissions:
       contents: write # the called workflow publishes the release
-      actions: write # the formula job starts the branch naming check
 
     uses: ./.github/workflows/release.yml
     with:

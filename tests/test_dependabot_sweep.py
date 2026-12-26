@@ -104,8 +104,6 @@ class _World:  # pylint: disable=too-many-instance-attributes
             )
             (self.clone / "CHANGELOG.md").write_text("## [0.1.1]\n", encoding="utf-8")
             return "0.1.1"
-        if args[0].endswith("push-checked.sh"):
-            return ""
         return self._gh(args[1:])
 
     # A fake with one answer per command.
@@ -128,8 +126,6 @@ class _World:  # pylint: disable=too-many-instance-attributes
             return json.dumps([{"tagName": tag} for tag in self.released])
         if args[:2] == ["pr", "create"]:
             return "https://github.com/o/r/pull/99"
-        if args[:2] == ["run", "list"]:
-            return "4242"
         return ""
 
     def _merge_into_main(self, head: str) -> None:
@@ -143,7 +139,7 @@ class _World:  # pylint: disable=too-many-instance-attributes
         return [call for call in self.calls if set(words) <= set(call)]
 
     def writes(self) -> list[list[str]]:
-        verbs = {"merge", "edit", "push", "create", "tag", "commit", "workflow"}
+        verbs = {"merge", "edit", "push", "create", "tag", "commit"}
         return [
             call
             for call in self.calls
@@ -293,15 +289,14 @@ def test_land_refuses_when_develop_moved(world):
     assert not world.writes()
 
 
-def test_land_promotes_through_a_checked_pull_request(world):
+def test_land_promotes_through_a_pull_request(world):
     world.develop_update("chore(deps): bump ruff", ruff="1.0.1")
     head = world.git("rev-parse", "develop")
 
     assert world.sweep().land("promote", head) == ""
 
-    assert world.ran("workflow", "run", "branch-naming.yml", "develop")
     assert world.ran("merge", "99", "--match-head-commit", head)
-    assert world.ran("origin/main", "develop")
+    assert world.ran("git", "push", "origin", "origin/main:refs/heads/develop")
 
 
 def test_land_releases_and_tags(world):
@@ -399,7 +394,7 @@ def test_merge_brings_develop_up_to_main(world):
 
     world.sweep().merge()
 
-    assert world.ran("origin/main", "develop")
+    assert world.ran("git", "push", "origin", "origin/main:refs/heads/develop")
 
 
 def test_nothing_is_landed_while_develop_lacks_commits_on_main(world):

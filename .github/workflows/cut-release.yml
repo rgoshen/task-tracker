@@ -24,7 +24,6 @@ jobs:
     permissions:
       contents: write # to push the release branch
       pull-requests: write # to open the release pull request
-      actions: write # to start the branch naming check on the release head
 
     steps:
       - name: Checkout the base ref
@@ -157,17 +156,3 @@ jobs:
               --title "Release v$VERSION" \
               --body "$BODY"
           fi
-
-      - name: Start the branch naming check
-        if: steps.version.outputs.version != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ steps.commit.outputs.head_ref }}
-        run: |
-          # A pull request opened with GITHUB_TOKEN has its pull_request runs
-          # created in an approval-required state, and Branch Naming is a
-          # required check on main. workflow_dispatch runs are never
-          # approval-gated, so start the check on the release head and the
-          # merge box stays a single click. The dispatched run validates the
-          # ref name, which release/<semver> and hotfix/* pass by construction.
-          gh workflow run branch-naming.yml --ref "$HEAD_REF"
