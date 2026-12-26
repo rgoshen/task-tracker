@@ -15,6 +15,7 @@ import re
 import subprocess
 import tomllib
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import dependabot_rules as rules
@@ -34,13 +35,17 @@ _UNRELEASED = re.compile(
     r"|BREAKING CHANGE:",
     re.MULTILINE,
 )
-_PR_FIELDS = "author,baseRefName,headRefOid,isCrossRepository,commits,statusCheckRollup"
-# In the bump commit, so a release branch someone else cut is left alone.
-_CUT_MARKER = "Cut by dependabot-sweep.yml."
-_PR_BODY = (
-    "Dependency updates, verified on this commit by the Dependabot sweep. "
-    "Opened and merged by dependabot-sweep.yml."
+_PR_FIELDS = (
+    "author,baseRefName,headRefName,headRefOid,isCrossRepository,commits,"
+    "reviews,statusCheckRollup"
 )
+# In the sweep's bump commit and pull requests, so it can tell its own leftovers
+# from a release a maintainer is waiting on.
+_MARKER = "Made by dependabot-sweep.yml."
+_PR_BODY = f"Dependency updates, verified on this commit. {_MARKER}"
+# Dependabot names the target branch in its branches, except for security
+# updates, which ignore `target-branch`.
+_VERSION_UPDATE = "dependabot/uv/develop/"
 
 
 class Sweep:
@@ -50,6 +55,7 @@ class Sweep:
         self.run = run
         self.dry_run = dry_run
         self.lines: list[str] = []
+        self.merged = False
 
     def note(self, line: str) -> None:
         """Keep a line for the run summary."""
@@ -81,10 +87,19 @@ class Sweep:
             files,
         )
 
-    def merge(self) -> None:
-        """Retarget security updates, then merge what needs nobody."""
+    def merge(self) -> str:
+        """Retarget security updates, then merge what needs nobody.
+
+        Returns the `develop` this left, or an empty string if it merged nothing.
+        """
         self._fetch()
         self._sync_develop()
+        # Merging under a release would leave `develop` unable to fast-forward to
+        # the `main` it produces.
+        waiting = self._release_in_progress()
+        if waiting:
+            self.note(f"not merging: {waiting}")
+            return ""
         listed = self.run(
             ["gh", "pr", "list", "--state", "open", "--author", "app/dependabot",
              "--limit", "50", "--json", "number"]
@@ -92,9 +107,35 @@ class Sweep:
         for number in sorted(pr["number"] for pr in json.loads(listed)):
             try:
                 self._consider(str(number))
-            except subprocess.CalledProcessError as error:
-                reason = (error.stderr or str(error)).strip()
+            except (subprocess.CalledProcessError, tomllib.TOMLDecodeError) as error:
+                reason = (getattr(error, "stderr", "") or str(error)).strip()
                 self.note(f"#{number} held: {reason}")
+        if not self.merged:
+            return ""
+        self._fetch()
+        return self.run(["git", "rev-parse", "origin/develop"])
+
+    def _maintainer_release(self) -> str:
+        """The number of an open release or hotfix pull request not of our making."""
+        listed = self.run(
+            ["gh", "pr", "list", "--base", "main", "--state", "open", "--limit", "100",
+             "--json", "number,headRefName,isCrossRepository,body"]
+        )  # fmt: skip
+        for pr in json.loads(listed):
+            if (
+                not pr["isCrossRepository"]
+                and pr["headRefName"].startswith(("release/", "hotfix/"))
+                and _MARKER not in pr["body"]
+            ):
+                return str(pr["number"])
+        return ""
+
+    def _release_in_progress(self) -> str:
+        """Why `develop` and `main` must stay as they are, or an empty string."""
+        if self._stranded_release() is not None:
+            return "an earlier release is unfinished"
+        number = self._maintainer_release()
+        return f"release pull request #{number} is open" if number else ""
 
     def _count(self, commits: str) -> str:
         return self.run(["git", "rev-list", "--count", commits])
@@ -135,6 +176,10 @@ class Sweep:
                 self._consider(number)
             return
         hold = rules.pull_request_hold(_pull_request(data)) or hold
+        locks = self._show(base, "uv.lock"), self._show(head, "uv.lock")
+        # A security fix is not made to wait for its own age.
+        if not hold and data["headRefName"].startswith(_VERSION_UPDATE):
+            hold = rules.young_hold(*locks, datetime.now(UTC))
         if hold:
             self.note(f"#{number} held: {hold}")
             return
@@ -142,15 +187,14 @@ class Sweep:
                    "--match-head-commit", head]  # fmt: skip
         shipped = [
             f"{change.name} {change.old} to {change.new}"
-            for change in rules.changes(
-                self._show(base, "uv.lock"), self._show(head, "uv.lock")
-            )
+            for change in rules.changes(*locks)
             if change.name in rules.SHIPPED
         ]
         if shipped:
             # bump-version.sh ignores chore(deps); this is what earns the release.
             command += ["--subject", f"fix(deps): update {', '.join(shipped)}"]
         self.write(command)
+        self.merged = self.merged or not self.dry_run
         self.note(f"#{number} merged into develop")
 
     # One return per rule, tried in order; a result variable would hide that.
@@ -159,7 +203,15 @@ class Sweep:
         self._fetch()
         stranded = self._stranded_release()
         if stranded is not None:
+            if stranded[0] == "formula":
+                raise SystemExit(
+                    f"the formula on main is still {stranded[1]}: open that release's "
+                    "run and choose Re-run failed jobs"
+                )
             return stranded
+        waiting = self._maintainer_release()
+        if waiting:
+            return self._nothing(f"release pull request #{waiting} is open")
         if not self.run(["git", "diff", "--name-only",
                          "origin/main...origin/develop"]):  # fmt: skip
             return self._nothing("develop holds nothing that main lacks")
@@ -187,9 +239,12 @@ class Sweep:
             ["git", "log", "--format=%s", f"{last}..origin/develop"]
         ).splitlines()
         if not any(subject.startswith("fix(deps): ") for subject in subjects):
-            return self._nothing(
-                "a shipped dependency changed with no fix(deps) commit; cut by hand"
+            # A hand-merged major. Holding it would stop every later update too.
+            self.note(
+                "not releasing: a shipped dependency changed with no fix(deps) commit; "
+                "it ships with your next release"
             )
+            return "promote", develop
         if self._unreleased_work(last):
             # A release would ship it too, so that is the maintainer's to cut.
             self.note(f"not releasing: unreleased work since {last}; cut it yourself")
@@ -215,16 +270,24 @@ class Sweep:
         return "none", ""
 
     def _stranded_release(self) -> tuple[str, str] | None:
-        """A release a run left unfinished: merged and untagged, or unpublished."""
+        """How far the release of `main`'s version got, or None if it needs nothing.
+
+        A release is merged, tagged, published, then written to the formula.
+        """
         version = self._version("origin/main")
         tag = f"v{version}"
-        if self.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"]):
+        # The maintainer's word that a release was pulled and must stay pulled.
+        if self._tag_on_origin(f"withdrawn/{tag}"):
+            return None
+        if self._tag_on_origin(tag):
             released = self.run(
-                ["gh", "release", "list", "--limit", "100", "--json", "tagName"]
-            )
-            if tag in {release["tagName"] for release in json.loads(released)}:
-                return None
-            return "publish", tag
+                ["gh", "release", "list", "--exclude-drafts", "--limit", "100",
+                 "--json", "tagName"]
+            )  # fmt: skip
+            if tag not in {release["tagName"] for release in json.loads(released)}:
+                return "publish", tag
+            formula = self._formula_version()
+            return ("formula", formula) if formula not in ("", version) else None
         subject = f"chore(release): v{version}"
         log = self.run(["git", "log", "--format=%H %s", "origin/main"])
         bump = next(
@@ -256,6 +319,19 @@ class Sweep:
             )
         return "tag", commit
 
+    def _tag_on_origin(self, tag: str) -> str:
+        return self.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"])
+
+    def _formula_version(self) -> str:
+        """The version the Homebrew formula on `main` installs, or an empty string."""
+        path = "Formula/task-tracker.rb"
+        if not self.run(["git", "ls-tree", "--name-only", "origin/main", path]):
+            return ""
+        found = re.search(
+            r'^\s*version "([^"]+)"', self._show("origin/main", path), re.M
+        )
+        return found.group(1) if found else ""
+
     def land(self, action: str, sha: str) -> str:
         """Carry out a plan. Returns the tag to release, or an empty string."""
         self._fetch()
@@ -266,6 +342,12 @@ class Sweep:
             develop = self.run(["git", "rev-parse", "origin/develop"])
             if develop != sha:
                 raise SystemExit(f"develop moved past {sha}; the next run retries")
+            # The checks ran on `develop`; anything newer on `main` is untested.
+            if self._count("origin/develop..origin/main") != "0":
+                raise SystemExit("main moved during the checks; the next run retries")
+            waiting = self._maintainer_release()
+            if waiting:
+                raise SystemExit(f"release pull request #{waiting} was opened")
         if self.dry_run:
             self.note(f"would {action} {sha}")
             return ""
@@ -281,10 +363,19 @@ class Sweep:
 
     def _publish(self, branch: str, sha: str, title: str) -> str:
         """Merge `branch`, at `sha`, into main through a pull request."""
-        number = self.run(
-            ["gh", "pr", "list", "--head", branch, "--base", "main",
-             "--state", "open", "--json", "number", "--jq", ".[0].number // empty"]
+        listed = self.run(
+            ["gh", "pr", "list", "--head", branch, "--base", "main", "--state", "open",
+             "--json", "number,isCrossRepository"]
         )  # fmt: skip
+        # `--head` matches the branch name in every fork too.
+        number = next(
+            (
+                str(p["number"])
+                for p in json.loads(listed)
+                if not p["isCrossRepository"]
+            ),
+            "",
+        )
         if not number:
             url = self.write(
                 ["gh", "pr", "create", "--base", "main", "--head", branch,
@@ -305,7 +396,7 @@ class Sweep:
             self.write(["git", "add", "pyproject.toml", "uv.lock", "CHANGELOG.md"])
             self.write(
                 ["git", *_BOT, "commit", "--quiet", "-m",
-                 f"chore(release): v{version}", "-m", _CUT_MARKER]
+                 f"chore(release): v{version}", "-m", _MARKER]
             )  # fmt: skip
             self.write(["git", "push", "origin", f"HEAD:refs/heads/{branch}"])
             head = self.run(["git", "rev-parse", "HEAD"])
@@ -327,7 +418,7 @@ class Sweep:
         subject = message.split("\n", 1)[0]
         parent = self.run(["git", "rev-parse", f"{head}^"])
         expected = f"chore(release): v{branch.removeprefix('release/')}"
-        if subject != expected or _CUT_MARKER not in message:
+        if subject != expected or _MARKER not in message:
             raise SystemExit(f"{branch} is not this sweep's; finish or delete it")
         if parent == sha:
             return head
@@ -357,6 +448,10 @@ def _pull_request(data: dict) -> rules.PullRequest:
             author["login"]
             for commit in data["commits"]
             for author in commit["authors"]
+        ],
+        reviews=[
+            (review["author"]["login"], review["authorAssociation"], review["state"])
+            for review in data["reviews"]
         ],
         checks=[
             (
@@ -398,7 +493,7 @@ def main() -> None:
     driver = Sweep(_run, dry_run=options.dry_run)
     try:
         if options.command == "merge":
-            driver.merge()
+            _append("GITHUB_OUTPUT", [f"merged={driver.merge()}"])
         elif options.command == "plan":
             action, sha = driver.plan()
             _append("GITHUB_OUTPUT", [f"action={action}", f"sha={sha}"])

@@ -276,7 +276,9 @@ def test_the_sweep_lands_only_what_it_verified():
     for name in ("tests", "package"):
         job = _job(sweep, name)
         assert f"uses: ./.github/workflows/{name}.yml" in job
-        assert "ref: ${{ needs.merge.outputs.sha }}" in job
+        assert (
+            "ref: ${{ needs.merge.outputs.sha || needs.merge.outputs.merged }}" in job
+        )
     land = _job(sweep, "land")
     assert "needs: [merge, tests, package]" in land
     assert "needs.tests.result == 'success'" in land
@@ -320,7 +322,7 @@ def test_dependabot_waits_a_week_and_targets_develop():
 
 def test_a_job_that_writes_restores_no_dependency_cache():
     # The sweep's test jobs run new dependencies on `main`'s cache scope.
-    for name in ("cut-release", "version-bump", "dependabot-sweep"):
+    for name in ("cut-release", "version-bump", "dependabot-sweep", "release"):
         text = (_WORKFLOWS / f"{name}.yml").read_text(encoding="utf-8")
         steps = text.count("astral-sh/setup-uv@")
         assert steps and text.count("enable-cache: false") == steps, name
@@ -330,3 +332,34 @@ def test_the_sweep_publishes_a_tag_that_has_no_release():
     sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
 
     assert "needs.merge.outputs.action == 'publish'" in _job(sweep, "land")
+
+
+def test_the_sweep_can_read_the_run_behind_each_check():
+    # `gh pr view --json statusCheckRollup` asks for the workflow run too.
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert "actions: read" in _job(sweep, "merge")
+
+
+def test_the_sweep_verifies_whatever_it_merged():
+    # Its merges start no `push` workflow, so nothing else would test them.
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    for job in ("tests", "package"):
+        assert "needs.merge.outputs.merged" in _job(sweep, job), job
+    land = _job(sweep, "land")
+    assert "needs.merge.outputs.action == 'promote'" in land
+    assert "needs.merge.outputs.action == 'release'" in land
+
+
+def test_windows_is_built_before_a_release_is_tagged():
+    package = (_WORKFLOWS / "package.yml").read_text(encoding="utf-8")
+    windows = _job(package, "windows")
+
+    assert "runs-on: windows-latest" in windows
+    assert "build-artifact.sh" in windows and "smoke-test.sh" in windows
+    assert "Build the Windows executable" in windows
+    sweep = (_WORKFLOWS.parents[1] / "scripts" / "dependabot_rules.py").read_text(
+        encoding="utf-8"
+    )
+    assert '"Build the Windows executable"' in sweep

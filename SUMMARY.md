@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-26 00:07] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** The sweep waits for unfinished and open releases, respects withdrawn tags and requested changes, checks version age, survives unreadable files and fork pull requests, and tests whatever it merges.
+
+**Rationale:** Each was a way for the sweep to publish, block, or leave untested something it should not. A tag marks a withdrawal because it survives deleting the release and tag and reverting the formula.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
 ## [2026-12-26 00:06] Commit Summary
 
 **Change Type:** Fix

@@ -33,10 +33,12 @@ jobs:
       pull-requests: write # to merge and retarget
       checks: read # to judge a pull request's checks
       statuses: read # likewise
+      actions: read # gh reads the workflow run behind each check
 
     outputs:
       action: ${{ steps.plan.outputs.action }}
       sha: ${{ steps.plan.outputs.sha }}
+      merged: ${{ steps.merge.outputs.merged }}
 
     steps:
       - name: Checkout main
@@ -47,6 +49,7 @@ jobs:
           persist-credentials: true # to fetch as the sweep goes
 
       - name: Merge eligible updates
+        id: merge
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
@@ -64,14 +67,17 @@ jobs:
   tests:
     name: Verify tests
     needs: merge
-    if: inputs.dry_run != true && (needs.merge.outputs.action == 'promote' || needs.merge.outputs.action == 'release')
+    # Also after a merge that nothing lands: it started no `push` workflow.
+    if: >-
+      inputs.dry_run != true && (needs.merge.outputs.action == 'promote'
+      || needs.merge.outputs.action == 'release' || needs.merge.outputs.merged != '')
 
     permissions:
       contents: read # to clone the repository
 
     uses: ./.github/workflows/tests.yml
     with:
-      ref: ${{ needs.merge.outputs.sha }}
+      ref: ${{ needs.merge.outputs.sha || needs.merge.outputs.merged }}
 
   package:
     name: Verify packaging
@@ -84,7 +90,7 @@ jobs:
 
     uses: ./.github/workflows/package.yml
     with:
-      ref: ${{ needs.merge.outputs.sha }}
+      ref: ${{ needs.merge.outputs.sha || needs.merge.outputs.merged }}
 
   land:
     name: Promote or release
@@ -93,7 +99,8 @@ jobs:
     if: >-
       !cancelled() && needs.merge.result == 'success' && inputs.dry_run != true
       && (needs.merge.outputs.action == 'tag' || needs.merge.outputs.action == 'publish'
-      || (needs.tests.result == 'success' && needs.package.result == 'success'))
+      || ((needs.merge.outputs.action == 'promote' || needs.merge.outputs.action == 'release')
+      && needs.tests.result == 'success' && needs.package.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: write # to push the release branch and tag

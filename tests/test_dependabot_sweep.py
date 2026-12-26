@@ -6,6 +6,7 @@
 import json
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import dependabot_rules as rules
@@ -19,9 +20,11 @@ pytestmark = pytest.mark.skipif(
 _BOT = "dependabot[bot]"
 
 
-def _lock(packages: dict[str, str]) -> str:
+def _lock(packages: dict[str, str], young: tuple[str, ...] = ()) -> str:
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     return "".join(
         f'[[package]]\nname = "{name}"\nversion = "{version}"\n'
+        f'sdist = {{ upload-time = "{now if name in young else "2000-01-01T00:00:00Z"}" }}\n'
         for name, version in packages.items()
     )
 
@@ -37,8 +40,10 @@ class _World:  # pylint: disable=too-many-instance-attributes
         self.pull_requests: dict[int, dict] = {}
         self.calls: list[list[str]] = []
         self.refused: set[int] = set()
-        self.open_release_pr = ""
+        self.head_prs: list[dict] = []
+        self.release_prs: list[dict] = []
         self.released = ["v0.1.0"]
+        self.drafts: list[str] = []
         self.git("init", "-q", "--bare", "-b", "main", str(self.origin), cwd=root)
         self.git("clone", "-q", str(self.origin), str(self.clone), cwd=root)
         (self.clone / "pyproject.toml").write_text(
@@ -73,15 +78,29 @@ class _World:  # pylint: disable=too-many-instance-attributes
         self.commit(subject, author, lock=self.packages)
         self.git("push", "-q", "origin", "develop")
 
-    def open_pull_request(self, number: int, base: str = "develop", **versions: str):
+    def open_pull_request(
+        self, number: int, base: str = "develop", young: tuple[str, ...] = (),
+        **versions: str,
+    ):  # fmt: skip
         self.git("checkout", "-q", "-B", f"pr-{number}", f"origin/{base}")
-        head = self.commit("chore(deps): bump", _BOT, lock=self.packages | versions)
+        lock = _lock(self.packages | versions, young)
+        (self.clone / "uv.lock").write_text(lock, encoding="utf-8")
+        self.git("add", "uv.lock")
+        self.git("commit", "-q", "-m", "chore(deps): bump", f"--author={_BOT} <a@b.c>")
+        head = self.git("rev-parse", "HEAD")
         self.git("push", "-q", "origin", f"pr-{number}")
         self.git("checkout", "-q", "develop")
         self.pull_requests[number] = {
             "number": number,
             "author": {"login": "app/dependabot"},
             "baseRefName": base,
+            # Dependabot names the target branch unless it is the default one.
+            "headRefName": (
+                f"dependabot/uv/develop/pr-{number}"
+                if base == "develop"
+                else f"dependabot/uv/pr-{number}"
+            ),
+            "reviews": [],
             "headRefOid": head,
             "isCrossRepository": False,
             "commits": [{"authors": [{"login": _BOT}]}],
@@ -109,9 +128,11 @@ class _World:  # pylint: disable=too-many-instance-attributes
     # A fake with one answer per command.
     def _gh(self, args: list[str]) -> str:  # pylint: disable=too-many-return-statements
         if args[:2] == ["pr", "list"] and "--head" in args:
-            return self.open_release_pr
-        if args[:2] == ["pr", "list"]:
+            return json.dumps(self.head_prs)
+        if args[:2] == ["pr", "list"] and "--author" in args:
             return json.dumps([{"number": n} for n in self.pull_requests])
+        if args[:2] == ["pr", "list"]:
+            return json.dumps(self.release_prs)
         if args[:2] == ["pr", "view"] and "mergeCommit" in args:
             return self.git("rev-parse", "refs/heads/main", cwd=self.origin)
         if args[:2] == ["pr", "view"]:
@@ -123,7 +144,8 @@ class _World:  # pylint: disable=too-many-instance-attributes
         if args[:2] == ["pr", "edit"]:
             self.pull_requests[int(args[2])]["baseRefName"] = args[4]
         if args[:2] == ["release", "list"]:
-            return json.dumps([{"tagName": tag} for tag in self.released])
+            drafts = [] if "--exclude-drafts" in args else self.drafts
+            return json.dumps([{"tagName": tag} for tag in self.released + drafts])
         if args[:2] == ["pr", "create"]:
             return "https://github.com/o/r/pull/99"
         return ""
@@ -240,11 +262,12 @@ def test_a_shipped_change_with_a_fix_commit_releases(world):
     assert world.sweep().plan()[0] == "release"
 
 
-def test_a_shipped_change_without_a_fix_commit_holds(world):
+def test_a_shipped_change_without_a_fix_commit_promotes_without_a_release(world):
+    # Holding it would stop every later update from reaching `main`.
     world.develop_update("chore(deps): bump pyinstaller", pyinstaller="6.1.0")
     driver = world.sweep()
 
-    assert driver.plan()[0] == "none"
+    assert driver.plan()[0] == "promote"
     assert any("fix(deps)" in line for line in driver.lines)
 
 
@@ -324,7 +347,7 @@ def _leave_a_release_branch(world: _World) -> str:
 
 def test_land_reuses_an_existing_release_branch_and_pull_request(world):
     head = _leave_a_release_branch(world)
-    world.open_release_pr = "99"
+    world.head_prs = [{"number": 99, "isCrossRepository": False}]
 
     assert world.sweep().land("release", head) == "v0.1.1"
 
@@ -473,3 +496,170 @@ def test_dry_run_writes_nothing(world, action):
         driver.land(action, head)
 
     assert not world.writes()
+
+
+def _release_pr(number: int, head: str, body: str = "", fork: bool = False) -> dict:
+    return {
+        "number": number,
+        "headRefName": head,
+        "body": body,
+        "isCrossRepository": fork,
+    }
+
+
+def test_requested_changes_stop_an_update(world):
+    world.open_pull_request(5, ruff="1.0.1")
+    world.pull_requests[5]["reviews"] = [
+        {
+            "author": {"login": "owner"},
+            "authorAssociation": "OWNER",
+            "state": "CHANGES_REQUESTED",
+        }
+    ]
+
+    world.sweep().merge()
+
+    assert not world.ran("merge", "5")
+
+
+def test_an_unreadable_lock_holds_only_its_own_pull_request(world):
+    world.open_pull_request(5, ruff="1.0.1")
+    world.git("checkout", "-q", "pr-5")
+    world.commit("<<<<<<< conflict", _BOT)
+    world.pull_requests[5]["headRefOid"] = world.git("rev-parse", "HEAD")
+    world.git("push", "-q", "origin", "pr-5")
+    world.git("checkout", "-q", "develop")
+    world.open_pull_request(6, ruff="1.0.2")
+    driver = world.sweep()
+
+    driver.merge()
+
+    assert world.ran("merge", "6")
+    assert not world.ran("merge", "5")
+    assert any("#5 held" in line for line in driver.lines)
+
+
+def test_a_young_version_update_waits(world):
+    world.open_pull_request(5, young=("ruff",), ruff="1.0.1")
+    driver = world.sweep()
+
+    driver.merge()
+
+    assert not world.ran("merge", "5")
+    assert any("7 days" in line for line in driver.lines)
+
+
+def test_a_young_security_update_does_not_wait(world):
+    world.open_pull_request(5, base="main", young=("ruff",), ruff="1.0.1")
+
+    world.sweep().merge()
+
+    assert world.ran("gh", "merge", "5")
+
+
+def test_merge_reports_the_develop_it_changed(world):
+    assert world.sweep().merge() == ""
+
+    world.open_pull_request(5, ruff="1.0.1")
+
+    assert world.sweep().merge() == world.git("rev-parse", "origin/develop")
+
+
+def test_nothing_lands_when_main_moved_during_the_checks(world):
+    world.develop_update("chore(deps): bump ruff", ruff="1.0.1")
+    head = world.git("rev-parse", "develop")
+    _commit_on_main(world, "fix(cli): while the checks ran")
+
+    with pytest.raises(SystemExit):
+        world.sweep().land("promote", head)
+
+    assert not world.writes()
+
+
+def test_a_fork_cannot_stand_in_for_the_sweeps_pull_request(world):
+    world.develop_update("chore(deps): bump ruff", ruff="1.0.1")
+    head = world.git("rev-parse", "develop")
+    world.head_prs = [{"number": 7, "isCrossRepository": True}]
+
+    world.sweep().land("promote", head)
+
+    assert not world.ran("merge", "7")
+    assert world.ran("merge", "99", "--match-head-commit", head)
+
+
+@pytest.mark.parametrize("head", ["release/0.2.0", "hotfix/urgent"])
+def test_an_open_release_pull_request_stops_everything(world, head):
+    world.develop_update("chore(deps): bump ruff", ruff="1.0.1")
+    tip = world.git("rev-parse", "develop")
+    world.open_pull_request(5, ruff="1.0.2")
+    world.release_prs = [_release_pr(70, head)]
+    driver = world.sweep()
+
+    driver.merge()
+
+    assert not world.ran("merge", "5")
+    assert driver.plan()[0] == "none"
+    with pytest.raises(SystemExit):
+        driver.land("promote", tip)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        _release_pr(70, "release/0.2.0", "Made by dependabot-sweep.yml."),
+        _release_pr(70, "release/0.2.0", fork=True),
+        _release_pr(70, "develop"),
+    ],
+    ids=["its own leftover", "a fork", "not a release"],
+)
+def test_other_pull_requests_into_main_do_not_stop_it(world, other):
+    world.develop_update("chore(deps): bump ruff", ruff="1.0.1")
+    world.release_prs = [other]
+
+    assert world.sweep().plan()[0] == "promote"
+
+
+def test_nothing_merges_while_a_release_is_unpublished(world):
+    world.open_pull_request(5, ruff="1.0.1")
+    world.released = []
+
+    world.sweep().merge()
+
+    assert not world.ran("merge", "5")
+
+
+def test_a_draft_is_not_a_release(world):
+    world.released, world.drafts = [], ["v0.1.0"]
+
+    assert world.sweep().plan() == ("publish", "v0.1.0")
+
+
+def test_a_withdrawn_release_is_not_published_again(world):
+    world.released = []
+    world.git("push", "-q", "origin", "v0.1.0:refs/tags/withdrawn/v0.1.0")
+
+    assert world.sweep().plan()[0] == "none"
+
+
+def test_a_withdrawn_release_is_not_tagged_again(world):
+    _merge_release_into_main(world)
+    world.git("push", "-q", "origin", "main:refs/tags/withdrawn/v0.1.1")
+
+    assert world.sweep().plan()[0] != "tag"
+
+
+def test_a_formula_left_behind_fails_the_run(world):
+    (world.clone / "Formula").mkdir()
+    (world.clone / "Formula" / "task-tracker.rb").write_text(
+        '  version "0.0.9"\n', encoding="utf-8"
+    )
+    world.git("add", "Formula")
+    world.git("commit", "-q", "-m", "chore(brew): old")
+    world.git("push", "-q", "origin", "develop", "develop:main")
+    world.open_pull_request(5, ruff="1.0.1")
+
+    world.sweep().merge()
+
+    assert not world.ran("merge", "5")
+    with pytest.raises(SystemExit, match="Re-run failed jobs"):
+        world.sweep().plan()

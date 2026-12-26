@@ -5,6 +5,7 @@
 
 import dataclasses
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import dependabot_rules as rules
@@ -140,6 +141,65 @@ def test_a_green_dependabot_pull_request_needs_nobody():
 )  # fmt: skip
 def test_pull_request_that_needs_a_human(override):
     assert rules.pull_request_hold(_pull_request(**override)) is not None
+
+
+def _review(state: str, association: str = "OWNER", who: str = "a"):
+    return (who, association, state)
+
+
+@pytest.mark.parametrize(
+    ("reviews", "held"),
+    [
+        ([_review("CHANGES_REQUESTED")], True),
+        ([_review("CHANGES_REQUESTED"), _review("COMMENTED")], True),
+        ([_review("CHANGES_REQUESTED", "COLLABORATOR")], True),
+        ([_review("CHANGES_REQUESTED"), _review("APPROVED")], False),
+        ([_review("CHANGES_REQUESTED"), _review("APPROVED", who="b")], True),
+        ([_review("DISMISSED")], False),
+        # A public repository: a stranger must not be able to block updates.
+        ([_review("CHANGES_REQUESTED", "NONE")], False),
+    ],
+)
+def test_requested_changes(reviews, held):
+    reason = rules.pull_request_hold(_pull_request(reviews=reviews))
+
+    assert (reason is not None) == held
+
+
+_NOW = datetime(2026, 6, 15, tzinfo=UTC)
+
+
+def _dated(version: str, *days: int) -> str:
+    wheels = ", ".join(
+        f'{{ upload-time = "2026-06-{day:02d}T00:00:00.000Z" }}' for day in days
+    )
+    return f'[[package]]\nname = "six"\nversion = "{version}"\nwheels = [{wheels}]\n'
+
+
+@pytest.mark.parametrize(
+    ("new", "held"),
+    [
+        (_dated("1.0.1", 1), False),
+        (_dated("1.0.1", 8), False),
+        (_dated("1.0.1", 9), True),
+        # A file added to an old version is as new as that file.
+        (_dated("1.0.1", 1, 14), True),
+        (_dated("1.0.1"), True),
+    ],
+    ids=["old", "exactly seven days", "six days", "late file", "undated"],
+)
+def test_young_versions_wait(new, held):
+    reason = rules.young_hold(_dated("1.0.0", 1), new, _NOW)
+
+    assert (reason is not None) == held
+
+
+def test_dependabot_is_asked_about_every_shipped_package():
+    # Version updates cover only what the manifest declares.
+    manifest = (_WORKFLOWS.parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+
+    for name in rules.SHIPPED:
+        assert f'"{name}>=' in manifest
 
 
 @pytest.mark.parametrize("missing", rules.EXPECTED_CHECKS)

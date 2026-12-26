@@ -6,7 +6,8 @@ gathers the inputs.
 
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 
 DEPENDABOT = "dependabot[bot]"
 SHIPPED = frozenset({"pyinstaller", "pyinstaller-hooks-contrib"})
@@ -23,10 +24,16 @@ EXPECTED_CHECKS = (
     "Install the packages (linux-x64)",
     "Install the packages (linux-arm64)",
     "Install the packages (macos-arm64)",
+    "Build the Windows executable",
     "Branch Naming",
 )
 
 _UPDATABLE = frozenset({"pyproject.toml", "uv.lock"})
+# The wait `cooldown` in dependabot.yml gives the package being updated. It does
+# not reach the others `uv` moves along with it.
+MINIMUM_AGE = timedelta(days=7)
+# The repository is public, so only these may hold an update with a review.
+_REVIEWERS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 
 
 @dataclass(frozen=True)
@@ -48,6 +55,8 @@ class PullRequest:
     # (check name, conclusion, start time, workflow run); an unfinished check has
     # no conclusion.
     checks: list[tuple[str, str, str, str]]
+    # (reviewer, association, state), oldest first.
+    reviews: list[tuple[str, str, str]] = field(default_factory=list)
 
 
 def _release(version: str) -> list[int] | None:
@@ -130,6 +139,30 @@ def update_hold(
     return None
 
 
+def young_hold(old_lock: str, new_lock: str, now: datetime) -> str | None:
+    """Why a changed version is too new to merge unattended, or None."""
+    new = {
+        (change.name, change.new)
+        for change in changes(old_lock, new_lock)
+        if change.new is not None
+    }
+    for package in tomllib.loads(new_lock).get("package", []):
+        name, version = package.get("name"), package.get("version")
+        if (name, version) not in new:
+            continue
+        files = [package.get("sdist", {}), *package.get("wheels", [])]
+        uploaded = [
+            datetime.fromisoformat(file["upload-time"])
+            for file in files
+            if "upload-time" in file
+        ]
+        if not uploaded:
+            return f"{name} {version} has no upload date in uv.lock"
+        if now - max(uploaded) < MINIMUM_AGE:
+            return f"{name} {version} is younger than {MINIMUM_AGE.days} days"
+    return None
+
+
 def pull_request_hold(pr: PullRequest) -> str | None:
     """Why this pull request cannot merge unattended, or None."""
     if pr.author not in (DEPENDABOT, "app/dependabot"):
@@ -138,6 +171,16 @@ def pull_request_hold(pr: PullRequest) -> str | None:
         return "comes from another repository"
     if not pr.commit_authors or set(pr.commit_authors) != {DEPENDABOT}:
         return "has commits that are not Dependabot's"
+    # Neither ruleset requires a review, so GitHub would merge over this.
+    decisions = {
+        who: state
+        for who, association, state in pr.reviews
+        if association in _REVIEWERS
+        and state in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
+    }
+    for who, state in decisions.items():
+        if state == "CHANGES_REQUESTED":
+            return f"{who} requested changes"
     # A re-run replaces its own result. Separate runs of one check, such as the
     # `push` and `pull_request` ones, must each pass.
     latest: dict[tuple[str, str], str] = {}
