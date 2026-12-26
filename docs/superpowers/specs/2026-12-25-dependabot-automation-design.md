@@ -65,7 +65,8 @@ A `withdrawn/vX.Y.Z` tag says a release was pulled and must not be published aga
    - every package whose version differs in `uv.lock`, direct or indirect, is a minor or patch step, worked out from the old and new versions (for `0.x`, a minor step counts as major; a version that cannot be parsed, or an added or removed package, is held). The commit metadata is not used: past security updates carry no `update-type`;
    - the expected checks (tests and packaging on four platforms, lint, `Branch Naming`) are present and successful;
    - no owner, member, or collaborator has requested changes;
-   - for a version update, every changed version was uploaded at least 7 days ago. `cooldown` covers only the package being updated, not those `uv` moves with it. Security updates, whose branches do not name `develop`, are exempt.
+   - for a version update, every changed version was uploaded at least 7 days ago.
+     `cooldown` covers only the package being updated, not those `uv` moves with it. Security updates, whose branches do not name `develop`, are exempt.
 
    A `shipped` update gets the merge subject `fix(deps): ...`, so `bump-version.sh` counts it as a patch with no change to the script.
 
