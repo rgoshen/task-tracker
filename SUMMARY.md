@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 22:00] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** release
+
+**Summary:** `dependabot-sweep.yml` runs daily: merge, plan, verify the merged `develop`, promote or release.
+
+**Rationale:** One run avoids relying on events that a `GITHUB_TOKEN` merge never raises. Jobs that hold a write token install no dependency.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 5
+
 ## [2026-12-25 21:55] Commit Summary
 
 **Change Type:** CI

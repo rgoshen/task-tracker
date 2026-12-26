@@ -1,0 +1,137 @@
+---
+name: Dependabot Sweep
+
+# Merges eligible Dependabot pull requests, brings main up to date, and releases
+# when a shipped dependency changed. One run does it all because a merge made
+# with GITHUB_TOKEN starts no other workflow. The rules are in
+# scripts/dependabot_rules.py.
+on: # yamllint disable-line rule:truthy
+  schedule:
+    - cron: "17 9 * * *"
+  # checkov:skip=CKV_GHA_7: dry_run only removes writes from what a scheduled run already does
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report every decision and change nothing
+        default: false
+        type: boolean
+
+# Shared with Cut Release: both write release branches.
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+permissions: {} # yamllint disable-line rule:braces
+
+jobs:
+  merge:
+    name: Merge updates and plan
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # to merge into develop
+      pull-requests: write # to merge and retarget
+      checks: read # to judge a pull request's checks
+      statuses: read # likewise
+
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      sha: ${{ steps.plan.outputs.sha }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0 # the rules compare branches and tags
+          persist-credentials: true # to fetch as the sweep goes
+
+      - name: Merge eligible updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          flags=()
+          [[ "$DRY_RUN" == "true" ]] && flags+=(--dry-run)
+          python3 scripts/dependabot_sweep.py merge "${flags[@]}"
+
+      - name: Plan what develop and main need
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/dependabot_sweep.py plan
+
+  tests:
+    name: Verify tests
+    needs: merge
+    if: inputs.dry_run != true && (needs.merge.outputs.action == 'promote' || needs.merge.outputs.action == 'release')
+
+    permissions:
+      contents: read # to clone the repository
+
+    uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ needs.merge.outputs.sha }}
+
+  package:
+    name: Verify packaging
+    needs: merge
+    if: inputs.dry_run != true && (needs.merge.outputs.action == 'promote' || needs.merge.outputs.action == 'release')
+
+    permissions:
+      contents: read # to clone the repository
+
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ needs.merge.outputs.sha }}
+
+  land:
+    name: Promote or release
+    needs: [merge, tests, package]
+    # The verify jobs are skipped for a stranded tag, so say what still counts.
+    if: >-
+      !cancelled() && needs.merge.result == 'success' && inputs.dry_run != true
+      && (needs.merge.outputs.action == 'tag'
+      || (needs.tests.result == 'success' && needs.package.result == 'success'))
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # to push the release branch and tag
+      pull-requests: write # to open and merge into main
+      actions: write # to start the branch naming check
+      checks: read # to wait for it
+
+    outputs:
+      tag: ${{ steps.land.outputs.tag }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0 # bump-version.sh scans history since the last tag
+          persist-credentials: true # to push branches and tags
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Land develop
+        id: land
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ needs.merge.outputs.action }}
+          SHA: ${{ needs.merge.outputs.sha }}
+        run: python3 scripts/dependabot_sweep.py land --action "$ACTION" --sha "$SHA"
+
+  release:
+    name: Build and publish release
+    needs: land
+    if: ${{ !cancelled() && needs.land.result == 'success' && needs.land.outputs.tag != '' }}
+
+    permissions:
+      contents: write # the called workflow publishes the release
+      actions: write # the formula job starts the branch naming check
+
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.land.outputs.tag }}

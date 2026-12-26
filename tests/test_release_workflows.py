@@ -270,3 +270,40 @@ def test_tests_and_packaging_can_verify_a_given_commit(workflow):
     assert "workflow_call:" in text
     assert text.count("ref: ${{ inputs.ref }}") == text.count("actions/checkout@")
     assert f"group: {workflow}-${{{{ inputs.ref || github.ref }}}}\n" in text
+
+
+def _job(workflow: str, name: str) -> str:
+    found = re.search(rf"^  {name}:\n((?:    .*\n|\n)+)", workflow, re.MULTILINE)
+    assert found, name
+    return found.group(1)
+
+
+def test_the_sweep_runs_daily_and_never_beside_a_release_cut():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert 'cron: "17 9 * * *"' in sweep
+    assert re.search(r"dry_run:\n(.*\n){1,3}\s+type: boolean", sweep)
+    assert "group: cut-release\n  cancel-in-progress: false\n" in sweep
+
+
+def test_the_sweep_lands_only_what_it_verified():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    for name in ("tests", "package"):
+        job = _job(sweep, name)
+        assert f"uses: ./.github/workflows/{name}.yml" in job
+        assert "ref: ${{ needs.merge.outputs.sha }}" in job
+    land = _job(sweep, "land")
+    assert "needs: [merge, tests, package]" in land
+    assert "needs.tests.result == 'success'" in land
+    assert "needs.package.result == 'success'" in land
+    release = _job(sweep, "release")
+    assert "uses: ./.github/workflows/release.yml" in release
+    assert "tag: ${{ needs.land.outputs.tag }}" in release
+
+
+def test_the_sweep_never_installs_a_dependency_with_a_write_token():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert "uv sync" not in sweep
+    assert "uv run" not in sweep
