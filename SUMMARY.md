@@ -1,5 +1,29 @@
 # Summary
 
+## [2026-12-25 16:54] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** branch naming — Dependabot's own branches
+
+**Summary:** Review on #77 flagged that the pattern rejects every Dependabot branch, so Dependabot PRs would fail the check once it is required. The pattern now allows `dependabot/<ecosystem>/...` — the branches Dependabot's own app names — with samples on both sides of the test, and both docs name the exemption.
+
+**Rationale:** The exemption is for a tool's own naming, not a wider human convention; the check still enforces the documented prefixes everywhere else, and Dependabot is a named principle of the repo's dependency policy.
+
+**References:** `TODO.md`: Enforce the branch naming convention in CI; the PR #77 review thread.
+
+## [2026-12-25 16:14] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** branch naming enforcement
+
+**Summary:** CONTRIBUTING.md documents the branch convention; nothing enforced it. A Branch Naming workflow now checks every branch push and PR against one pattern taken from the docs (`main`, `develop`, `feature/`/`hotfix/`/`bugfix/` slugs, `release/` exact SemVer). The owner chose a hard gate: once merged and run, the check becomes required on both protected rulesets.
+
+**Rationale:** CI is the repo's enforcement mechanism for everything else — tests, lint, release gating — and the pattern lives in one place, extracted and exercised by a test written failing first.
+
+**References:** `TODO.md`: Enforce the branch naming convention in CI; CONTRIBUTING.md "Branches and commits"; the AGENTS.md GitFlow line.
+
 ## [2026-12-25 14:17] Commit Summary
 
 **Change Type:** Fix
