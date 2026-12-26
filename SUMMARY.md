@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 21:55] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** release
+
+**Summary:** The tests and packaging workflows can be called on a chosen commit.
+
+**Rationale:** The sweep must verify the merged `develop`; a bot merge starts no workflow. Each has its own concurrency group so two calls do not cancel each other.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 4
+
 ## [2026-12-25 21:50] Commit Summary
 
 **Change Type:** Feature

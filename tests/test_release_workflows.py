@@ -6,6 +6,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 _WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
 
@@ -256,3 +258,15 @@ def test_release_pushes_go_through_the_checked_push():
     assert "./scripts/push-checked.sh HEAD develop" in release
     assert "git push origin main" not in release
     assert "git push origin HEAD:develop" not in release
+
+
+@pytest.mark.parametrize("workflow", ["tests", "package"])
+def test_tests_and_packaging_can_verify_a_given_commit(workflow):
+    # The sweep verifies the merged `develop` before anything reaches `main`. A
+    # called workflow checks out the caller's ref unless it is told otherwise,
+    # and two calls sharing one concurrency group cancel each other.
+    text = (_WORKFLOWS / f"{workflow}.yml").read_text(encoding="utf-8")
+
+    assert "workflow_call:" in text
+    assert text.count("ref: ${{ inputs.ref }}") == text.count("actions/checkout@")
+    assert f"group: {workflow}-${{{{ inputs.ref || github.ref }}}}\n" in text
