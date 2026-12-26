@@ -148,3 +148,32 @@ jobs:
           python3 scripts/render_formula.py "$VERSION" dist \
             --base-url "file://$PWD/dist" >dist/task-tracker.rb
           ./scripts/verify-formula.sh dist/task-tracker.rb "$VERSION"
+
+  windows:
+    name: Build the Windows executable
+    runs-on: windows-latest
+
+    permissions:
+      contents: read # to clone the repository
+
+    steps:
+      # The same setup as tests.yml; a composite action for two steps is not worth it.
+      # jscpd:ignore-start
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      # jscpd:ignore-end
+
+      # The release build comes after the tag; a break there stops every platform.
+      - name: Build and smoke-test
+        shell: bash
+        run: |
+          uv sync --locked
+          version=$(uv version --short)
+          artifact=$(./scripts/build-artifact.sh "$version" windows x64 | tail -1)
+          ./scripts/smoke-test.sh "$GITHUB_WORKSPACE/$artifact" "$version"

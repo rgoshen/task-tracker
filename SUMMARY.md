@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-26 00:06] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** Builds the Windows executable on every change, and the release jobs restore no cache.
+
+**Rationale:** A Windows break surfaced only after the tag; a cache written by new dependency code reached the release build.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
 ## [2026-12-26 00:05] Commit Summary
 
 **Change Type:** Fix
