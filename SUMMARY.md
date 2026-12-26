@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 21:35] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** release
+
+**Summary:** `scripts/dependabot_rules.py` decides which dependency updates merge unattended and which change what users download.
+
+**Rationale:** Levels come from the old and new versions in `uv.lock`, because Dependabot's past commits carry no `update-type`. Anything unreadable is held.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 2
+
 ## [2026-12-25 21:25] Commit Summary
 
 **Change Type:** Fix
