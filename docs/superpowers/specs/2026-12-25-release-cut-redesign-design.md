@@ -22,12 +22,12 @@ PR #76 codified that empty commit as a conditional workaround. The owner judged 
 
 - No changes to `release.yml`'s build, smoke-test, publish, formula, or fast-forward steps.
 - No changes to `bump-version.sh`'s scanning or output format; its regression suite (`scripts/test_bump_version.sh`) keeps gating it. The CHANGELOG entry-duplication cosmetic (PR titles in merge bodies scanned alongside commit subjects) is deferred to a separate change.
-- No new tooling or dependencies — bash, git, and uv, as today.
+- No new tooling or dependencies — Bash, Git, and uv, as today.
 
 ## Anti-goals
 
 - Do not re-litigate the approval model: a dispatch is not an approval; the merged PR is.
-- Do not hand-edit version files anywhere in the new flow — the workflow commits them as `github-actions[bot]`, exactly as the repo rule requires.
+- Do not hand-edit version files anywhere in the new flow — the workflow commits them as `github-actions[bot]`, exactly as the repository rule requires.
 - Do not keep the #76 empty-commit mechanism as a fallback: with a real bump commit on every release branch, the empty-diff situation cannot arise, and two mechanisms for one problem is how the last one rotted.
 
 ## Constraints
@@ -80,13 +80,13 @@ The consistency gate (tag ↔ `pyproject.toml` ↔ CHANGELOG agree) stays as the
 
 ### Docs
 
-- **README "How a release is cut"**: the cut now commits the version and changelog entry to the release branch; the PR shows what ships; the merge tags and publishes. A new hotfix paragraph: cut a hotfix branch from current `main`, carry the fix, dispatch Cut Release with `base_ref` set to that branch, merge to release. The #76 synced-main/empty-commit sentence goes away.
+- **`README.md` "How a release is cut"**: the cut now commits the version and changelog entry to the release branch; the PR shows what ships; the merge tags and publishes. A new hotfix paragraph: cut a hotfix branch from current `main`, carry the fix, dispatch Cut Release with `base_ref` set to that branch, merge to release. The #76 synced-main/empty-commit sentence goes away.
 - **CONTRIBUTING.md "Releases"**: its description of the cut mechanism goes stale under the new flow — rewrite it to the cut-carries-the-bump shape, including the hotfix paragraph and the `base_ref` validation rule.
 - **CLAUDE.md "Release automation (spans three files)"**: rewrite the mechanism — bump at cut time, tag at merge time — keeping the "never hand-edit the version or CHANGELOG.md" rule, which this design strengthens (the workflow owns the cut-time commit too).
-- **docs/implementation-plan.md**: the repo convention updates the plan, the matching issue, and README.md together when a decision changes.
+- **docs/implementation-plan.md**: the repository convention updates the plan, the matching issue, and README.md together when a decision changes.
   The M11-era Decided block describes the old bump-on-merge shape; add a dated superseding note rather than rewriting history (the M14 precedent).
   No GitHub issue mirrors release tooling, so the PR body and this spec carry the record; the owner can ask for an issue if they want one mirrored.
-- **TODO.md** entry and **SUMMARY.md** entries per repo convention.
+- **`TODO.md`** entry and **`SUMMARY.md`** entries per repository convention.
 
 ### Tests (`tests/test_release_workflows.py`, structural style, written failing first)
 
@@ -103,6 +103,6 @@ The consistency gate (tag ↔ `pyproject.toml` ↔ CHANGELOG agree) stays as the
 ## Risks and mitigations
 
 - **The first live cut exercises the new flow.** Nothing is "to release" until the next `feat`/`fix` lands, so the timing is natural. Failure is safe: publishing is `release.yml`'s last step behind the consistency gate and four-platform builds; a broken cut errors before any tag exists.
-- **A hotfix merged without its cut** now fails loudly at the tag-exists guard instead of silently shipping an untagged fix — the README flow states the cut step for hotfixes explicitly.
+- **A hotfix merged without its cut** now fails loudly at the tag-exists guard instead of silently shipping an untagged fix — the `README.md` flow states the cut step for hotfixes explicitly.
 - **A hotfix branch cut before the last tag** scans from an older tag and over-counts — documented maintainer rule (branch from current `main`), plus the PR diff shows the whole changelog entry before merging.
-- **Two mechanisms during migration:** after this PR merges and before the next cut, the old mechanism is gone and the new one is unexercised — the repo is between releases (nothing pending to release), so no cut depends on the transition.
+- **Two mechanisms during migration:** after this PR merges and before the next cut, the old mechanism is gone and the new one is unexercised — the repository is between releases (nothing pending to release), so no cut depends on the transition.

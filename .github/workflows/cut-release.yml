@@ -4,6 +4,7 @@ name: Cut Release
 on: # yamllint disable-line rule:truthy
   workflow_dispatch:
     inputs:
+      # checkov:skip=CKV_GHA_7: base_ref only selects the branch the cut runs from; the Validate step restricts it to develop or hotfix/* before anything lands.
       base_ref:
         description: "develop for a release cut; a hotfix/* branch for a hotfix cut"
         default: develop

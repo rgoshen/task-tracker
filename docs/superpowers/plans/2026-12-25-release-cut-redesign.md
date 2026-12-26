@@ -9,7 +9,7 @@ For a develop cut that is a new `release/<semver>` branch; for a hotfix cut it i
 `version-bump.yml` keeps its gate, but both head types now read the version from the merged `main`, guard an existing tag, tag, and call `release.yml` — no second bump.
 `release.yml` and `scripts/bump-version.sh` stay untouched. The #76 empty-commit mechanism is removed: a real bump commit always creates a diff.
 
-**Tech Stack:** GitHub Actions YAML (bash steps), pytest structural assertions over workflow text (the `tests/test_release_workflows.py` style), the repo docs set.
+**Tech Stack:** GitHub Actions YAML (Bash steps), pytest structural assertions over workflow text (the `tests/test_release_workflows.py` style), the repository docs set.
 
 **Spec:** `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`
 
@@ -18,15 +18,15 @@ For a develop cut that is a new `release/<semver>` branch; for a hotfix cut it i
 - Merge stays the approval: nothing is tagged or published before the release PR merges (owner decision, 2026-12-16, unchanged).
 - `pyproject.toml`, `uv.lock`, and `CHANGELOG.md` are edited only by automation — the cut's commit is authored as `github-actions[bot]`; nobody hand-edits them.
 - `scripts/bump-version.sh`, `scripts/test_bump_version.sh`, and `.github/workflows/release.yml` are unchanged; the consistency gate (tag ↔ pyproject ↔ CHANGELOG agree) stays the backstop.
-- Bash, git, and uv only — no new actions, dependencies, or secrets; third-party action SHAs stay pinned exactly as they are.
+- Bash, Git, and uv only — no new actions, dependencies, or secrets; third-party action SHAs stay pinned exactly as they are.
 - Conventional Commits; the types used are `ci(release)` and `docs(release)`/`docs(plans)`, all ignored by the bump script.
-- Every commit is preceded by a SUMMARY.md entry (merge commits excepted — repo precedent); structural tests are written failing first and watched to fail.
-- Prose gates: markdownlint MD013 ≤ 400 characters per line; textlint terminology — write "SemVer" not "semver", "regular expression" not "regex", and keep `TODO`, `ids`, `README`-without-`.md` inside code spans or out of prose entirely.
+- Every commit is preceded by a SUMMARY.md entry (merge commits excepted — repository precedent); structural tests are written failing first and watched to fail.
+- Prose gates: markdownlint MD013 ≤ 400 characters per line; textlint terminology — write `SemVer` not `semver`, `regular expression` not `regex`, and keep `TODO`, `ids`, `README`-without-`.md` inside code spans or out of prose entirely.
 - Work happens on `feature/release-cut-redesign` in the worktree `.worktrees/release-cut-redesign` (currently at `a210cc2`, carrying the spec).
 
 ## Review Focus
 
-1. **A wrong `base_ref`** (a typo like `main`, `fix/critical`, or empty): the cut must fail loudly *before* computing, committing, or pushing anything — the validation step must precede the version computation in step order. Pinned by Task 2's ordering test.
+1. **A wrong `base_ref`** (a typo like `main`, `fix/critical`, or empty): the cut must fail loudly _before_ computing, committing, or pushing anything — the validation step must precede the version computation in step order. Pinned by Task 2's ordering test.
 2. **A release-shaped PR merged without its cut** (no bump commit on the branch): `version-bump.yml` must fail loudly at the tag guard — the old version's tag already exists — never re-tag or release. Pinned by Task 3's guard test.
 3. **Nothing to release** (no feat/fix since the last tag): the script stays silent and the run must stop with no branch, commit, or PR. Pinned by Task 2's guard-retention test.
 4. **A re-dispatch while `release/<semver>` exists**: the existing-branch guard must still fire. Pinned by Task 2's guard-retention test.
@@ -45,9 +45,11 @@ For a develop cut that is a new `release/<semver>` branch; for a hotfix cut it i
 ### Task 1: Integrate develop
 
 **Files:**
+
 - Modify: `SUMMARY.md` (conflict resolution only)
 
 **Interfaces:**
+
 - Consumes: nothing.
 - Produces: a clean base at `origin/develop` (`38f5035`) for Tasks 2–5.
 
@@ -68,19 +70,21 @@ Run: `npx -y markdownlint-cli --config .github/linters/.markdown-lint.yml SUMMAR
 - [ ] **Step 4: Commit the merge**
 
 Run: `git add SUMMARY.md && git commit --no-edit`
-Expected: a merge commit; no new SUMMARY entry (repo precedent: merge commits add none).
+Expected: a merge commit; no new SUMMARY entry (repository precedent: merge commits add none).
 
 ---
 
 ### Task 2: The cut carries the bump (`cut-release.yml`)
 
 **Files:**
+
 - Modify: `.github/workflows/cut-release.yml`
 - Modify: `tests/test_release_workflows.py` (remove `test_the_cut_survives_a_main_that_is_already_synced`; add the three tests below)
 
 **Interfaces:**
+
 - Consumes: Task 1's merged base.
-- Produces: a `workflow_dispatch` input `base_ref` (default `develop`); step names exactly `Checkout the base ref`, `Validate the base ref`, `Compute the next version` (kept), `Commit and push the bump` (id `commit`, output `head_ref`), `Open the release pull request` (kept);
+- Produces: a `workflow_dispatch` input `base_ref` (default `develop`); step names exactly `Checkout the base ref`, `Validate the base ref`, `Compute the next version` (kept), `Commit and push the bump` (ID `commit`, output `head_ref`), `Open the release pull request` (kept);
   commit message exactly `chore(release): v$VERSION`; PR title `Release v$VERSION`. Task 3 assumes the merged branch always carries that commit.
 
 - [ ] **Step 1: Write the failing tests**
@@ -150,14 +154,14 @@ on: # yamllint disable-line rule:truthy
 3. Add a step `Validate the base ref` immediately after the checkout:
 
 ```yaml
-      - name: Validate the base ref
-        env:
-          BASE_REF: ${{ github.event.inputs.base_ref }}
-        run: |
-          if [[ "$BASE_REF" != "develop" && ! "$BASE_REF" =~ ^hotfix/[a-z0-9][a-z0-9._-]*$ ]]; then
-            echo "cut-release: error: base_ref must be 'develop' or a hotfix/* branch, not '$BASE_REF'" >&2
-            exit 1
-          fi
+- name: Validate the base ref
+  env:
+    BASE_REF: ${{ github.event.inputs.base_ref }}
+  run: |
+    if [[ "$BASE_REF" != "develop" && ! "$BASE_REF" =~ ^hotfix/[a-z0-9][a-z0-9._-]*$ ]]; then
+      echo "cut-release: error: base_ref must be 'develop' or a hotfix/* branch, not '$BASE_REF'" >&2
+      exit 1
+    fi
 ```
 
 (The slug shape matches the Branch Naming convention's `hotfix/` prefix. A comment above it may say: a dispatch is not an approval; main would push the bump onto the protected branch; a base outside the gate's `release/*`/`hotfix/*` heads would merge a PR nothing tags.)
@@ -167,28 +171,28 @@ on: # yamllint disable-line rule:truthy
 5. Replace `Create and push the release branch` with `Commit and push the bump`, `id: commit`, keeping `if: steps.version.outputs.version != ''`:
 
 ```yaml
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          BASE_REF: ${{ github.event.inputs.base_ref }}
-        run: |
-          if [[ "$BASE_REF" == "develop" ]]; then
-            if git ls-remote --exit-code --heads origin "release/$VERSION" >/dev/null 2>&1; then
-              echo "cut-release: error: branch release/$VERSION already exists" >&2
-              exit 1
-            fi
-            git checkout -b "release/$VERSION"
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add pyproject.toml uv.lock CHANGELOG.md
-          git commit -m "chore(release): v$VERSION"
-          if [[ "$BASE_REF" == "develop" ]]; then
-            git push origin "release/$VERSION"
-            echo "head_ref=release/$VERSION" >> "$GITHUB_OUTPUT"
-          else
-            git push origin "$BASE_REF"
-            echo "head_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
-          fi
+env:
+  VERSION: ${{ steps.version.outputs.version }}
+  BASE_REF: ${{ github.event.inputs.base_ref }}
+run: |
+  if [[ "$BASE_REF" == "develop" ]]; then
+    if git ls-remote --exit-code --heads origin "release/$VERSION" >/dev/null 2>&1; then
+      echo "cut-release: error: branch release/$VERSION already exists" >&2
+      exit 1
+    fi
+    git checkout -b "release/$VERSION"
+  fi
+  git config user.name "github-actions[bot]"
+  git config user.email "github-actions[bot]@users.noreply.github.com"
+  git add pyproject.toml uv.lock CHANGELOG.md
+  git commit -m "chore(release): v$VERSION"
+  if [[ "$BASE_REF" == "develop" ]]; then
+    git push origin "release/$VERSION"
+    echo "head_ref=release/$VERSION" >> "$GITHUB_OUTPUT"
+  else
+    git push origin "$BASE_REF"
+    echo "head_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
+  fi
 ```
 
 (The hotfix push is a plain fast-forward: a moved remote rejects it loudly; never force.)
@@ -212,12 +216,14 @@ Prepend a SUMMARY.md entry (type CI, scope cut-release), then:
 ### Task 3: Tag at merge, never re-bump (`version-bump.yml`)
 
 **Files:**
+
 - Modify: `.github/workflows/version-bump.yml`
 - Modify: `tests/test_release_workflows.py` (add the two tests below)
 
 **Interfaces:**
+
 - Consumes: Task 2's cut — the merged release/hotfix branch always carries `chore(release): v$VERSION`; the bump script is no longer run here.
-- Produces: step `Read the version and guard the tag` (id `bump`, output `version`) and step `Tag the release`; the `release` job's contract (`needs.bump.outputs.version`) is unchanged.
+- Produces: step `Read the version and guard the tag` (ID `bump`, output `version`) and step `Tag the release`; the `release` job's contract (`needs.bump.outputs.version`) is unchanged.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -252,24 +258,24 @@ Expected: both FAIL against the current workflow.
 Replace `Bump version and update changelog` and `Commit and tag` with (both keep `if: steps.gate.outputs.should_run == 'true'`; `Check trigger conditions`, `Checkout code`, and `Install uv` are unchanged):
 
 ```yaml
-      - name: Read the version and guard the tag
-        if: steps.gate.outputs.should_run == 'true'
-        id: bump
-        run: |
-          VERSION=$(uv version --short)
-          if git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null 2>&1; then
-            echo "version-bump: error: tag v$VERSION already exists; was the PR merged without its cut?" >&2
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+- name: Read the version and guard the tag
+  if: steps.gate.outputs.should_run == 'true'
+  id: bump
+  run: |
+    VERSION=$(uv version --short)
+    if git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null 2>&1; then
+      echo "version-bump: error: tag v$VERSION already exists; was the PR merged without its cut?" >&2
+      exit 1
+    fi
+    echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Tag the release
-        if: steps.gate.outputs.should_run == 'true'
-        env:
-          VERSION: ${{ steps.bump.outputs.version }}
-        run: |
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
+- name: Tag the release
+  if: steps.gate.outputs.should_run == 'true'
+  env:
+    VERSION: ${{ steps.bump.outputs.version }}
+  run: |
+    git tag "v$VERSION"
+    git push origin "v$VERSION"
 ```
 
 The tag lands on the checked-out `main` HEAD — the merge commit that carries the cut's bump commit. A comment may say so, and may note that the identity config the old commit step needed is gone because nothing is committed here. The `release` job stays exactly as it is.
@@ -289,9 +295,11 @@ Prepend a SUMMARY.md entry (type CI, scope version-bump), then:
 ### Task 4: Document the new flow
 
 **Files:**
+
 - Modify: `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `docs/implementation-plan.md`, `TODO.md`, `SUMMARY.md`
 
 **Interfaces:**
+
 - Consumes: Tasks 2–3's workflows (the docs describe what they now do).
 - Produces: nothing for later tasks — the last content change before verification.
 
@@ -314,11 +322,11 @@ Rewrite the mechanism: the cut commits the bump as `github-actions[bot]` on the 
 
 In the M11-era Decided block that describes the bump-on-merge trigger, append a dated note (2026-12-25) superseding it: the bump now happens at cut time and the merge tags, per `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`. Do not rewrite the original wording (the M14 precedent).
 
-- [ ] **Step 5: TODO.md entry + gates**
+- [ ] **Step 5: `TODO.md` entry + gates**
 
-Add the TODO.md entry (type Fix) for this change. Then:
+Add the `TODO.md` entry (type Fix) for this change. Then:
 `npx -y markdownlint-cli --config .github/linters/.markdown-lint.yml README.md CONTRIBUTING.md CLAUDE.md TODO.md SUMMARY.md docs/implementation-plan.md` → clean.
-Watch the terminology list in Global Constraints while writing (the #77 repro caught "semver" and "regex" in prose).
+Watch the terminology list in Global Constraints while writing (the #77 repro caught `semver` and `regex` in prose).
 
 - [ ] **Step 6: Commit**
 
@@ -329,6 +337,7 @@ Watch the terminology list in Global Constraints while writing (the #77 repro ca
 ### Task 5: Verify, reproduce, publish, and open the PR
 
 **Files:**
+
 - No new files; a fix commit only if verification finds one.
 
 - [ ] **Step 1: Full gates**

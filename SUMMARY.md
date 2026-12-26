@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-25 18:21] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** lint
+
+**Summary:** The super-linter image repro (exit 0 after three fix rounds) needed three pieces of configuration and some terminology surgery. `cut-release.yml`'s `base_ref` input carries a `checkov:skip=CKV_GHA_7` with its reason beside it — a dispatch input is the approved design, and the Validate step restricts it before anything lands.
+`.github/linters/.jscpd.json` adds `**/docs/superpowers/**` to the image's own defaults: planning docs quote implemented code by design, and duplication detection targets source files.
+A root `biome.json` aligns biome's JSON formatter with the repository's prettier convention (two spaces) — the repository's first `.json` file exposed that the two formatters' defaults conflict (tabs versus spaces), and aligning them beats hiding the file from either.
+Twenty-six textlint terminology findings across the spec, this file, and the plan are fixed (`repo`→`repository`, `bash`/`git`→`Bash`/`Git`, `id`→`ID`, `TODO.md`/`README.md` into code spans per the files' own precedent, quoted `semver`/`regex` into code spans, `Bug Fix Context`→`Bugfix Context`), and prettier 3.8.4 (the image's version) reformatted the plan.
+
+**Rationale:** The repro is the pre-push gate the repository's history established after #73 — CI caught there what local checks missed — so every finding is fixed at the source rather than excluded, except the jscpd ignore, which encodes a real distinction: design docs quote code, source files do not duplicate it.
+
+**References:** Plan Task 5 Step 2 (the repro gate); super-linter v8.7.0 image; repro rounds 1–3 outputs.
+
 ## [2026-12-25 17:55] Commit Summary
 
 **Change Type:** Fix
@@ -20,7 +35,7 @@
 
 **Summary:** The docs now describe the cut-carries-the-bump flow: README's maintainer steps say the cut commits the version and changelog to the release branch and the merge reads and tags it, with a new hotfix paragraph (`base_ref`, cut from current `main`, the over-count rule);
 CONTRIBUTING says the cut commits the version and names the `base_ref` hotfix path; CLAUDE.md's release-automation section gains the `cut-release.yml` bullet and rewrites the `version-bump.yml` bullet to read-not-compute;
-the M11 Decided block in `docs/implementation-plan.md` gets a dated Amended note (original wording kept, M14 precedent); TODO.md records the fix.
+the M11 Decided block in `docs/implementation-plan.md` gets a dated Amended note (original wording kept, M14 precedent); `TODO.md` records the fix.
 
 **Rationale:** The mechanism changed in Tasks 2–3, so every doc that described bump-on-merge would now mislead a maintainer or an agent; each is updated to match the workflows as they now are.
 
@@ -51,7 +66,7 @@ Three structural tests replace the synced-main pin; the plan's test name lost a 
 
 **Rationale:** The v0.7.0 cut proved the gap — a bump written only at merge left the release PR with no diff when main was already synced, and a maintainer finished it by hand. Moving the commit to cut time makes the PR the approval artifact it was always meant to be, and one mechanism now serves both release and hotfix cuts.
 
-**Bug Fix Context:** Supersedes PR #76's empty-commit workaround, which masked the missing diff rather than removing it.
+**Bugfix Context:** Supersedes PR #76's empty-commit workaround, which masked the missing diff rather than removing it.
 
 **References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan `docs/superpowers/plans/2026-12-25-release-cut-redesign.md` Task 2; PR #76 (the mechanism removed).
 
@@ -99,7 +114,7 @@ Three structural tests replace the synced-main pin; the plan's test name lost a 
 
 **Summary:** A reviewer raised three questions; the doc answers all: `base_ref` validation (accepts `develop` or `hotfix/*`; rejects `main`, `bugfix/*`, anything else), hotfix cuts carrying synced-but-untagged content (today's scan semantics, visible in the PR changelog), and a widened docs list (CONTRIBUTING.md, an implementation-plan superseding note). Five over-length lines wrapped.
 
-**Rationale:** Every answer follows from constraints the spec already stated or from repo files; the three judgment calls are flagged in the handoff message for the owner to veto while reading.
+**Rationale:** Every answer follows from constraints the spec already stated or from repository files; the three judgment calls are flagged in the handoff message for the owner to veto while reading.
 
 **References:** `TODO.md`: entry comes with the implementation; PR #75, PR #76; the failed cut run 51846608893.
 
@@ -113,7 +128,7 @@ Three structural tests replace the synced-main pin; the plan's test name lost a 
 
 **Rationale:** The release-please-style shape keeps the approval model intact (merge is the approval), lets the maintainer review exactly what ships, and removes the empty-diff failure class instead of patching the case.
 
-**References:** PR #75, PR #76, the failed cut run 51846608893; TODO.md entry comes with the implementation.
+**References:** PR #75, PR #76, the failed cut run 51846608893; `TODO.md` entry comes with the implementation.
 
 ## [2026-12-25 14:17] Commit Summary
 
