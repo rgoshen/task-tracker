@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 21:50] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** release
+
+**Summary:** `scripts/dependabot_sweep.py` merges eligible updates, retargets security updates, promotes `develop` through a checked pull request, and releases and tags when a shipped dependency changed.
+
+**Rationale:** Every step reads the repository as it stands, so a failed run is finished by the next one. Tests use real Git repositories and fake only `gh` and the two shell scripts.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 3
+
 ## [2026-12-25 21:35] Commit Summary
 
 **Change Type:** Feature

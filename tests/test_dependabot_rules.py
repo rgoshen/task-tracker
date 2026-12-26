@@ -4,15 +4,10 @@
 # pylint: disable=missing-function-docstring
 
 import re
-import sys
 from pathlib import Path
 
+import dependabot_rules as rules
 import pytest
-
-sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
-
-# The scripts directory is not a package, so the import follows the path insert.
-import dependabot_rules as rules  # noqa: E402  # pylint: disable=wrong-import-position
 
 _WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 _FILES = ["uv.lock"]
@@ -55,9 +50,9 @@ def test_level(old, new, expected):
 
 
 def test_a_minor_direct_and_patch_indirect_update_needs_nobody():
-    assert _hold(_lock(ruff="1.2.0", six="1.0.0"), _lock(ruff="1.3.0", six="1.0.1")) is (
-        None
-    )
+    assert _hold(
+        _lock(ruff="1.2.0", six="1.0.0"), _lock(ruff="1.3.0", six="1.0.1")
+    ) is (None)
 
 
 @pytest.mark.parametrize(
