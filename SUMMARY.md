@@ -1,5 +1,17 @@
 # Summary
 
+## [2026-12-25 17:55] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** files
+
+**Summary:** Pre-commit's `Fix End of Files` hook added the missing trailing newline to `cut-release.yml`, the redesign plan, and the redesign spec — three files written during this work that ended without one. No content changed; the fixer's own output.
+
+**Rationale:** The hook is part of the repo's gate and super-linter's prettier also wants a final newline, so leaving these red would fail CI. Committed as its own fix rather than folded into a feature commit, per the plan's "a fix commit only if verification finds one."
+
+**References:** Plan Task 5 Step 1 (full gates); pre-commit `Fix End of Files`.
+
 ## [2026-12-25 17:53] Commit Summary
 
 **Change Type:** Docs
