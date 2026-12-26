@@ -245,3 +245,14 @@ def test_the_cut_warns_about_an_open_release_pull_request():
 
     assert "::warning::" in cut
     assert "gh pr list --base main --state open" in cut
+
+
+def test_release_pushes_go_through_the_checked_push():
+    # `main` and `develop` require the Branch Naming check on any commit pushed
+    # to them, and a commit made in a workflow has none.
+    release = (_WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+
+    assert "./scripts/push-checked.sh HEAD main" in release
+    assert "./scripts/push-checked.sh HEAD develop" in release
+    assert "git push origin main" not in release
+    assert "git push origin HEAD:develop" not in release

@@ -243,6 +243,7 @@ jobs:
 
     permissions:
       contents: write # to commit the formula to main
+      actions: write # to start the branch naming check on bot commits
 
     steps:
       - name: Checkout main
@@ -261,6 +262,7 @@ jobs:
 
       - name: Write and commit the formula
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.gate.outputs.version }}
         run: |
           # Rebuilding an older release must not move the formula backwards.
@@ -277,13 +279,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(brew): task-tracker v$VERSION"
-          git push origin main
+          ./scripts/push-checked.sh HEAD main
 
       - name: Bring develop up to main
-        # A plain push: git refuses it unless develop can fast-forward, so
-        # nothing on develop is ever overwritten.
+        # Never forced: git refuses the push unless develop can fast-forward,
+        # so nothing on develop is ever overwritten.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git push origin HEAD:develop ||
+          ./scripts/push-checked.sh HEAD develop ||
             echo "::warning::develop has commits of its own; merge main into it"
 
   brew:

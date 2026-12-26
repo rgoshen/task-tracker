@@ -50,10 +50,12 @@ def test_a_passing_check_moves_the_protected_branch(scratch):
     assert scratch.remote_branches() == {"main"}
     assert "workflow run branch-naming.yml" in scratch.gh_log()
 
+
 def test_a_failing_check_leaves_the_protected_branch_unmoved(scratch):
     assert scratch.push("HEAD", "main", check_exit=1).returncode != 0
     assert scratch.remote_sha("main") == scratch.base
     assert scratch.remote_branches() == {"main"}
+
 
 def test_a_run_that_never_appears_fails(scratch):
     assert scratch.push("HEAD", "main", run_listed=False).returncode != 0
@@ -85,12 +87,19 @@ Also in `tests/test_release_workflows.py`: `test_release_pushes_go_through_the_c
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-@pytest.mark.parametrize(("old", "new", "expected"), [
-    ("4.2.1", "4.3.0", "minor"), ("4.2.1", "4.2.2", "patch"),
-    ("3.32.5", "4.2.1", "major"), ("0.16.6", "0.17.0", "major"),
-    ("0.16.6", "0.16.7", "patch"), ("9.2", "9.3", "minor"),
-    ("1.0.0", "1.0.0rc1", None), ("4.3.0", "4.2.1", None),
-])
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("4.2.1", "4.3.0", "minor"),
+        ("4.2.1", "4.2.2", "patch"),
+        ("3.32.5", "4.2.1", "major"),
+        ("0.16.6", "0.17.0", "major"),
+        ("0.16.6", "0.16.7", "patch"),
+        ("9.2", "9.3", "minor"),
+        ("1.0.0", "1.0.0rc1", None),
+        ("4.3.0", "4.2.1", None),
+    ],
+)
 def test_level(old, new, expected): ...
 ```
 

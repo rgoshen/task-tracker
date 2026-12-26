@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-25 21:25] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** `release.yml` pushes the Homebrew formula commit through `scripts/push-checked.sh`, which gets the `Branch Naming` check to pass on the commit before pushing it to `main` or `develop`.
+
+**Rationale:** Both branches require the check on every pushed commit, and a commit made in a workflow has none. Adding a ruleset bypass was rejected because it needs a settings change.
+
+**Bugfix Context:** The rulesets were last updated after the v0.7.0 formula push, so the next release was expected to fail at that step. Not reproduced against GitHub.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 1
+
 ## [2026-12-25 21:15] Commit Summary
 
 **Change Type:** Docs

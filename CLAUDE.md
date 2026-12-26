@@ -74,6 +74,7 @@ Versioning is driven entirely by Conventional Commit messages, so commit message
   Before tagging it scans: an existing tag with unreleased feat/fix/breaking commits since it fails with the recovery (cut a new `hotfix/<slug>` from `main`); an existing tag with nothing since it skips cleanly (docs/ci-only merges); and a clean version gets a post-cut-bump scan, so review fixes pushed after the cut fail loudly instead of shipping unrecorded.
   A clean version is tagged and `release.yml` invoked. Don't hand-edit the version or `CHANGELOG.md`; the workflows own the cut-time commit and the tag.
 - `release.yml` publishes the installers, then commits `Formula/task-tracker.rb` (written by `scripts/render_formula.py`) to `main` as `chore(brew):` and fast-forwards `develop`. Don't hand-edit the formula.
+- `main` and `develop` require the `Branch Naming` check on every pushed commit, and a commit made in a workflow has none, so workflows push to them only through `scripts/push-checked.sh` (needs `actions: write`).
 - `scripts/test_bump_version.sh` is the regression suite for the script. Update it whenever the bump rules change.
 
 ## Lint and CI conventions
