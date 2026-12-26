@@ -64,8 +64,8 @@ layer's work. Keep `main()`'s contract: it returns the exit code (0 on success, 
   `release/<semver>`, or `dependabot/<ecosystem>/...` — the last is the branches Dependabot's own app
   creates, allowed as the tool names them. A slug starts alphanumeric and then uses lowercase letters,
   digits, `.`, `_`, `-`, and `release/` takes exact SemVer without a `v`. The Branch Naming workflow checks
-  every branch push and pull request against it, and the check is required for pull requests into
-  `main` and `develop`.
+  every branch push and pull request against it. It reports and does not block: the release and dependency
+  automation push commits that cannot earn a required check, so fix a red one before you merge.
 - Use [Conventional Commits](https://www.conventionalcommits.org/): a type such as `feat`, `fix`, `docs`,
   `test`, `refactor`, or `chore`, with a lowercase scope, as in `feat(cli): add the show command`. The type
   and scope decide the release version, so they are load-bearing, not cosmetic.
@@ -91,6 +91,50 @@ Conventional Commits since the last tag and commits it to the release branch: `f
 included, never bumps the version, so documentation-only changes ride along with the next release without
 affecting it. Hotfixes are cut the same way from a `hotfix/*` branch via the workflow's `base_ref` input.
 Contributors do not need to run anything release-related.
+
+## Dependency updates
+
+Dependabot proposes a new version only after it is 7 days old, on a weekly schedule, against `develop`.
+The **Dependabot Sweep** workflow runs daily:
+
+- It merges minor and patch `uv` updates whose checks all passed. It reads the old and new versions from
+  `uv.lock`; under `0.x`, a new minor version counts as major.
+- A version update also waits until every version it changes, indirect ones included, is 7 days old.
+- Major updates always need human review and merging. So does anything the sweep cannot read, and every
+  GitHub Actions update.
+- It brings `main` up to date only when `develop` differs from it by dependency updates alone. Otherwise the
+  updates go out with your next release.
+- A change to `pyinstaller` or `pyinstaller-hooks-contrib` publishes a patch release with no further approval,
+  unless unreleased features, fixes, or breaking changes are waiting since the last tag. Then you cut it.
+- If you merge a major update to either one yourself, give the merge a `fix(deps): ...` subject, or Cut Release
+  finds nothing to release.
+- It merges and promotes nothing while a release is unfinished, or while a `release/*` or `hotfix/*` pull request
+  into `main` is open.
+- It does nothing while `main` has commits that `develop` lacks and `develop` cannot fast-forward: merge
+  `main` into `develop`.
+
+To hold an update, request changes on its pull request, or close it. Only reviews by owners, members, and
+collaborators count.
+
+Security updates skip the 7 days and open against `main`; the sweep moves minor and patch ones to `develop`,
+and they release the same day.
+
+To see what it would do, dispatch the workflow with `dry_run`. The run summary says why each pull request was
+merged or held. After a failed run, run it again: it starts from the repository as it stands.
+
+A tagged version with no published release is published by the next run. A published release whose Homebrew
+formula is still old fails the run: open that release's run and choose **Re-run failed jobs**.
+
+### Withdrawing a release
+
+Mark it before you delete anything, or the next run publishes it again:
+
+```bash
+git fetch --tags
+git push origin refs/tags/vX.Y.Z:refs/tags/withdrawn/vX.Y.Z
+```
+
+Then delete the GitHub Release. Ship a newer version so that Homebrew users move off the withdrawn one.
 
 ## Questions
 

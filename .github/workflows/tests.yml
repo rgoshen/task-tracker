@@ -4,9 +4,15 @@ name: Tests
 on: # yamllint disable-line rule:truthy
   push: null
   pull_request: null
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to verify; empty for the event's own
+        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: in a called workflow that is the caller's name.
+  group: tests-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 permissions: {} # yamllint disable-line rule:braces
@@ -28,6 +34,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Install uv

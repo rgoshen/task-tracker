@@ -1,5 +1,300 @@
 # Summary
 
+## [2026-12-26 00:18] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Wraps one more long specification line.
+
+**Rationale:** markdownlint in CI allows 400 characters.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-26 00:16] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Wraps two long Markdown lines.
+
+**Rationale:** markdownlint in CI allows 400 characters.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-26 00:12] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Spells out the regular expression flag.
+
+**Rationale:** ruff rejects the short alias, and CI runs ruff.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-26 00:08] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** docs
+
+**Summary:** Documents what holds the sweep, how to withdraw a release, and how to recover a stale formula.
+
+**Rationale:** A maintainer needs these before the first live run.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-26 00:07] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** The sweep waits for unfinished and open releases, respects withdrawn tags and requested changes, checks version age, survives unreadable files and fork pull requests, and tests whatever it merges.
+
+**Rationale:** Each was a way for the sweep to publish, block, or leave untested something it should not. A tag marks a withdrawal because it survives deleting the release and tag and reverting the formula.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-26 00:06] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** Builds the Windows executable on every change, and the release jobs restore no cache.
+
+**Rationale:** A Windows break surfaced only after the tag; a cache written by new dependency code reached the release build.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-26 00:05] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** deps
+
+**Summary:** Declares `pyinstaller-hooks-contrib` in the `native` group. Locked versions are unchanged.
+
+**Rationale:** Version updates cover only declared dependencies, so Dependabot never proposed it.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
+## [2026-12-25 23:25] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** Removes the dispatched branch naming check and the checked push built on it. Bots push and merge with plain `git` and `gh`. `release.yml` is back to its `develop` version.
+
+**Rationale:** A `workflow_dispatch` run does not satisfy a required check. The maintainer chose to stop requiring `Branch Naming` rather than have the workflow post its own status or add a GitHub App key.
+
+**Bugfix Context:** Both rulesets required the check with no bypass, so bot commits could not reach `main` or `develop`. Removing the requirement is the maintainer's step, outside this repository.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
+## [2026-12-25 22:55] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** lint
+
+**Summary:** Accepts pylint's attribute count on the sweep test's fake, with the reason beside it.
+
+**Rationale:** The fake holds the state each test sets or reads; splitting it would only move it.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
+## [2026-12-25 22:50] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** Fixes from the branch review. A release is held when other unreleased work is waiting or `develop` lacks commits on `main`; `develop` is fast-forwarded first. A tagged but unpublished version is published. Security updates merge in the run that retargets them. A red check on any run holds a merge. Jobs that write restore no dependency cache. `0.x` minors no longer block the tooling group.
+
+**Rationale:** The sweep releases everything since the last tag, not only what `develop` adds to `main`, so it must look at that whole range.
+
+**Bugfix Context:** The review also found that checks from a dispatched run do not satisfy a required check, confirmed in GitHub's documentation. That is not fixed here.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
+## [2026-12-25 22:35] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** release
+
+**Summary:** The sweep verifies packaging only after tests pass, the identical setup steps in `package.yml` are marked as an accepted duplicate, and one plan table is realigned.
+
+**Rationale:** The duplicate-code check in CI allows no clones. Running packaging after tests also saves four runners when tests fail.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
+## [2026-12-25 22:25] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** lint
+
+**Summary:** Fixes what the super-linter image reported on the branch: Markdown line length and table style, spelling and terminology, pylint docstrings and return counts, a mypy typing error in a test, and YAML formatting.
+
+**Rationale:** CI runs this image, and local hooks do not cover these linters.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
+## [2026-12-25 22:10] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** deps
+
+**Summary:** Adds `.github/dependabot.yml` with a 7 day wait, and documents what merges alone and what waits.
+
+**Rationale:** Majors always require human review. GitHub Actions updates are proposed but merged by hand, because the workflow token cannot change workflow files.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 6
+
+## [2026-12-25 22:00] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** release
+
+**Summary:** `dependabot-sweep.yml` runs daily: merge, plan, verify the merged `develop`, promote or release.
+
+**Rationale:** One run avoids relying on events that a `GITHUB_TOKEN` merge never raises. Jobs that hold a write token install no dependency.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 5
+
+## [2026-12-25 21:55] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** release
+
+**Summary:** The tests and packaging workflows can be called on a chosen commit.
+
+**Rationale:** The sweep must verify the merged `develop`; a bot merge starts no workflow. Each has its own concurrency group so two calls do not cancel each other.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 4
+
+## [2026-12-25 21:50] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** release
+
+**Summary:** `scripts/dependabot_sweep.py` merges eligible updates, retargets security updates, promotes `develop` through a checked pull request, and releases and tags when a shipped dependency changed.
+
+**Rationale:** Every step reads the repository as it stands, so a failed run is finished by the next one. Tests use real Git repositories and fake only `gh` and the two shell scripts.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 3
+
+## [2026-12-25 21:35] Commit Summary
+
+**Change Type:** Feature
+
+**Scope:** release
+
+**Summary:** `scripts/dependabot_rules.py` decides which dependency updates merge unattended and which change what users download.
+
+**Rationale:** Levels come from the old and new versions in `uv.lock`, because Dependabot's past commits carry no `update-type`. Anything unreadable is held.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 2
+
+## [2026-12-25 21:25] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** `release.yml` pushes the Homebrew formula commit through `scripts/push-checked.sh`, which gets the `Branch Naming` check to pass on the commit before pushing it to `main` or `develop`.
+
+**Rationale:** Both branches require the check on every pushed commit, and a commit made in a workflow has none. Adding a ruleset bypass was rejected because it needs a settings change.
+
+**Bugfix Context:** The rulesets were last updated after the v0.7.0 formula push, so the next release was expected to fail at that step. Not reproduced against GitHub.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 1
+
+## [2026-12-25 21:15] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** release
+
+**Summary:** Implementation plan for Dependabot automation in six tasks, the bot push fix first. The design now records the seven day wait on all ecosystems, that majors always need review, and Python for the decision rules.
+
+**Rationale:** The push fix stands alone because the next release needs it. Rules that parse TOML are clearer and better tested in Python than in Bash.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Plan: `docs/superpowers/plans/2026-12-25-dependabot-automation.md`
+
+## [2026-12-25 21:00] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** release
+
+**Summary:** Design for Dependabot automation: a daily job merges green minor and patch updates into `develop`, promotes `main` when only dependency updates differ, and releases when a shipped dependency changed. Majors and GitHub Actions updates stay manual.
+
+**Rationale:** One run avoids the rule that `GITHUB_TOKEN` events start no workflows, and needs no new secret or ruleset change. GitHub native auto-merge and a GitHub App token were rejected. The design also records that `release.yml`'s direct formula push is expected to fail under the current rulesets.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Spec: `docs/superpowers/specs/2026-12-25-dependabot-automation-design.md`
+
 ## [2026-12-25 20:03] Commit Summary
 
 **Change Type:** CI

@@ -660,3 +660,14 @@ this milestone adds no parallel filtering implementation, and the merge integrat
 - Compatibility is a promise, not a format lock: adding fields is allowed and consumers ignore unknown keys; removing, renaming, or incompatibly changing a field or its meaning requires a major version. Object key order and whitespace are not public.
 - #61's filters are not implemented here and no parallel filtering is added: the starting `develop` has none, and when #61 lands, its commit integrates and the combined parser gets the parity test (a matching filter with `--all`, a DONE selection, a no-match `[]`). Until then the check stays outstanding on #61.
   (Superseded 2026-12-25: #61 landed with PR #73; the merge integration ran the parity test — see the acceptance item above.)
+
+### M17. Unattended dependency updates
+
+Spec: [superpowers/specs/2026-12-25-dependabot-automation-design.md](superpowers/specs/2026-12-25-dependabot-automation-design.md). Implementation plan: [superpowers/plans/2026-12-25-dependabot-automation.md](superpowers/plans/2026-12-25-dependabot-automation.md).
+
+- [ ] The maintainer removes `Branch Naming` from the required checks on both rulesets, so bot commits can reach `main` and `develop`.
+- [ ] Minor and patch `uv` updates merge into `develop` without a click; majors and GitHub Actions updates wait for a human.
+- [ ] `main` follows when `develop` differs from it by dependency updates alone, and a shipped dependency change publishes a patch release.
+- [ ] Confirmed by a first live run: a dry run, then a real one.
+
+**Decided (2026-12-25):** new versions wait 7 days (security updates cannot); majors always require human review and merging; a shipped security update releases the same day.

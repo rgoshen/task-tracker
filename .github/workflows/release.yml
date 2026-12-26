@@ -47,6 +47,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: false # builds what users download; restore nothing
 
       - name: Verify tag, pyproject.toml, and changelog agree
         id: gate
@@ -103,6 +105,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: false # builds what users download; restore nothing
 
       - name: Install and test
         run: |
