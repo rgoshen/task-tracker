@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-25 21:15] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** release
+
+**Summary:** Implementation plan for Dependabot automation in six tasks, the bot push fix first. The design now records the seven day wait on all ecosystems, that majors always need review, and Python for the decision rules.
+
+**Rationale:** The push fix stands alone because the next release needs it. Rules that parse TOML are clearer and better tested in Python than in Bash.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Plan: `docs/superpowers/plans/2026-12-25-dependabot-automation.md`
+
 ## [2026-12-25 21:00] Commit Summary
 
 **Change Type:** Docs

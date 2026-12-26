@@ -3,7 +3,7 @@
 ## Intent
 
 Dependency updates should flow on their own: Dependabot opens them, minor and patch ones merge into `develop`, `main` catches up, and a release goes out when what users download changes.
-Major updates stay with the maintainer.
+Major updates always require human review and merging.
 
 ## Goals
 
@@ -46,7 +46,7 @@ Major updates stay with the maintainer.
 
 - `uv` ecosystem, weekly, `target-branch: develop`.
 - Two groups, both `minor` and `patch` only: `shipped` (`pyinstaller`, `pyinstaller-hooks-contrib`) and `tooling` (everything else). Majors arrive as separate pull requests.
-- `cooldown: default-days: 7`, so a bad or compromised version has a week to be noticed.
+- `cooldown: default-days: 7` on both ecosystems: no new patch, minor, or major version is proposed until it is 7 days old, so a bad or compromised version has a week to be noticed. GitHub does not apply this to security updates.
 - `github-actions` ecosystem, weekly, `target-branch: develop`, left for manual merge.
 - Commit prefix `chore(deps)`.
 
@@ -71,7 +71,7 @@ Each run works from the repository's current state, so a failed run is retried b
 
 The job writes a run summary saying why each pull request was merged or held.
 
-The eligibility and promotion rules live in `scripts/dependabot-sweep.sh` as functions, so they can be tested without GitHub.
+The eligibility and promotion rules live in `scripts/dependabot_rules.py`, so they can be tested without GitHub. Python rather than Bash, because the rules read TOML.
 
 ### Bot pushes under the branch rules
 
@@ -82,7 +82,7 @@ The sweep's own pushes use it too. Every job that runs it, and every workflow th
 
 ## Testing
 
-- `scripts/test_dependabot_sweep.sh`, in the style of `test_bump_version.sh`, written first: major held, `0.x` minor held, indirect major held, unparseable version held, missing check held, pending check held, human commit on the branch held, extra file held, feature commit on `develop` blocks promotion, shipped change releases, tooling change only promotes.
+- pytest tests, written first: major held, `0.x` minor held, indirect major held, unparseable version held, missing check held, pending check held, human commit on the branch held, extra file held, feature commit on `develop` blocks promotion, shipped change releases, tooling change only promotes.
 - A `dry_run` dispatch lists every decision and writes nothing.
 - The push script is checked against a local bare repository; its behavior under the real rulesets is confirmed by the first live run.
 

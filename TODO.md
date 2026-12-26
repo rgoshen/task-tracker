@@ -6,10 +6,10 @@
 Merge minor and patch dependency updates into `develop` unattended, promote `main`, and release when a shipped dependency changes.
 
 **Approach:**
-See `docs/superpowers/specs/2026-12-25-dependabot-automation-design.md`. First fix bot pushes under the branch rules, then `dependabot.yml` and the sweep job.
+See `docs/superpowers/plans/2026-12-25-dependabot-automation.md`. First fix bot pushes under the branch rules, then `dependabot.yml` and the sweep job.
 
 **Tests:**
-`scripts/test_dependabot_sweep.sh` for eligibility and promotion rules; a dry-run dispatch; the push script against a local bare repository.
+pytest for eligibility and promotion rules; a dry-run dispatch; the push script against a local bare repository.
 
 **Risks & Tradeoffs:**
 A bad PyInstaller release can publish with no human check.
