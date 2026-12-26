@@ -395,6 +395,12 @@ The cut's guards stop wrong paths loudly, and publishing stays behind the consis
 
 Local rebuilds are disaster recovery only (see [Disaster recovery](#disaster-recovery-maintainers-only)).
 
+#### Dependency updates (maintainers)
+
+Minor and patch dependency updates merge, reach `main`, and, when the bundled PyInstaller changed, release
+without a manual step. Major updates always need your review. [CONTRIBUTING.md](CONTRIBUTING.md#dependency-updates)
+has the rules.
+
 ### Disaster recovery (maintainers only)
 
 Releases are produced by the release workflow from a versioned tag; nobody publishes artifacts by hand. As a disaster-recovery path, a maintainer can rebuild one artifact locally — `./scripts/build-artifact.sh <version> <os> <arch>`, with PyInstaller provided by the `native` dev group — and verify it with the commands above. A local build is never the normal release path.

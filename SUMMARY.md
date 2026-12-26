@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 22:10] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** deps
+
+**Summary:** Adds `.github/dependabot.yml` with a 7 day wait, and documents what merges alone and what waits.
+
+**Rationale:** Majors always require human review. GitHub Actions updates are proposed but merged by hand, because the workflow token cannot change workflow files.
+
+**References:**
+
+- `TODO.md`: Dependabot automation, task 6
+
 ## [2026-12-25 22:00] Commit Summary
 
 **Change Type:** Feature

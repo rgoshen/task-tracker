@@ -307,3 +307,20 @@ def test_the_sweep_never_installs_a_dependency_with_a_write_token():
 
     assert "uv sync" not in sweep
     assert "uv run" not in sweep
+
+
+def test_dependabot_waits_a_week_and_targets_develop():
+    config = (_WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8")
+    entries = config.split("- package-ecosystem: ")[1:]
+
+    assert [entry.split()[0] for entry in entries] == ["uv", "github-actions"]
+    for entry in entries:
+        assert "target-branch: develop\n" in entry
+        assert "interval: weekly\n" in entry
+        assert "default-days: 7\n" in entry
+    shipped, tooling = entries[0].split("shipped:")[1].split("tooling:")
+    for group in (shipped, tooling):
+        assert "update-types: [minor, patch]\n" in group
+    for name in ("pyinstaller", "pyinstaller-hooks-contrib"):
+        assert f"- {name}\n" in shipped
+        assert f"- {name}\n" in tooling.split("exclude-patterns:")[1]

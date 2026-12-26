@@ -75,6 +75,7 @@ Versioning is driven entirely by Conventional Commit messages, so commit message
   A clean version is tagged and `release.yml` invoked. Don't hand-edit the version or `CHANGELOG.md`; the workflows own the cut-time commit and the tag.
 - `release.yml` publishes the installers, then commits `Formula/task-tracker.rb` (written by `scripts/render_formula.py`) to `main` as `chore(brew):` and fast-forwards `develop`. Don't hand-edit the formula.
 - `main` and `develop` require the `Branch Naming` check on every pushed commit, and a commit made in a workflow has none, so workflows push to them only through `scripts/push-checked.sh` (needs `actions: write`).
+- `.github/workflows/dependabot-sweep.yml` (daily) merges minor and patch `uv` updates into `develop`, promotes `main` when `develop` differs by dependency updates alone, and releases when a shipped dependency changed; it tags and calls `release.yml` itself. The rules are in `scripts/dependabot_rules.py`. A renamed CI job must be renamed in `EXPECTED_CHECKS` too.
 - `scripts/test_bump_version.sh` is the regression suite for the script. Update it whenever the bump rules change.
 
 ## Lint and CI conventions

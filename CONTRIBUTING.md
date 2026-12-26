@@ -92,6 +92,25 @@ included, never bumps the version, so documentation-only changes ride along with
 affecting it. Hotfixes are cut the same way from a `hotfix/*` branch via the workflow's `base_ref` input.
 Contributors do not need to run anything release-related.
 
+## Dependency updates
+
+Dependabot proposes a new version only after it is 7 days old, on a weekly schedule, against `develop`.
+The **Dependabot Sweep** workflow runs daily:
+
+- It merges minor and patch `uv` updates whose checks all passed. It reads the old and new versions from
+  `uv.lock`; under `0.x`, a new minor version counts as major.
+- Major updates always need human review and merging. So does anything the sweep cannot read, and every
+  GitHub Actions update.
+- It brings `main` up to date only when `develop` differs from it by dependency updates alone. Otherwise the
+  updates go out with your next release.
+- A change to `pyinstaller` or `pyinstaller-hooks-contrib` publishes a patch release with no further approval.
+
+Security updates skip the 7 days and open against `main`; the sweep moves minor and patch ones to `develop`,
+and they release the same day.
+
+To see what it would do, dispatch the workflow with `dry_run`. The run summary says why each pull request was
+merged or held. After a failed run, run it again: it starts from the repository as it stands.
+
 ## Questions
 
 Open an issue, or ask in the pull request. A maintainer will pick it up.
