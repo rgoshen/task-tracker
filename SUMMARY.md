@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-26 00:08] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** docs
+
+**Summary:** Documents what holds the sweep, how to withdraw a release, and how to recover a stale formula.
+
+**Rationale:** A maintainer needs these before the first live run.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
 ## [2026-12-26 00:07] Commit Summary
 
 **Change Type:** Fix

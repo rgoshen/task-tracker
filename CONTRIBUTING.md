@@ -99,21 +99,42 @@ The **Dependabot Sweep** workflow runs daily:
 
 - It merges minor and patch `uv` updates whose checks all passed. It reads the old and new versions from
   `uv.lock`; under `0.x`, a new minor version counts as major.
+- A version update also waits until every version it changes, indirect ones included, is 7 days old.
 - Major updates always need human review and merging. So does anything the sweep cannot read, and every
   GitHub Actions update.
 - It brings `main` up to date only when `develop` differs from it by dependency updates alone. Otherwise the
   updates go out with your next release.
 - A change to `pyinstaller` or `pyinstaller-hooks-contrib` publishes a patch release with no further approval,
   unless unreleased features, fixes, or breaking changes are waiting since the last tag. Then you cut it.
+- If you merge a major update to either one yourself, give the merge a `fix(deps): ...` subject, or Cut Release
+  finds nothing to release.
+- It merges and promotes nothing while a release is unfinished, or while a `release/*` or `hotfix/*` pull request
+  into `main` is open.
 - It does nothing while `main` has commits that `develop` lacks and `develop` cannot fast-forward: merge
   `main` into `develop`.
-- A tagged version with no published release is published by the next run.
+
+To hold an update, request changes on its pull request, or close it. Only reviews by owners, members, and
+collaborators count.
 
 Security updates skip the 7 days and open against `main`; the sweep moves minor and patch ones to `develop`,
 and they release the same day.
 
 To see what it would do, dispatch the workflow with `dry_run`. The run summary says why each pull request was
 merged or held. After a failed run, run it again: it starts from the repository as it stands.
+
+A tagged version with no published release is published by the next run. A published release whose Homebrew
+formula is still old fails the run: open that release's run and choose **Re-run failed jobs**.
+
+### Withdrawing a release
+
+Mark it before you delete anything, or the next run publishes it again:
+
+```bash
+git fetch --tags
+git push origin refs/tags/vX.Y.Z:refs/tags/withdrawn/vX.Y.Z
+```
+
+Then delete the GitHub Release. Ship a newer version so that Homebrew users move off the withdrawn one.
 
 ## Questions
 

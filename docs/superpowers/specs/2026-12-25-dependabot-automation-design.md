@@ -55,20 +55,25 @@ Major updates always require human review and merging.
 Daily schedule plus `workflow_dispatch` with a `dry_run` input. It shares the `cut-release` concurrency group.
 Each run works from the repository's current state, so a failed run is retried by the next one.
 
+Nothing is merged or promoted while a release is unfinished (merged but not tagged, published, or written to the Homebrew formula) or while a maintainer's `release/*` or `hotfix/*` pull request into `main` is open.
+A `withdrawn/vX.Y.Z` tag says a release was pulled and must not be published again. A formula left behind fails the run.
+
 1. **Retarget** open Dependabot security pull requests from `main` to `develop` when they are minor or patch. This includes shipped dependencies, which then release in the same run.
 2. **Merge** each eligible pull request into `develop`, one at a time, rechecking mergeability between them. Eligible means all of:
    - authored by `dependabot[bot]`, from this repository, every commit by Dependabot;
    - only `pyproject.toml` and `uv.lock` changed;
    - every package whose version differs in `uv.lock`, direct or indirect, is a minor or patch step, worked out from the old and new versions (for `0.x`, a minor step counts as major; a version that cannot be parsed, or an added or removed package, is held). The commit metadata is not used: past security updates carry no `update-type`;
-   - the expected checks (tests on four platforms, lint, packaging, `Branch Naming`) are present and successful.
+   - the expected checks (tests and packaging on four platforms, lint, `Branch Naming`) are present and successful;
+   - no owner, member, or collaborator has requested changes;
+   - for a version update, every changed version was uploaded at least 7 days ago. `cooldown` covers only the package being updated, not those `uv` moves with it. Security updates, whose branches do not name `develop`, are exempt.
 
    A `shipped` update gets the merge subject `fix(deps): ...`, so `bump-version.sh` counts it as a patch with no change to the script.
 
-3. **Decide** whether to promote: every non-merge commit in `main..develop` is Dependabot's and passes the same minor-or-patch rule as step 2, and the difference touches only `pyproject.toml` and `uv.lock`. A hand-merged major therefore waits for the next manual release. Otherwise stop; the updates ride along with the next manual release.
-4. **Verify** the exact `develop` SHA by calling `tests.yml` and `package.yml` as reusable workflows. Both gain `workflow_call` with a `ref` input, because a called workflow otherwise checks out the caller's ref. Their concurrency groups must also differ when called, or one cancels the other (the trap `release.yml` documents).
+3. **Decide** whether to promote: every non-merge commit in `main..develop` is Dependabot's and passes the same minor-or-patch rule as step 2, and the difference touches only `pyproject.toml` and `uv.lock`. A hand-merged major therefore waits for the next manual release. A shipped change with no `fix(deps):` commit is promoted without a release. Otherwise stop; the updates ride along with the next manual release.
+4. **Verify** the exact `develop` SHA, also after any merge that nothing will land, by calling `tests.yml` and `package.yml` as reusable workflows. Both gain `workflow_call` with a `ref` input, because a called workflow otherwise checks out the caller's ref. Their concurrency groups must also differ when called, or one cancels the other (the trap `release.yml` documents).
    This is the real gate: the merged combination was never tested as pull requests.
 5. **Release or promote.**
-   - A shipped dependency in `uv.lock` differs from the last tag and `develop` holds a `fix(deps):` commit for it (without one, the run holds and says so): run `bump-version.sh` on `release/X.Y.Z`, open the pull request to `main`, merge, tag the merge commit, and call `release.yml`.
+   - A shipped dependency in `uv.lock` differs from the last tag and `develop` holds a `fix(deps):` commit for it (without one, it promotes only): run `bump-version.sh` on `release/X.Y.Z`, open the pull request to `main`, merge, tag the merge commit, and call `release.yml`.
      The tag and release happen in this run because the merge starts no `version-bump.yml`.
    - Otherwise: merge `develop` into `main` by pull request, then fast-forward `develop` to `main`.
 
