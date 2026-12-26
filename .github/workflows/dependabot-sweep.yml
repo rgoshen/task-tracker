@@ -94,7 +94,6 @@ jobs:
       && (needs.merge.outputs.action == 'tag'
       || (needs.tests.result == 'success' && needs.package.result == 'success'))
     runs-on: ubuntu-latest
-
     permissions:
       contents: write # to push the release branch and tag
       pull-requests: write # to open and merge into main

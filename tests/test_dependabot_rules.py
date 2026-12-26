@@ -3,6 +3,7 @@
 # Test names state the intent, so per-test docstrings would only repeat them.
 # pylint: disable=missing-function-docstring
 
+import dataclasses
 import re
 from pathlib import Path
 
@@ -64,7 +65,7 @@ def test_a_minor_direct_and_patch_indirect_update_needs_nobody():
         (_lock(ruff="1.0.0"), _lock(ruff="1.0.0.post1"), "ruff"),
         (_lock(ruff="1.0.0"), _lock(ruff="1.0.0"), "uv.lock"),
     ],
-    ids=["indirect major", "added", "removed", "unparseable", "nothing changed"],
+    ids=["indirect major", "added", "removed", "unparsable", "nothing changed"],
 )
 def test_update_that_needs_a_human(old, new, named):
     reason = _hold(old, new)
@@ -109,13 +110,13 @@ def _checks(**overrides: str) -> list[tuple[str, str, str]]:
 
 
 def _pull_request(**override) -> rules.PullRequest:
-    fields = {
-        "author": "app/dependabot",
-        "cross_repository": False,
-        "commit_authors": ["dependabot[bot]"],
-        "checks": _checks(),
-    } | override
-    return rules.PullRequest(**fields)
+    green = rules.PullRequest(
+        author="app/dependabot",
+        cross_repository=False,
+        commit_authors=["dependabot[bot]"],
+        checks=_checks(),
+    )
+    return dataclasses.replace(green, **override)
 
 
 def test_a_green_dependabot_pull_request_needs_nobody():

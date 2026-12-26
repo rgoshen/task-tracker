@@ -11,7 +11,7 @@ See `docs/superpowers/plans/2026-12-25-dependabot-automation.md`. First fix bot 
 **Tests:**
 pytest for eligibility and promotion rules; a dry-run dispatch; the push script against a local bare repository.
 
-**Risks & Tradeoffs:**
+**Risks & Trade-offs:**
 A bad PyInstaller release can publish with no human check.
 
 ## [2026-12-25] Fix: Move the version bump from merge to cut

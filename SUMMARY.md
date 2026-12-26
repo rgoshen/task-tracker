@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 22:25] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** lint
+
+**Summary:** Fixes what the super-linter image reported on the branch: Markdown line length and table style, spelling and terminology, pylint docstrings and return counts, a mypy typing error in a test, and YAML formatting.
+
+**Rationale:** CI runs this image, and local hooks do not cover these linters.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
 ## [2026-12-25 22:10] Commit Summary
 
 **Change Type:** CI

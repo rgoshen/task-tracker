@@ -9,7 +9,7 @@ Major updates always require human review and merging.
 
 - Minor and patch `uv` updates merge into `develop` without a click, only when every check passed.
 - `main` follows automatically when `develop` differs from it by dependency updates alone.
-- A change to a shipped dependency (`pyinstaller`, `pyinstaller-hooks-contrib`) publishes a patch release, end to end.
+- A change to a shipped dependency (`pyinstaller`, `pyinstaller-hooks-contrib`) publishes a patch release, end-to-end.
 
 ## Non-goals
 
@@ -34,11 +34,11 @@ Major updates always require human review and merging.
 
 ## Approaches
 
-| Approach | Trade-off | Verdict |
-|---|---|---|
-| One scheduled job | No secret or ruleset change; up to a day's delay; the job judges what is green | **Chosen** |
-| GitHub native auto-merge plus a promote job | GitHub enforces the gate; needs new settings and required checks that may block bot pushes | Rejected |
-| GitHub App token and event chain | Immediate; a long-lived key with write access to `main` | Rejected |
+| Approach                                    | Trade-off                                                                                  | Verdict    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
+| One scheduled job                           | No secret or ruleset change; up to a day's delay; the job judges what is green             | **Chosen** |
+| GitHub native auto-merge plus a promote job | GitHub enforces the gate; needs new settings and required checks that may block bot pushes | Rejected   |
+| GitHub App token and event chain            | Immediate; a long-lived key with write access to `main`                                    | Rejected   |
 
 ## Decisions
 
@@ -63,10 +63,13 @@ Each run works from the repository's current state, so a failed run is retried b
    - the expected checks (tests on four platforms, lint, packaging, `Branch Naming`) are present and successful.
 
    A `shipped` update gets the merge subject `fix(deps): ...`, so `bump-version.sh` counts it as a patch with no change to the script.
+
 3. **Decide** whether to promote: every non-merge commit in `main..develop` is Dependabot's and passes the same minor-or-patch rule as step 2, and the difference touches only `pyproject.toml` and `uv.lock`. A hand-merged major therefore waits for the next manual release. Otherwise stop; the updates ride along with the next manual release.
-4. **Verify** the exact `develop` SHA by calling `tests.yml` and `package.yml` as reusable workflows. Both gain `workflow_call` with a `ref` input, because a called workflow otherwise checks out the caller's ref. Their concurrency groups must also differ when called, or one cancels the other (the trap `release.yml` documents). This is the real gate: the merged combination was never tested as pull requests.
+4. **Verify** the exact `develop` SHA by calling `tests.yml` and `package.yml` as reusable workflows. Both gain `workflow_call` with a `ref` input, because a called workflow otherwise checks out the caller's ref. Their concurrency groups must also differ when called, or one cancels the other (the trap `release.yml` documents).
+   This is the real gate: the merged combination was never tested as pull requests.
 5. **Release or promote.**
-   - A shipped dependency in `uv.lock` differs from the last tag and `develop` holds a `fix(deps):` commit for it (without one, the run holds and says so): run `bump-version.sh` on `release/X.Y.Z`, open the pull request to `main`, dispatch `branch-naming.yml` on it, merge, tag the merge commit, and call `release.yml`. The tag and release happen in this run because the merge starts no `version-bump.yml`.
+   - A shipped dependency in `uv.lock` differs from the last tag and `develop` holds a `fix(deps):` commit for it (without one, the run holds and says so): run `bump-version.sh` on `release/X.Y.Z`, open the pull request to `main`, dispatch `branch-naming.yml` on it, merge, tag the merge commit, and call `release.yml`.
+     The tag and release happen in this run because the merge starts no `version-bump.yml`.
    - Otherwise: dispatch `branch-naming.yml` on `develop` (the sweep's merge commits have no checks), merge `develop` into `main` by pull request, then fast-forward `develop` to `main`.
 
 The job writes a run summary saying why each pull request was merged or held.
@@ -82,7 +85,7 @@ The sweep's own pushes use it too. Every job that runs it, and every workflow th
 
 ## Testing
 
-- pytest tests, written first: major held, `0.x` minor held, indirect major held, unparseable version held, missing check held, pending check held, human commit on the branch held, extra file held, feature commit on `develop` blocks promotion, shipped change releases, tooling change only promotes.
+- pytest tests, written first: major held, `0.x` minor held, indirect major held, unparsable version held, missing check held, pending check held, human commit on the branch held, extra file held, feature commit on `develop` blocks promotion, shipped change releases, tooling change only promotes.
 - A `dry_run` dispatch lists every decision and writes nothing.
 - The push script is checked against a local bare repository; its behavior under the real rulesets is confirmed by the first live run.
 

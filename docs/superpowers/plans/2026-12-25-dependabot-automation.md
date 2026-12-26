@@ -35,10 +35,12 @@
 ### Task 1: Bot pushes that satisfy the branch rules
 
 **Files:**
+
 - Create: `scripts/push-checked.sh`, `tests/test_push_checked.py`
 - Modify: `.github/workflows/release.yml` (`formula` job), `.github/workflows/version-bump.yml` (`release` job), `tests/test_release_workflows.py`, `CLAUDE.md`
 
 **Interfaces:**
+
 - Produces: `./scripts/push-checked.sh <rev> <branch>`, run from a checkout with `GH_TOKEN` set and `actions: write`. It pushes `<rev>` to `bugfix/bot-<GITHUB_RUN_ID>-<short sha>`, runs `gh workflow run branch-naming.yml --ref <temp>`, waits for that run, pushes the same SHA to `<branch>`, and always deletes the temporary branch. Exit 0 only if `<branch>` was updated. Never forces.
 
 - [ ] **Step 1: Write the failing tests** in `tests/test_push_checked.py`, skipped on Windows, using a local bare repository as `origin` and a fake `gh` script first on `PATH` that logs its arguments and whose `run watch` exit code is set by an environment variable:
@@ -73,16 +75,19 @@ Also in `tests/test_release_workflows.py`: `test_release_pushes_go_through_the_c
 ### Task 2: Decision rules
 
 **Files:**
+
 - Create: `scripts/dependabot_rules.py`, `tests/test_dependabot_rules.py`
 
 **Interfaces:**
+
 - Produces (the test module puts `scripts/` on `sys.path`):
-  - `level(old: str, new: str) -> str | None`: `"patch"`, `"minor"`, `"major"`, or `None` if unparseable or not newer. For `0.x`, a minor step is `"major"`.
+  - `level(old: str, new: str) -> str | None`: `"patch"`, `"minor"`, `"major"`, or `None` if unparsable or not newer. For `0.x`, a minor step is `"major"`.
   - `Change(name: str, old: str | None, new: str | None)`, and `changes(old_lock: str, new_lock: str) -> list[Change]`. A package with several versions compares the version sets; unless exactly one becomes one, `old` or `new` is `None`.
   - `is_shipped(found: list[Change]) -> bool`
   - `update_hold(old_lock, new_lock, old_pyproject, new_pyproject: str, files: list[str]) -> str | None`: why this difference needs a human, or `None`. Used for both a pull request and `main..develop`.
   - `PullRequest(author: str, cross_repository: bool, commit_authors: list[str], checks: list[tuple[str, str, str]])` (name, conclusion, completed time), and `pull_request_hold(pr) -> str | None`.
-  - `DEPENDABOT = "dependabot[bot]"` (normalize `gh`'s `app/dependabot` to it), `EXPECTED_CHECKS: tuple[str, ...]`: `Run pytest (ubuntu-latest)`, `Run pytest (ubuntu-24.04-arm)`, `Run pytest (macos-latest)`, `Run pytest (windows-latest)`, `Lint`, `Validate package and contributor install`, `Install the packages (linux-x64)`, `Install the packages (linux-arm64)`, `Install the packages (macos-arm64)`, `Branch Naming`.
+  - `DEPENDABOT = "dependabot[bot]"` (normalize `gh`'s `app/dependabot` to it), `EXPECTED_CHECKS: tuple[str, ...]`: `Run pytest (ubuntu-latest)`, `Run pytest (ubuntu-24.04-arm)`, `Run pytest (macos-latest)`, `Run pytest (windows-latest)`, `Lint`, `Validate package and contributor install`, `Install the packages (linux-x64)`, `Install the packages (linux-arm64)`,
+    `Install the packages (macos-arm64)`, `Branch Naming`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -103,7 +108,7 @@ Also in `tests/test_release_workflows.py`: `test_release_pushes_go_through_the_c
 def test_level(old, new, expected): ...
 ```
 
-Each of these builds small lock and `pyproject.toml` strings and asserts `update_hold(...)` is not `None`, with the named package or file in the message: an indirect major; an added package; a removed package; an unparseable version; a `[build-system]` change; no version change at all; a file other than `pyproject.toml` and `uv.lock`. A minor direct plus patch indirect update returns `None`.
+Each of these builds small lock and `pyproject.toml` strings and asserts `update_hold(...)` is not `None`, with the named package or file in the message: an indirect major; an added package; a removed package; an unparsable version; a `[build-system]` change; no version change at all; a file other than `pyproject.toml` and `uv.lock`. A minor direct plus patch indirect update returns `None`.
 
 For `pull_request_hold`: another author; a fork; a human commit on the branch; each expected check missing (parametrized); one pending; one `skipped`; an old failure followed by a newer success returns `None`.
 
@@ -117,9 +122,11 @@ For `pull_request_hold`: another author; a fork; a human commit on the branch; e
 ### Task 3: The sweep driver
 
 **Files:**
+
 - Create: `scripts/dependabot_sweep.py`, `tests/test_dependabot_sweep.py`
 
 **Interfaces:**
+
 - Consumes: everything in Task 2; `scripts/push-checked.sh`; `scripts/bump-version.sh`.
 - Produces: `python3 scripts/dependabot_sweep.py <command> [--dry-run]`, all `git`/`gh` calls going through one `run(args: list[str]) -> str` that tests replace.
   - `merge`: retarget, then merge eligible pull requests one at a time.
@@ -129,37 +136,40 @@ For `pull_request_hold`: another author; a fork; a human commit on the branch; e
 
 - [ ] **Step 1: Write the failing tests** with a recording fake `run`:
 
-| Test | Asserts |
-|---|---|
-| `test_merge_pins_the_checked_head` | merge call contains `--match-head-commit <sha>` and `--merge` |
-| `test_a_shipped_update_merges_as_a_fix` | `--subject` starts `fix(deps): ` |
-| `test_a_tooling_update_keeps_the_default_subject` | no `--subject` |
-| `test_a_refused_merge_is_reported_and_the_rest_continue` | second pull request still merged |
-| `test_a_security_update_against_main_is_retargeted` | `gh pr edit <n> --base develop`; a major one is not |
-| `test_a_feature_commit_on_develop_blocks_promotion` | `action=none` |
-| `test_a_hand_merged_major_blocks_promotion` | `action=none` |
-| `test_a_tooling_change_promotes` | `action=promote` |
-| `test_a_shipped_change_with_a_fix_commit_releases` | `action=release` |
-| `test_a_shipped_change_without_a_fix_commit_holds` | `action=none`, reason says so |
-| `test_an_untagged_release_commit_on_main_is_tagged` | `action=tag` |
-| `test_land_refuses_when_develop_moved` | no writes, non-zero exit |
-| `test_land_reuses_an_existing_release_branch_and_pull_request` | no second `git push` of the branch, no `gh pr create` |
-| `test_dry_run_writes_nothing` | no `merge`, `edit`, `push`, `create`, or `tag` call |
+| Test                                                           | Asserts                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------- |
+| `test_merge_pins_the_checked_head`                             | merge call contains `--match-head-commit <sha>` and `--merge` |
+| `test_a_shipped_update_merges_as_a_fix`                        | `--subject` starts with `fix(deps):`                              |
+| `test_a_tooling_update_keeps_the_default_subject`              | no `--subject`                                                |
+| `test_a_refused_merge_is_reported_and_the_rest_continue`       | second pull request still merged                              |
+| `test_a_security_update_against_main_is_retargeted`            | `gh pr edit <n> --base develop`; a major one is not           |
+| `test_a_feature_commit_on_develop_blocks_promotion`            | `action=none`                                                 |
+| `test_a_hand_merged_major_blocks_promotion`                    | `action=none`                                                 |
+| `test_a_tooling_change_promotes`                               | `action=promote`                                              |
+| `test_a_shipped_change_with_a_fix_commit_releases`             | `action=release`                                              |
+| `test_a_shipped_change_without_a_fix_commit_holds`             | `action=none`, reason says so                                 |
+| `test_an_untagged_release_commit_on_main_is_tagged`            | `action=tag`                                                  |
+| `test_land_refuses_when_develop_moved`                         | no writes, non-zero exit                                      |
+| `test_land_reuses_an_existing_release_branch_and_pull_request` | no second `git push` of the branch, no `gh pr create`         |
+| `test_dry_run_writes_nothing`                                  | no `merge`, `edit`, `push`, `create`, or `tag` call           |
 
 - [ ] **Step 2: Run** `uv run pytest tests/test_dependabot_sweep.py -v`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Rules for `plan`, in order: `main` has a `chore(release): vX.Y.Z` commit whose tag is missing → `tag`; `develop` adds nothing to `main` → `none`; a non-merge commit in `origin/main..origin/develop` not authored by `DEPENDABOT`, or `update_hold` on the overall difference → `none`; a shipped version differs from the last tag's `uv.lock` → `release` (or hold without a `fix(deps):` commit); else `promote`.
-  `promote`: `gh workflow run branch-naming.yml --ref develop`, wait, open or reuse the `develop` to `main` pull request, merge with `--match-head-commit`, then `push-checked.sh origin/main develop`.
-  `release`: create or reuse `release/X.Y.Z` with `bump-version.sh` and `chore(release): vX.Y.Z` as `github-actions[bot]`, then the same pull request steps, then tag the merge commit and write `tag`. `release.yml` brings `develop` up to date.
-  `tag`: tag `sha` and write `tag`.
+- [ ] **Step 3: Implement.** Rules for `plan`, in order: `main` has a `chore(release): vX.Y.Z` commit whose tag is missing → `tag`; `develop` adds nothing to `main` → `none`; a non-merge commit in `origin/main..origin/develop` not authored by `DEPENDABOT`, or `update_hold` on the overall difference → `none`;
+      a shipped version differs from the last tag's `uv.lock` → `release` (or hold without a `fix(deps):` commit); else `promote`.
+      `promote`: `gh workflow run branch-naming.yml --ref develop`, wait, open or reuse the `develop` to `main` pull request, merge with `--match-head-commit`, then `push-checked.sh origin/main develop`.
+      `release`: create or reuse `release/X.Y.Z` with `bump-version.sh` and `chore(release): vX.Y.Z` as `github-actions[bot]`, then the same pull request steps, then tag the merge commit and write `tag`. `release.yml` brings `develop` up to date.
+      `tag`: tag `sha` and write `tag`.
 - [ ] **Step 4: Run** the tests. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(release): drive dependency updates from merge to tag`
 
 ### Task 4: Call tests and packaging on a chosen commit
 
 **Files:**
+
 - Modify: `.github/workflows/tests.yml`, `.github/workflows/package.yml`, `tests/test_release_workflows.py`
 
 **Interfaces:**
+
 - Produces: both accept `workflow_call` with `inputs.ref` (string, optional).
 
 - [ ] **Step 1: Write the failing test** `test_tests_and_packaging_can_verify_a_given_commit`: each file contains `workflow_call:`, every `actions/checkout` step has `ref: ${{ inputs.ref }}`, and the groups are `tests-${{ inputs.ref || github.ref }}` and `package-${{ inputs.ref || github.ref }}`.
@@ -171,22 +181,24 @@ For `pull_request_hold`: another author; a fork; a human commit on the branch; e
 ### Task 5: The sweep workflow
 
 **Files:**
+
 - Create: `.github/workflows/dependabot-sweep.yml`
 - Modify: `tests/test_release_workflows.py`
 
 **Interfaces:**
+
 - Consumes: Task 3 commands and outputs, Task 4 `ref` inputs, `release.yml` input `tag`.
 
 - [ ] **Step 1: Write the failing tests** asserting: `schedule` cron `17 9 * * *`; `workflow_dispatch` boolean `dry_run`; concurrency group `cut-release` with `cancel-in-progress: false`; the `land` job `needs` both verify jobs; `release.yml` is called with `tag`; the file contains no `uv sync`.
 - [ ] **Step 2: Run** them. Expected: FAIL, file missing.
 - [ ] **Step 3: Write the jobs.**
 
-| Job | Does | Permissions | Runs when |
-|---|---|---|---|
-| `merge` | `merge`, then `plan`; outputs `action`, `sha` | `contents: write`, `pull-requests: write` | always |
-| `tests`, `package` | call Task 4 workflows with `ref: sha` | `contents: read` | `action` is `promote` or `release`, not dry run |
-| `land` | `land`; output `tag` | `contents`, `pull-requests`, `actions`: `write` | both passed, or `action` is `tag`; not dry run |
-| `release` | call `release.yml` | `contents: write`, `actions: write` | `tag` not empty |
+| Job                | Does                                          | Permissions                                     | Runs when                                       |
+| ------------------ | --------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| `merge`            | `merge`, then `plan`; outputs `action`, `sha` | `contents: write`, `pull-requests: write`       | always                                          |
+| `tests`, `package` | call Task 4 workflows with `ref: sha`         | `contents: read`                                | `action` is `promote` or `release`, not dry run |
+| `land`             | `land`; output `tag`                          | `contents`, `pull-requests`, `actions`: `write` | both passed, or `action` is `tag`; not dry run  |
+| `release`          | call `release.yml`                            | `contents: write`, `actions: write`             | `tag` not empty                                 |
 
 `land` needs `if: ${{ !cancelled() && ... }}`, because the verify jobs are skipped for `tag`. Checkouts use `main` with `fetch-depth: 0`; write jobs install `uv` with the pinned `setup-uv`.
 
@@ -196,6 +208,7 @@ For `pull_request_hold`: another author; a fork; a human commit on the branch; e
 ### Task 6: Turn Dependabot on and document it
 
 **Files:**
+
 - Create: `.github/dependabot.yml`
 - Modify: `tests/test_release_workflows.py`, `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `docs/implementation-plan.md` (milestone M17), `TODO.md`
 

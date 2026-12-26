@@ -106,7 +106,8 @@ class _World:
             return ""
         return self._gh(args[1:])
 
-    def _gh(self, args: list[str]) -> str:
+    # A fake with one answer per command.
+    def _gh(self, args: list[str]) -> str:  # pylint: disable=too-many-return-statements
         if args[:2] == ["pr", "list"] and "--head" in args:
             return self.open_release_pr
         if args[:2] == ["pr", "list"]:

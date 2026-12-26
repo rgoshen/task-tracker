@@ -51,6 +51,7 @@ class Sweep:
         self.lines: list[str] = []
 
     def note(self, line: str) -> None:
+        """Keep a line for the run summary."""
         self.lines.append(line)
 
     def write(self, args: list[str]) -> str:
@@ -128,7 +129,8 @@ class Sweep:
         self.write(command)
         self.note(f"#{number} merged into develop")
 
-    def plan(self) -> tuple[str, str]:
+    # One return per rule, tried in order; a result variable would hide that.
+    def plan(self) -> tuple[str, str]:  # pylint: disable=too-many-return-statements
         """What `develop` and `main` need next: an action and its commit."""
         self._fetch()
         stranded = self._stranded_release()
@@ -330,6 +332,7 @@ def _append(variable: str, lines: list[str]) -> None:
 
 
 def main() -> None:
+    """Run one command from the workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("merge", "plan", "land"))
     parser.add_argument("--action", choices=("promote", "release", "tag"))
