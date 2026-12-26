@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 17:53] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** release
+
+**Summary:** The docs now describe the cut-carries-the-bump flow: README's maintainer steps say the cut commits the version and changelog to the release branch and the merge reads and tags it, with a new hotfix paragraph (`base_ref`, cut from current `main`, the over-count rule);
+CONTRIBUTING says the cut commits the version and names the `base_ref` hotfix path; CLAUDE.md's release-automation section gains the `cut-release.yml` bullet and rewrites the `version-bump.yml` bullet to read-not-compute;
+the M11 Decided block in `docs/implementation-plan.md` gets a dated Amended note (original wording kept, M14 precedent); TODO.md records the fix.
+
+**Rationale:** The mechanism changed in Tasks 2–3, so every doc that described bump-on-merge would now mislead a maintainer or an agent; each is updated to match the workflows as they now are.
+
+**References:** Spec `docs/superpowers/specs/2026-12-25-release-cut-redesign-design.md`; plan Task 4; Tasks 2–3 (the workflows these describe).
+
 ## [2026-12-25 17:46] Commit Summary
 
 **Change Type:** CI

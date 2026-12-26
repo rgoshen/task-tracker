@@ -1,5 +1,16 @@
 # TODO
 
+## [2026-12-25] Fix: Move the version bump from merge to cut
+
+**Objective:** The v0.7.0 cut proved the gap: a bump computed only at merge left the release pull request with no diff when `main` was already synced, and a maintainer finished the cut by hand (PR #76 papered over it with an empty commit). Hotfixes had no automated path at all.
+
+**Approach:** The Cut Release workflow gains a `base_ref` dispatch input (`develop` or `hotfix/*`, validated before anything lands), keeps the bump script's edits, and commits them to the release branch as `chore(release): vX.Y.Z` under the bot identity, so the pull request always shows a genuine diff.
+`version-bump.yml` on merge reads the committed version, fails loudly if the tag exists, tags the merge commit, and invokes `release.yml` — no second bump. #76's empty-commit mechanism is removed; `release.yml` and `scripts/bump-version.sh` are untouched.
+
+**Tests:** Five structural pins in `tests/test_release_workflows.py` replace the synced-main assertion: the cut commits the bump and never discards it, validates `base_ref` before the commit step, keeps the no-work and existing-branch guards, the merge tags without bumping again, and the merge guards an existing tag. Written failing first.
+
+**Risks & Trade-offs:** A hotfix branch cut before the last tag scans from the older tag and over-counts — a maintainer rule (cut from current `main`), documented, not enforced. The hotfix push is a plain fast-forward; a moved remote rejects it loudly. A release-shaped pull request merged without its cut fails at the tag guard instead of releasing.
+
 ## [2026-12-25] Fix: Enforce the branch naming convention in CI
 
 **Objective:** CONTRIBUTING.md documents the branch convention (`feature/`, `release/`, `hotfix/`, `bugfix/`; never commit directly to `main` or `develop`), but nothing enforced it — a misspelled or free-form branch name surfaced only at review time.

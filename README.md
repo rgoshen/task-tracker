@@ -373,11 +373,13 @@ patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) re
 
 #### How a release is cut (maintainers)
 
-1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
-   If `main` already carries `develop` — a sync merged first — the branch gets one empty commit so the pull request can exist; the version, changelog, and tag are still made by the automation on merge.
-2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
+1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, commits it with the changelog entry to a new `release/<version>` branch, and opens a pull request into `main` — the pull request shows exactly what ships. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
+2. Merge that pull request. The version-bump workflow reads the committed version, tags the merge, and invokes the release workflow; it fails loudly if the tag already exists, so a release pull request merged without its cut never re-tags or releases.
 3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds, packages, installs, and smoke-tests on all four platforms, and publishes the release.
    It then commits the Homebrew formula to `main`, fast-forwards `develop` to it, and installs the release with Homebrew. Merging the pull request is the approval: there is no further step.
+
+**Hotfixes** take the same path: cut a `hotfix/<slug>` branch from current `main` carrying the fix, then run Cut Release with `base_ref` set to that branch. The bump commits on top of the fix, the pull request opens from that branch, and merging it releases.
+`base_ref` must be `develop` or a `hotfix/*` branch — anything else fails the run before anything lands. One rule for the maintainer: cut the hotfix branch from current `main`; a branch cut before the last tag scans from the older tag and over-counts the version.
 
 Local rebuilds are disaster recovery only (see [Disaster recovery](#disaster-recovery-maintainers-only)).
 
