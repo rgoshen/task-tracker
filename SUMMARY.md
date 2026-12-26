@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-26 00:05] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** deps
+
+**Summary:** Declares `pyinstaller-hooks-contrib` in the `native` group. Locked versions are unchanged.
+
+**Rationale:** Version updates cover only declared dependencies, so Dependabot never proposed it.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Issue: GH-80 (review)
+
 ## [2026-12-25 23:25] Commit Summary
 
 **Change Type:** Fix

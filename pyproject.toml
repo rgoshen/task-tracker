@@ -40,6 +40,8 @@ dev = [
 ]
 native = [
     "pyinstaller>=6.22.3",
+    # Declared so Dependabot proposes it: what users download bundles it.
+    "pyinstaller-hooks-contrib>=2026.11",
 ]
 
 [tool.pytest.ini_options]
