@@ -60,7 +60,12 @@ layer's work. Keep `main()`'s contract: it returns the exit code (0 on success, 
 ## Branches and commits
 
 - Work on a `feature/`, `release/`, `hotfix/`, or `bugfix/` branch. Never commit directly to `main` or
-  `develop`.
+  `develop`. The exact shape is `main`, `develop`, `feature/<slug>`, `hotfix/<slug>`, `bugfix/<slug>`,
+  `release/<semver>`, or `dependabot/<ecosystem>/...` — the last is the branches Dependabot's own app
+  creates, allowed as the tool names them. A slug starts alphanumeric and then uses lowercase letters,
+  digits, `.`, `_`, `-`, and `release/` takes exact SemVer without a `v`. The Branch Naming workflow checks
+  every branch push and pull request against it, and the check is required for pull requests into
+  `main` and `develop`.
 - Use [Conventional Commits](https://www.conventionalcommits.org/): a type such as `feat`, `fix`, `docs`,
   `test`, `refactor`, or `chore`, with a lowercase scope, as in `feat(cli): add the show command`. The type
   and scope decide the release version, so they are load-bearing, not cosmetic.
@@ -81,10 +86,11 @@ layer's work. Keep `main()`'s contract: it returns the exit code (0 on success, 
 ## Releases
 
 Maintainers cut a release with the **Cut Release** workflow, which computes the next version from the
-Conventional Commits since the last tag: `feat` bumps the minor version, `fix` bumps the patch version, and
-a breaking change bumps the major one. Any other commit type, `docs` included, never bumps the version, so
-documentation-only changes ride along with the next release without affecting it. Contributors do not need
-to run anything release-related.
+Conventional Commits since the last tag and commits it to the release branch: `feat` bumps the minor version,
+`fix` bumps the patch version, and a breaking change bumps the major one. Any other commit type, `docs`
+included, never bumps the version, so documentation-only changes ride along with the next release without
+affecting it. Hotfixes are cut the same way from a `hotfix/*` branch via the workflow's `base_ref` input.
+Contributors do not need to run anything release-related.
 
 ## Questions
 

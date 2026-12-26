@@ -373,10 +373,25 @@ patch, a breaking change bumps major. The generated [Changelog](CHANGELOG.md) re
 
 #### How a release is cut (maintainers)
 
-1. Run the **Cut Release** workflow (Actions → Cut Release → Run workflow). It computes the next version from `develop`, pushes a `release/<version>` branch, and opens a pull request into `main`. With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
-2. Merge that pull request. The version-bump workflow commits the version and the changelog entry, pushes the tag, and invokes the release workflow.
+1. Run the **Cut Release** workflow (Actions → Cut Release → **Run workflow**, picking `develop` under "Use workflow from" — the workflow file comes from the branch you pick, and `develop` always carries the current one).
+   It checks the base contains `main`, stops if a bump is already waiting for release, computes the next version, commits it with the changelog entry to a new `release/<version>` branch, starts the Branch Naming check on that head, and opens a pull request into `main` — the pull request shows exactly what ships.
+   With no `feat`/`fix` commits since the last tag it reports "nothing to release" and stops.
+2. Merge that pull request. The version-bump workflow checks out the merge commit, reads the committed version, and tags exactly that commit: a docs/ci-only merge skips cleanly, a release pull request merged without its cut fails with the recovery to run, and commits pushed after the cut's bump also fail rather than ship unrecorded. A clean tag invokes the release workflow.
 3. The release workflow verifies that the tag, `pyproject.toml`, and the changelog agree, builds, packages, installs, and smoke-tests on all four platforms, and publishes the release.
    It then commits the Homebrew formula to `main`, fast-forwards `develop` to it, and installs the release with Homebrew. Merging the pull request is the approval: there is no further step.
+
+**Hotfixes** take the same path: cut a `hotfix/<slug>` branch from current `main` carrying the fix, then run Cut Release with `base_ref` set to that branch.
+The bump commits on top of the fix, the pull request opens from that branch, and merging it releases. If you already opened a pull request for the hotfix branch, the cut updates it instead of opening a duplicate — and it warns when a `release/*` pull request is open, because shipping a hotfix then conflicts that pull request in the version files.
+`base_ref` must be `develop` or a `hotfix/*` branch, and the branch must contain current `main` — anything else fails the run before anything lands. One rule for the maintainer: cut the hotfix branch from current `main`; a branch cut before the last tag scans from the older tag and over-counts the version.
+
+#### Recovering a release cut
+
+The cut's guards stop wrong paths loudly, and publishing stays behind the consistency gate, so nothing ships half-released. The common recoveries:
+
+- **Re-cut before merging:** close the open release pull request, delete its `release/<version>` branch, bring any commits you want into `develop`, and run the cut again. A re-dispatch over an existing branch, or over a waiting bump, stops instead of double-bumping.
+- **A hotfix shipped while a release pull request was open:** that pull request now conflicts in `pyproject.toml`, `uv.lock`, and `CHANGELOG.md`. Close it, delete its branch, merge `main` into `develop`, and cut again.
+- **A fix merged from a hand-opened hotfix pull request without a cut:** the merge fails at the tag guard, and the branch is deleted on merge. The fix is on `main`: cut a new `hotfix/<slug>` branch from current `main` and run Cut Release on it — the cut carries the bump and the release follows.
+- **Commits pushed after the cut's bump:** the guard stops the release after the merge landed — nothing is tagged or published. Revert the failed release merge on `main`, then cut again from `develop`; the extra commits stay in `main`'s history and can be brought into `develop` for the next release.
 
 Local rebuilds are disaster recovery only (see [Disaster recovery](#disaster-recovery-maintainers-only)).
 

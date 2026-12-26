@@ -1,5 +1,37 @@
 # TODO
 
+## [2026-12-25] Fix: Move the version bump from merge to cut
+
+**Objective:** The v0.7.0 cut proved the gap: a bump computed only at merge left the release pull request with no diff when `main` was already synced, and a maintainer finished the cut by hand (PR #76 papered over it with an empty commit). Hotfixes had no automated path at all.
+
+**Approach:** The Cut Release workflow gains a `base_ref` dispatch input (`develop` or `hotfix/*`, validated before anything lands), keeps the bump script's edits, and commits them to the release branch as `chore(release): vX.Y.Z` under the bot identity, so the pull request always shows a genuine diff.
+`version-bump.yml` on merge reads the committed version, fails loudly if the tag exists, tags the merge commit, and invokes `release.yml` — no second bump. #76's empty-commit mechanism is removed; `release.yml` and `scripts/bump-version.sh` are untouched.
+
+**Tests:** Five structural pins in `tests/test_release_workflows.py` replace the synced-main assertion: the cut commits the bump and never discards it, validates `base_ref` before the commit step, keeps the no-work and existing-branch guards, the merge tags without bumping again, and the merge guards an existing tag. Written failing first.
+
+**Risks & Trade-offs:** A hotfix branch cut before the last tag scans from the older tag and over-counts — a maintainer rule (cut from current `main`), documented, not enforced. The hotfix push is a plain fast-forward; a moved remote rejects it loudly. A release-shaped pull request merged without its cut fails at the tag guard instead of releasing.
+
+## [2026-12-25] Fix: Enforce the branch naming convention in CI
+
+**Objective:** CONTRIBUTING.md documents the branch convention (`feature/`, `release/`, `hotfix/`, `bugfix/`; never commit directly to `main` or `develop`), but nothing enforced it — a misspelled or free-form branch name surfaced only at review time.
+
+**Approach:** A small Branch Naming workflow checks every branch push and pull request against one pattern regular expression taken from the documented convention and fails with a message naming it. Tag pushes are excluded by the `branches` filter.
+The owner chose the hard gate: once the workflow has merged and run, its check becomes a required status check on the "Protect main" and "Protect develop from deletion" rulesets.
+
+**Tests:** `tests/test_branch_naming.py` extracts the workflow's PATTERN and runs the documented and counterexample branch names through it, written failing first; a third test pins the push/PR triggers.
+
+**Risks & Trade-offs:** A required check blocks a merge until the check has run, and GitHub-created throwaway branches (the web UI's `patch-NNNN`) are refused until named by convention — that refusal is the point, and the UI's branch-name field accepts a conforming name.
+
+## [2026-12-25] Fix: Cut Release when main is already synced
+
+**Objective:** Make the Cut Release workflow finish on its own when a develop→main sync merged first (the v0.7.0 cut computed its version and pushed `release/0.7.0`, then GitHub refused an empty pull request, and a maintainer finished it by hand).
+
+**Approach:** In the release-branch step, compare the branch with `origin/main` and add one `--allow-empty` `chore(release)` commit when nothing is ahead; no content changes, and `version-bump.yml` and `release.yml` still own the bump, changelog, tag, and publish on merge.
+
+**Tests:** A structural assertion in `tests/test_release_workflows.py`, written failing first, pins the sync check, the empty commit, the bot identity, and the commit-before-push order.
+
+**Risks & Trade-offs:** The empty commit rides into main's history when the release PR merges; its message says why. The alternative — refusing the cut until main moves — would make the documented flow order-dependent.
+
 ## [2026-12-24] Feature: M15 filter and search in list (plan)
 
 **Objective:**
