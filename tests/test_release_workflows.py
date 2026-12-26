@@ -6,6 +6,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 _WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
 
@@ -221,21 +223,6 @@ def test_the_cut_updates_an_existing_pull_request():
     assert "gh pr create" in cut
 
 
-def test_the_cut_starts_the_branch_naming_check_itself():
-    # A pull request opened with GITHUB_TOKEN has its pull_request runs
-    # created in an approval-required state, and Branch Naming is a required
-    # check on main: the cut would stall the merge box until a write-access
-    # user clicks. workflow_dispatch runs are never approval-gated, so the
-    # cut starts the check on its own head and merging stays the only
-    # approval.
-    cut = (_WORKFLOWS / "cut-release.yml").read_text(encoding="utf-8")
-    naming = (_WORKFLOWS / "branch-naming.yml").read_text(encoding="utf-8")
-
-    assert "gh workflow run branch-naming.yml --ref" in cut
-    assert "actions: write" in cut
-    assert "workflow_dispatch:" in naming
-
-
 def test_the_cut_warns_about_an_open_release_pull_request():
     # Shipping a hotfix while a release cut is open leaves that pull request
     # conflicted in pyproject.toml, uv.lock, and CHANGELOG.md, with no way to
@@ -245,3 +232,134 @@ def test_the_cut_warns_about_an_open_release_pull_request():
 
     assert "::warning::" in cut
     assert "gh pr list --base main --state open" in cut
+
+
+def test_nothing_dispatches_a_check_to_satisfy_a_branch_rule():
+    # GitHub does not count a `workflow_dispatch` run toward a required check,
+    # so starting one only looks like it unblocks a merge or a push.
+    for path in (*_WORKFLOWS.glob("*.yml"), *_WORKFLOWS.parents[1].glob("scripts/*")):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            assert "gh workflow run" not in text, path.name
+            assert '"workflow", "run"' not in text, path.name
+
+
+@pytest.mark.parametrize("workflow", ["tests", "package"])
+def test_tests_and_packaging_can_verify_a_given_commit(workflow):
+    # The sweep verifies the merged `develop` before anything reaches `main`. A
+    # called workflow checks out the caller's ref unless it is told otherwise,
+    # and two calls sharing one concurrency group cancel each other.
+    text = (_WORKFLOWS / f"{workflow}.yml").read_text(encoding="utf-8")
+
+    assert "workflow_call:" in text
+    assert text.count("ref: ${{ inputs.ref }}") == text.count("actions/checkout@")
+    assert f"group: {workflow}-${{{{ inputs.ref || github.ref }}}}\n" in text
+
+
+def _job(workflow: str, name: str) -> str:
+    found = re.search(rf"^  {name}:\n((?:    .*\n|\n)+)", workflow, re.MULTILINE)
+    assert found, name
+    return found.group(1)
+
+
+def test_the_sweep_runs_daily_and_never_beside_a_release_cut():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert 'cron: "17 9 * * *"' in sweep
+    assert re.search(r"dry_run:\n(.*\n){1,3}\s+type: boolean", sweep)
+    assert "group: cut-release\n  cancel-in-progress: false\n" in sweep
+
+
+def test_the_sweep_lands_only_what_it_verified():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    for name in ("tests", "package"):
+        job = _job(sweep, name)
+        assert f"uses: ./.github/workflows/{name}.yml" in job
+        assert (
+            "ref: ${{ needs.merge.outputs.sha || needs.merge.outputs.merged }}" in job
+        )
+    land = _job(sweep, "land")
+    assert "needs: [merge, tests, package]" in land
+    assert "needs.tests.result == 'success'" in land
+    assert "needs.package.result == 'success'" in land
+    release = _job(sweep, "release")
+    assert "uses: ./.github/workflows/release.yml" in release
+    assert "tag: ${{ needs.land.outputs.tag }}" in release
+
+
+def test_the_sweep_never_installs_a_dependency_with_a_write_token():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert "uv sync" not in sweep
+    assert "uv run" not in sweep
+
+
+def test_dependabot_waits_a_week_and_targets_develop():
+    config = (_WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8")
+    entries = config.split("- package-ecosystem: ")[1:]
+
+    assert [entry.split()[0] for entry in entries] == ["uv", "github-actions"]
+    for entry in entries:
+        assert "target-branch: develop\n" in entry
+        assert "interval: weekly\n" in entry
+        assert "default-days: 7\n" in entry
+    shipped, tooling = entries[0].split("shipped:")[1].split("tooling:")
+    for group in (shipped, tooling):
+        assert "update-types: [minor, patch]\n" in group
+    tooling, zero_x = tooling.split("zero-x:")
+    excluded = tooling.split("exclude-patterns:")[1]
+    for name in ("pyinstaller", "pyinstaller-hooks-contrib"):
+        assert f"- {name}\n" in shipped
+        assert f"- {name}\n" in excluded
+    # Under 0.x a minor step is held, and one held package holds its whole group.
+    for name in ("ruff", "shellcheck-py"):
+        assert f"- {name}\n" in excluded
+        assert f"- {name}\n" in zero_x
+    assert "- uv_build\n" in excluded
+    assert "update-types: [patch]\n" in zero_x
+
+
+def test_a_job_that_writes_restores_no_dependency_cache():
+    # The sweep's test jobs run new dependencies on `main`'s cache scope.
+    for name in ("cut-release", "version-bump", "dependabot-sweep", "release"):
+        text = (_WORKFLOWS / f"{name}.yml").read_text(encoding="utf-8")
+        steps = text.count("astral-sh/setup-uv@")
+        assert steps and text.count("enable-cache: false") == steps, name
+
+
+def test_the_sweep_publishes_a_tag_that_has_no_release():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert "needs.merge.outputs.action == 'publish'" in _job(sweep, "land")
+
+
+def test_the_sweep_can_read_the_run_behind_each_check():
+    # `gh pr view --json statusCheckRollup` asks for the workflow run too.
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert "actions: read" in _job(sweep, "merge")
+
+
+def test_the_sweep_verifies_whatever_it_merged():
+    # Its merges start no `push` workflow, so nothing else would test them.
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    for job in ("tests", "package"):
+        assert "needs.merge.outputs.merged" in _job(sweep, job), job
+    land = _job(sweep, "land")
+    assert "needs.merge.outputs.action == 'promote'" in land
+    assert "needs.merge.outputs.action == 'release'" in land
+
+
+def test_windows_is_built_before_a_release_is_tagged():
+    package = (_WORKFLOWS / "package.yml").read_text(encoding="utf-8")
+    windows = _job(package, "windows")
+
+    assert "runs-on: windows-latest" in windows
+    assert "build-artifact.sh" in windows and "smoke-test.sh" in windows
+    assert "Build the Windows executable" in windows
+    sweep = (_WORKFLOWS.parents[1] / "scripts" / "dependabot_rules.py").read_text(
+        encoding="utf-8"
+    )
+    assert '"Build the Windows executable"' in sweep

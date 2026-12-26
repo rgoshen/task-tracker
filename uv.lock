@@ -416,6 +416,7 @@ dev = [
 ]
 native = [
     { name = "pyinstaller" },
+    { name = "pyinstaller-hooks-contrib" },
 ]
 
 [package.metadata]
@@ -429,7 +430,10 @@ dev = [
     { name = "ruff", specifier = ">=0.16.6" },
     { name = "shellcheck-py", specifier = ">=0.11.0.1" },
 ]
-native = [{ name = "pyinstaller", specifier = ">=6.22.3" }]
+native = [
+    { name = "pyinstaller", specifier = ">=6.22.3" },
+    { name = "pyinstaller-hooks-contrib", specifier = ">=2026.11" },
+]
 
 [[package]]
 name = "typing-extensions"

@@ -1,0 +1,48 @@
+---
+# Minor and patch updates are merged by dependabot-sweep.yml; majors always wait
+# for a human. Read from the default branch. Security updates ignore both
+# target-branch and cooldown: they open against main and arrive at once.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      shipped:
+        patterns:
+          - pyinstaller
+          - pyinstaller-hooks-contrib
+        update-types: [minor, patch]
+      tooling:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - pyinstaller
+          - pyinstaller-hooks-contrib
+          - ruff
+          - shellcheck-py
+          - uv_build
+        update-types: [minor, patch]
+      # Under 0.x a new minor waits for a human, and one held package holds its
+      # whole group, so only their patches are grouped.
+      zero-x:
+        patterns:
+          - ruff
+          - shellcheck-py
+        update-types: [patch]
+  # Merged by hand: GITHUB_TOKEN cannot change workflow files.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
