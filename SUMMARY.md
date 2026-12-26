@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 22:35] Commit Summary
+
+**Change Type:** CI
+
+**Scope:** release
+
+**Summary:** The sweep verifies packaging only after tests pass, the identical setup steps in `package.yml` are marked as an accepted duplicate, and one plan table is realigned.
+
+**Rationale:** The duplicate-code check in CI allows no clones. Running packaging after tests also saves four runners when tests fail.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
 ## [2026-12-25 22:25] Commit Summary
 
 **Change Type:** Chore

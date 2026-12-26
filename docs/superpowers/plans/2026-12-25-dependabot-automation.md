@@ -139,7 +139,7 @@ For `pull_request_hold`: another author; a fork; a human commit on the branch; e
 | Test                                                           | Asserts                                                       |
 | -------------------------------------------------------------- | ------------------------------------------------------------- |
 | `test_merge_pins_the_checked_head`                             | merge call contains `--match-head-commit <sha>` and `--merge` |
-| `test_a_shipped_update_merges_as_a_fix`                        | `--subject` starts with `fix(deps):`                              |
+| `test_a_shipped_update_merges_as_a_fix`                        | `--subject` starts with `fix(deps):`                          |
 | `test_a_tooling_update_keeps_the_default_subject`              | no `--subject`                                                |
 | `test_a_refused_merge_is_reported_and_the_rest_continue`       | second pull request still merged                              |
 | `test_a_security_update_against_main_is_retargeted`            | `gh pr edit <n> --base develop`; a major one is not           |

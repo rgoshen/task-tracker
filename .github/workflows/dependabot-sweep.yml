@@ -75,8 +75,9 @@ jobs:
 
   package:
     name: Verify packaging
-    needs: merge
-    if: inputs.dry_run != true && (needs.merge.outputs.action == 'promote' || needs.merge.outputs.action == 'release')
+    # After tests: a failing commit is not worth four more runners. Skipped
+    # whenever tests is, so it needs no condition of its own.
+    needs: [merge, tests]
 
     permissions:
       contents: read # to clone the repository
