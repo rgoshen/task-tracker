@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-25 22:50] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** Fixes from the branch review. A release is held when other unreleased work is waiting or `develop` lacks commits on `main`; `develop` is fast-forwarded first. A tagged but unpublished version is published. Security updates merge in the run that retargets them. A red check on any run holds a merge. Jobs that write restore no dependency cache. `0.x` minors no longer block the tooling group.
+
+**Rationale:** The sweep releases everything since the last tag, not only what `develop` adds to `main`, so it must look at that whole range.
+
+**Bugfix Context:** The review also found that checks from a dispatched run do not satisfy a required check, confirmed in GitHub's documentation. That is not fixed here.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
 ## [2026-12-25 22:35] Commit Summary
 
 **Change Type:** CI

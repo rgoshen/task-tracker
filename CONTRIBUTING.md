@@ -103,7 +103,11 @@ The **Dependabot Sweep** workflow runs daily:
   GitHub Actions update.
 - It brings `main` up to date only when `develop` differs from it by dependency updates alone. Otherwise the
   updates go out with your next release.
-- A change to `pyinstaller` or `pyinstaller-hooks-contrib` publishes a patch release with no further approval.
+- A change to `pyinstaller` or `pyinstaller-hooks-contrib` publishes a patch release with no further approval,
+  unless unreleased features, fixes, or breaking changes are waiting since the last tag. Then you cut it.
+- It does nothing while `main` has commits that `develop` lacks and `develop` cannot fast-forward: merge
+  `main` into `develop`.
+- A tagged version with no published release is published by the next run.
 
 Security updates skip the 7 days and open against `main`; the sweep moves minor and patch ones to `develop`,
 and they release the same day.

@@ -321,6 +321,28 @@ def test_dependabot_waits_a_week_and_targets_develop():
     shipped, tooling = entries[0].split("shipped:")[1].split("tooling:")
     for group in (shipped, tooling):
         assert "update-types: [minor, patch]\n" in group
+    tooling, zero_x = tooling.split("zero-x:")
+    excluded = tooling.split("exclude-patterns:")[1]
     for name in ("pyinstaller", "pyinstaller-hooks-contrib"):
         assert f"- {name}\n" in shipped
-        assert f"- {name}\n" in tooling.split("exclude-patterns:")[1]
+        assert f"- {name}\n" in excluded
+    # Under 0.x a minor step is held, and one held package holds its whole group.
+    for name in ("ruff", "shellcheck-py"):
+        assert f"- {name}\n" in excluded
+        assert f"- {name}\n" in zero_x
+    assert "- uv_build\n" in excluded
+    assert "update-types: [patch]\n" in zero_x
+
+
+def test_a_job_that_writes_restores_no_dependency_cache():
+    # The sweep's test jobs run new dependencies on `main`'s cache scope.
+    for name in ("cut-release", "version-bump", "dependabot-sweep"):
+        text = (_WORKFLOWS / f"{name}.yml").read_text(encoding="utf-8")
+        steps = text.count("astral-sh/setup-uv@")
+        assert steps and text.count("enable-cache: false") == steps, name
+
+
+def test_the_sweep_publishes_a_tag_that_has_no_release():
+    sweep = (_WORKFLOWS / "dependabot-sweep.yml").read_text(encoding="utf-8")
+
+    assert "needs.merge.outputs.action == 'publish'" in _job(sweep, "land")

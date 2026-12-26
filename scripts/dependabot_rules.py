@@ -45,9 +45,9 @@ class PullRequest:
     author: str
     cross_repository: bool
     commit_authors: list[str]
-    # (check name, conclusion, completed time); an unfinished check has no
-    # conclusion.
-    checks: list[tuple[str, str, str]]
+    # (check name, conclusion, start time, workflow run); an unfinished check has
+    # no conclusion.
+    checks: list[tuple[str, str, str, str]]
 
 
 def _release(version: str) -> list[int] | None:
@@ -138,10 +138,13 @@ def pull_request_hold(pr: PullRequest) -> str | None:
         return "comes from another repository"
     if not pr.commit_authors or set(pr.commit_authors) != {DEPENDABOT}:
         return "has commits that are not Dependabot's"
-    latest: dict[str, str] = {}
-    for name, conclusion, _ in sorted(pr.checks, key=lambda check: check[2]):
-        latest[name] = conclusion
+    # A re-run replaces its own result. Separate runs of one check, such as the
+    # `push` and `pull_request` ones, must each pass.
+    latest: dict[tuple[str, str], str] = {}
+    for name, conclusion, _, run in sorted(pr.checks, key=lambda check: check[2]):
+        latest[name, run] = conclusion
     for name in EXPECTED_CHECKS:
-        if latest.get(name) != "SUCCESS":
+        found = [result for (check, _), result in latest.items() if check == name]
+        if not found or set(found) != {"SUCCESS"}:
             return f"check {name!r} has not succeeded"
     return None

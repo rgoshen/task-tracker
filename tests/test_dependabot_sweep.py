@@ -37,6 +37,7 @@ class _World:
         self.calls: list[list[str]] = []
         self.refused: set[int] = set()
         self.open_release_pr = ""
+        self.released = ["v0.1.0"]
         self.git("init", "-q", "--bare", "-b", "main", str(self.origin), cwd=root)
         self.git("clone", "-q", str(self.origin), str(self.clone), cwd=root)
         (self.clone / "pyproject.toml").write_text(
@@ -120,6 +121,10 @@ class _World:
             raise subprocess.CalledProcessError(1, args, stderr="not mergeable")
         if args[:3] == ["pr", "merge", "99"]:
             self._merge_into_main(args[args.index("--match-head-commit") + 1])
+        if args[:2] == ["pr", "edit"]:
+            self.pull_requests[int(args[2])]["baseRefName"] = args[4]
+        if args[:2] == ["release", "list"]:
+            return json.dumps([{"tagName": tag} for tag in self.released])
         if args[:2] == ["pr", "create"]:
             return "https://github.com/o/r/pull/99"
         if args[:2] == ["run", "list"]:
@@ -203,8 +208,9 @@ def test_a_security_update_against_main_is_retargeted(world):
     world.sweep().merge()
 
     assert world.ran("edit", "5", "--base", "develop")
+    assert world.ran("gh", "merge", "5")
     assert not world.ran("edit", "6")
-    assert not world.ran("merge")
+    assert not world.ran("gh", "merge", "6")
 
 
 def test_nothing_new_on_develop_does_nothing(world):
@@ -345,6 +351,115 @@ def test_land_tags_a_stranded_release(world):
 
     assert world.sweep().land("tag", merged) == "v0.1.1"
     assert world.git("ls-remote", "--tags", "origin", "v0.1.1")
+
+
+def _commit_on_main(world: _World, message: str) -> None:
+    """A commit that reaches `main` through a merge and never reaches `develop`."""
+    world.git("checkout", "-q", "-B", "side", "origin/main")
+    world.commit(message, "Human", path="main-only.txt")
+    world.git("checkout", "-q", "-B", "main", "origin/main")
+    world.git("merge", "-q", "--no-ff", "-m", "Merge side", "side")
+    world.git("push", "-q", "origin", "main")
+    world.git("checkout", "-q", "develop")
+
+
+def _merge_fix_into_develop(world: _World) -> None:
+    """What the sweep's own merge of a shipped update leaves on `develop`."""
+    world.git("checkout", "-q", "-B", "update", "develop")
+    world.commit(
+        "chore(deps): bump pyinstaller",
+        _BOT,
+        lock=world.packages | {"pyinstaller": "6.1.0"},
+    )
+    world.git("checkout", "-q", "develop")
+    world.git("merge", "-q", "--no-ff", "-m", "fix(deps): update pyinstaller", "update")
+    world.git("push", "-q", "origin", "develop")
+
+
+def test_the_sweeps_own_merge_commit_releases(world):
+    _merge_fix_into_develop(world)
+
+    assert world.sweep().plan()[0] == "release"
+
+
+def test_unreleased_features_already_on_main_stop_a_release(world):
+    # A release would ship them; only the maintainer may decide that.
+    world.commit("feat(cli): more", "Human", path="notes.txt")
+    world.git("push", "-q", "origin", "develop", "develop:main")
+    world.develop_update("fix(deps): update pyinstaller", pyinstaller="6.1.0")
+    driver = world.sweep()
+
+    assert driver.plan()[0] == "promote"
+    assert any("unreleased" in line for line in driver.lines)
+
+
+def test_merge_brings_develop_up_to_main(world):
+    _commit_on_main(world, "docs: note")
+
+    world.sweep().merge()
+
+    assert world.ran("origin/main", "develop")
+
+
+def test_nothing_is_landed_while_develop_lacks_commits_on_main(world):
+    _commit_on_main(world, "docs: note")
+    world.develop_update("fix(deps): update pyinstaller", pyinstaller="6.1.0")
+    driver = world.sweep()
+
+    assert driver.plan()[0] == "none"
+    assert any("main has commits" in line for line in driver.lines)
+
+
+def test_a_stranded_release_after_a_sync_merge_tags_the_release_merge(world):
+    world.develop_update("fix(deps): update pyinstaller", pyinstaller="6.1.0")
+    _commit_on_main(world, "docs: note")
+    merged = _merge_release_into_main(world)
+
+    assert world.sweep().plan() == ("tag", merged)
+
+
+def test_a_tag_without_a_release_is_published(world):
+    world.released = []
+    driver = world.sweep()
+
+    assert driver.plan() == ("publish", "v0.1.0")
+    world.calls.clear()
+    assert driver.land("publish", "v0.1.0") == "v0.1.0"
+    assert not world.writes()
+
+
+def test_land_leaves_a_release_branch_it_did_not_cut(world):
+    world.develop_update("fix(deps): update pyinstaller", pyinstaller="6.1.0")
+    head = world.git("rev-parse", "develop")
+    world.git("checkout", "-q", "-B", "release/0.1.1", "develop")
+    world.commit("chore(release): v0.1.1", "Human", path="CHANGELOG.md")
+    world.git("push", "-q", "origin", "release/0.1.1")
+    world.git("checkout", "-q", "develop")
+
+    with pytest.raises(SystemExit):
+        world.sweep().land("release", head)
+
+    assert not world.ran("push", "--delete")
+    assert not world.ran("gh", "merge")
+
+
+def test_a_red_run_from_another_trigger_holds_the_merge(world):
+    world.open_pull_request(5, ruff="1.0.1")
+    rollup = world.pull_requests[5]["statusCheckRollup"]
+    for check in rollup:
+        check["detailsUrl"] = "https://github.com/o/r/actions/runs/2/job/1"
+    rollup.append(
+        {
+            "name": "Lint",
+            "conclusion": "FAILURE",
+            "startedAt": "2025-12-31",
+            "detailsUrl": "https://github.com/o/r/actions/runs/1/job/2",
+        }
+    )
+
+    world.sweep().merge()
+
+    assert not world.ran("merge", "5")
 
 
 @pytest.mark.parametrize("action", ["merge", "promote", "release"])

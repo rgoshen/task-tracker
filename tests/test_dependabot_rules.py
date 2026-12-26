@@ -102,9 +102,9 @@ def test_is_shipped():
     assert not rules.is_shipped([rules.Change("ruff", "1.0.0", "1.0.1")])
 
 
-def _checks(**overrides: str) -> list[tuple[str, str, str]]:
+def _checks(**overrides: str) -> list[tuple[str, str, str, str]]:
     return [
-        (name, overrides.get(name, "SUCCESS"), "2026-01-01T00:00:00Z")
+        (name, overrides.get(name, "SUCCESS"), "2026-01-01T00:00:00Z", "1")
         for name in rules.EXPECTED_CHECKS
     ]
 
@@ -151,12 +151,21 @@ def test_each_expected_check_must_be_present(missing):
     assert reason is not None and missing in reason
 
 
-def test_the_latest_run_of_a_check_counts():
-    older_failure = ("Lint", "FAILURE", "2025-12-31T00:00:00Z")
+def test_a_rerun_replaces_the_earlier_result():
+    older_failure = ("Lint", "FAILURE", "2025-12-31T00:00:00Z", "1")
 
-    assert rules.pull_request_hold(
-        _pull_request(checks=[older_failure, *_checks()])
-    ) is (None)
+    pr = _pull_request(checks=[older_failure, *_checks()])
+
+    assert rules.pull_request_hold(pr) is None
+
+
+def test_a_red_run_is_not_hidden_by_a_green_one():
+    # `push` and `pull_request` each run every check on the same head.
+    other_run = ("Lint", "FAILURE", "2025-12-31T00:00:00Z", "2")
+
+    reason = rules.pull_request_hold(_pull_request(checks=[other_run, *_checks()]))
+
+    assert reason is not None and "Lint" in reason
 
 
 def test_expected_checks_match_the_workflows():

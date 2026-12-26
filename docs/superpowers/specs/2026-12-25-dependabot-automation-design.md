@@ -78,6 +78,9 @@ The eligibility and promotion rules live in `scripts/dependabot_rules.py`, so th
 
 ### Bot pushes under the branch rules
 
+**Blocked (2026-12-25, review):** the fix described here does not work. GitHub's "Troubleshooting required status checks" page says checks from a `workflow_dispatch` run do not satisfy a required check in a ruleset.
+That covers the formula push, the sweep's pull requests into `main`, and the existing dispatch in `cut-release.yml`. A replacement needs the maintainer's decision; nothing here may ship before it.
+
 `release.yml` pushes its formula commit straight to `main` and `develop`, and that commit has no checks.
 The rulesets were last updated after the v0.7.0 push, so this path has not run under them and is expected to be rejected.
 Fix: a small shared script pushes the commit to a temporary `bugfix/bot-*` branch, dispatches `branch-naming.yml`, waits for success, pushes the same SHA to the protected branch, and deletes the temporary branch.

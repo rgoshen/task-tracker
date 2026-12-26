@@ -36,6 +36,8 @@ _UNRELEASED = re.compile(
     re.MULTILINE,
 )
 _PR_FIELDS = "author,baseRefName,headRefOid,isCrossRepository,commits,statusCheckRollup"
+# In the bump commit, so a release branch someone else cut is left alone.
+_CUT_MARKER = "Cut by dependabot-sweep.yml."
 _PR_BODY = (
     "Dependency updates, verified on this commit by the Dependabot sweep. "
     "Opened and merged by dependabot-sweep.yml."
@@ -83,6 +85,7 @@ class Sweep:
     def merge(self) -> None:
         """Retarget security updates, then merge what needs nobody."""
         self._fetch()
+        self._sync_develop()
         listed = self.run(
             ["gh", "pr", "list", "--state", "open", "--author", "app/dependabot",
              "--limit", "50", "--json", "number"]
@@ -93,6 +96,23 @@ class Sweep:
             except subprocess.CalledProcessError as error:
                 reason = (error.stderr or str(error)).strip()
                 self.note(f"#{number} held: {reason}")
+
+    def _count(self, commits: str) -> str:
+        return self.run(["git", "rev-list", "--count", commits])
+
+    def _sync_develop(self) -> None:
+        """Fast-forward `develop` to `main` when nothing on it would be lost."""
+        if self._count("origin/develop..origin/main") == "0":
+            return
+        if self._count("origin/main..origin/develop") != "0":
+            return
+        try:
+            self.write([str(_SCRIPTS / "push-checked.sh"), "origin/main", "develop"])
+        except subprocess.CalledProcessError as error:
+            self.note(f"develop not brought up to main: {error.stderr or error}")
+            return
+        self.note("develop brought up to main")
+        self._fetch()
 
     def _consider(self, number: str) -> None:
         data = json.loads(self.run(["gh", "pr", "view", number, "--json", _PR_FIELDS]))
@@ -109,6 +129,10 @@ class Sweep:
                 return
             self.write(["gh", "pr", "edit", number, "--base", "develop"])
             self.note(f"#{number} retargeted to develop")
+            # Judged again at once, so a security fix does not wait a day. A dry
+            # run changed nothing, so there is nothing new to judge.
+            if not self.dry_run:
+                self._consider(number)
             return
         hold = rules.pull_request_hold(_pull_request(data)) or hold
         if hold:
@@ -139,6 +163,10 @@ class Sweep:
         if not self.run(["git", "diff", "--name-only",
                          "origin/main...origin/develop"]):  # fmt: skip
             return self._nothing("develop holds nothing that main lacks")
+        if self._count("origin/develop..origin/main") != "0":
+            return self._nothing(
+                "main has commits develop lacks; merge main into develop"
+            )
         authors = self.run(
             ["git", "log", "--no-merges", "--format=%an", "origin/main..origin/develop"]
         ).splitlines()
@@ -162,17 +190,41 @@ class Sweep:
             return self._nothing(
                 "a shipped dependency changed with no fix(deps) commit; cut by hand"
             )
+        if self._unreleased_work(last):
+            # A release would ship it too, so that is the maintainer's to cut.
+            self.note(f"not releasing: unreleased work since {last}; cut it yourself")
+            return "promote", develop
         return "release", develop
+
+    def _unreleased_work(self, last: str) -> bool:
+        """Whether a release since `last` would ship more than dependencies."""
+        log = self.run(
+            ["git", "log", "--format=%x01%an%x00%s%x00%B", f"{last}..origin/develop"]
+        )
+        for entry in log.split("\x01")[1:]:
+            author, subject, message = entry.split("\x00", 2)
+            # The sweep's own merge of a shipped update carries fix(deps).
+            if author == rules.DEPENDABOT or subject.startswith("fix(deps): "):
+                continue
+            if _UNRELEASED.search(message):
+                return True
+        return False
 
     def _nothing(self, reason: str) -> tuple[str, str]:
         self.note(f"not promoting: {reason}")
         return "none", ""
 
     def _stranded_release(self) -> tuple[str, str] | None:
-        """A release merged into `main` that was never tagged."""
+        """A release a run left unfinished: merged and untagged, or unpublished."""
         version = self._version("origin/main")
-        if self.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/v{version}"]):
-            return None
+        tag = f"v{version}"
+        if self.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"]):
+            released = self.run(
+                ["gh", "release", "list", "--limit", "100", "--json", "tagName"]
+            )
+            if tag in {release["tagName"] for release in json.loads(released)}:
+                return None
+            return "publish", tag
         subject = f"chore(release): v{version}"
         log = self.run(["git", "log", "--format=%H %s", "origin/main"])
         bump = next(
@@ -185,10 +237,18 @@ class Sweep:
         )
         if bump is None:
             return None
-        landed = self.run(
+        # The commit that put the bump on main's own line: the oldest one there
+        # that descends from it. --first-parent cannot be combined with
+        # --ancestry-path, which would then miss a merge of a longer branch.
+        main_line = self.run(
             ["git", "rev-list", "--first-parent", "--reverse", f"{bump}..origin/main"]
         ).splitlines()
-        commit = landed[0] if landed else bump
+        descendants = set(
+            self.run(
+                ["git", "rev-list", "--ancestry-path", f"{bump}..origin/main"]
+            ).splitlines()
+        )
+        commit = next((c for c in main_line if c in descendants), bump)
         messages = self.run(["git", "log", "--format=%B", f"{bump}..{commit}"])
         if _UNRELEASED.search(messages):
             return self._nothing(
@@ -199,6 +259,9 @@ class Sweep:
     def land(self, action: str, sha: str) -> str:
         """Carry out a plan. Returns the tag to release, or an empty string."""
         self._fetch()
+        if action == "publish":
+            # `sha` is the tag; the release workflow does the rest.
+            return "" if self.dry_run else sha
         if action != "tag":
             develop = self.run(["git", "rev-parse", "origin/develop"])
             if develop != sha:
@@ -259,7 +322,7 @@ class Sweep:
             self.write(["git", "add", "pyproject.toml", "uv.lock", "CHANGELOG.md"])
             self.write(
                 ["git", *_BOT, "commit", "--quiet", "-m",
-                 f"chore(release): v{version}"]
+                 f"chore(release): v{version}", "-m", _CUT_MARKER]
             )  # fmt: skip
             self.write(["git", "push", "origin", f"HEAD:refs/heads/{branch}"])
             head = self.run(["git", "rev-parse", "HEAD"])
@@ -277,10 +340,12 @@ class Sweep:
         if not listed:
             return ""
         head = listed.split()[0]
-        subject = self.run(["git", "log", "-1", "--format=%s", head])
+        message = self.run(["git", "log", "-1", "--format=%B", head])
+        subject = message.split("\n", 1)[0]
         parent = self.run(["git", "rev-parse", f"{head}^"])
-        if subject != f"chore(release): v{branch.removeprefix('release/')}":
-            raise SystemExit(f"{branch} holds other work; resolve it by hand")
+        expected = f"chore(release): v{branch.removeprefix('release/')}"
+        if subject != expected or _CUT_MARKER not in message:
+            raise SystemExit(f"{branch} is not this sweep's; finish or delete it")
         if parent == sha:
             return head
         # Only a bot bump on an older develop: nothing on it is worth keeping.
@@ -294,6 +359,11 @@ class Sweep:
         self.write(["git", "push", "origin", f"refs/tags/{tag}"])
         self.note(f"tagged {tag}")
         return tag
+
+
+def _run_id(url: str) -> str:
+    found = re.search(r"/actions/runs/(\d+)", url)
+    return found.group(1) if found else ""
 
 
 def _pull_request(data: dict) -> rules.PullRequest:
@@ -312,6 +382,7 @@ def _pull_request(data: dict) -> rules.PullRequest:
                 # An unfinished re-run has no completion time, and must still
                 # count as newer than the result it replaces.
                 check.get("startedAt") or check.get("completedAt") or "",
+                _run_id(check.get("detailsUrl", "")),
             )
             for check in data["statusCheckRollup"]
         ],
@@ -335,7 +406,7 @@ def main() -> None:
     """Run one command from the workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("merge", "plan", "land"))
-    parser.add_argument("--action", choices=("promote", "release", "tag"))
+    parser.add_argument("--action", choices=("promote", "release", "tag", "publish"))
     parser.add_argument("--sha")
     parser.add_argument("--dry-run", action="store_true")
     options = parser.parse_args()
