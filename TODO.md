@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-25] Feature: Dependabot automation
+
+**Objective:**
+Merge minor and patch dependency updates into `develop` unattended, promote `main`, and release when a shipped dependency changes.
+
+**Approach:**
+See `docs/superpowers/specs/2026-12-25-dependabot-automation-design.md`. First fix bot pushes under the branch rules, then `dependabot.yml` and the sweep job.
+
+**Tests:**
+`scripts/test_dependabot_sweep.sh` for eligibility and promotion rules; a dry-run dispatch; the push script against a local bare repository.
+
+**Risks & Tradeoffs:**
+A bad PyInstaller release can publish with no human check.
+
 ## [2026-12-25] Fix: Move the version bump from merge to cut
 
 **Objective:** The v0.7.0 cut proved the gap: a bump computed only at merge left the release pull request with no diff when `main` was already synced, and a maintainer finished the cut by hand (PR #76 papered over it with an empty commit). Hotfixes had no automated path at all.

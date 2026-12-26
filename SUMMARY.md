@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-25 21:00] Commit Summary
+
+**Change Type:** Docs
+
+**Scope:** release
+
+**Summary:** Design for Dependabot automation: a daily job merges green minor and patch updates into `develop`, promotes `main` when only dependency updates differ, and releases when a shipped dependency changed. Majors and GitHub Actions updates stay manual.
+
+**Rationale:** One run avoids the rule that `GITHUB_TOKEN` events start no workflows, and needs no new secret or ruleset change. GitHub native auto-merge and a GitHub App token were rejected. The design also records that `release.yml`'s direct formula push is expected to fail under the current rulesets.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+- Spec: `docs/superpowers/specs/2026-12-25-dependabot-automation-design.md`
+
 ## [2026-12-25 20:03] Commit Summary
 
 **Change Type:** CI
