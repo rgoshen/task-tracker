@@ -26,7 +26,8 @@ def _lock(packages: dict[str, str]) -> str:
     )
 
 
-class _World:
+# A fake repository and fake GitHub: each attribute is state a test sets or reads.
+class _World:  # pylint: disable=too-many-instance-attributes
     """A clone of a bare `origin` with `main`, `develop` and release v0.1.0."""
 
     def __init__(self, root: Path) -> None:

@@ -1,5 +1,19 @@
 # Summary
 
+## [2026-12-25 22:55] Commit Summary
+
+**Change Type:** Chore
+
+**Scope:** lint
+
+**Summary:** Accepts pylint's attribute count on the sweep test's fake, with the reason beside it.
+
+**Rationale:** The fake holds the state each test sets or reads; splitting it would only move it.
+
+**References:**
+
+- `TODO.md`: Dependabot automation
+
 ## [2026-12-25 22:50] Commit Summary
 
 **Change Type:** Fix
