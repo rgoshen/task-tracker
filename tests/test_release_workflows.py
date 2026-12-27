@@ -6,6 +6,7 @@
 import re
 from pathlib import Path
 
+import dependabot_rules as rules
 import pytest
 
 _WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
@@ -312,12 +313,23 @@ def test_dependabot_waits_a_week_and_targets_develop():
     for name in ("pyinstaller", "pyinstaller-hooks-contrib"):
         assert f"- {name}\n" in shipped
         assert f"- {name}\n" in excluded
-    # Under 0.x a minor step is held, and one held package holds its whole group.
+    # A 0.x minor can break, and one held package holds its whole group.
     for name in ("ruff", "shellcheck-py"):
         assert f"- {name}\n" in excluded
         assert f"- {name}\n" in zero_x
     assert "- uv_build\n" in excluded
     assert "update-types: [patch]\n" in zero_x
+
+
+def test_the_sweep_waits_for_the_locked_ruff():
+    # A 0.x minor merges unattended, and no other job runs the ruff in uv.lock.
+    job = _job((_WORKFLOWS / "tests.yml").read_text(encoding="utf-8"), "ruff")
+
+    assert "name: Run locked ruff\n" in job
+    assert "uv sync --locked\n" in job
+    assert "uv run ruff check .\n" in job
+    assert "uv run ruff format --check .\n" in job
+    assert "Run locked ruff" in rules.EXPECTED_CHECKS
 
 
 def test_a_job_that_writes_restores_no_dependency_cache():

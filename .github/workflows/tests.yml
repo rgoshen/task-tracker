@@ -47,3 +47,37 @@ jobs:
 
       - name: Run tests
         run: uv run pytest --cov=task_tracker --cov-fail-under=95
+
+  # The linters in `Lint` and pre-commit bring their own ruff, so nothing else
+  # fails when the version in uv.lock does. A job of its own, not a step: a pull
+  # request opened before it has no such check, and the sweep holds it.
+  ruff:
+    name: Run locked ruff
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # to clone the repository
+
+    steps:
+      # The same setup as the job above; jscpd counts tokens, so exclude it.
+      # jscpd:ignore-start
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked
+      # jscpd:ignore-end
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .

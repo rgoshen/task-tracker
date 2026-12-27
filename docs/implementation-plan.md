@@ -671,3 +671,5 @@ Spec: [superpowers/specs/2026-12-25-dependabot-automation-design.md](superpowers
 - [ ] Confirmed by a first live run: a dry run, then a real one.
 
 **Decided (2026-12-25):** new versions wait 7 days (security updates cannot); majors always require human review and merging; a shipped security update releases the same day.
+
+**Decided (2026-12-27):** a new minor under `0.x` is a minor update and merges without review. CI runs the ruff version in `uv.lock` as `Run locked ruff`, and the sweep requires it.

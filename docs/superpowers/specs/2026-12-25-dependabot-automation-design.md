@@ -62,8 +62,8 @@ A `withdrawn/vX.Y.Z` tag says a release was pulled and must not be published aga
 2. **Merge** each eligible pull request into `develop`, one at a time, rechecking mergeability between them. Eligible means all of:
    - authored by `dependabot[bot]`, from this repository, every commit by Dependabot;
    - only `pyproject.toml` and `uv.lock` changed;
-   - every package whose version differs in `uv.lock`, direct or indirect, is a minor or patch step, worked out from the old and new versions (for `0.x`, a minor step counts as major; a version that cannot be parsed, or an added or removed package, is held). The commit metadata is not used: past security updates carry no `update-type`;
-   - the expected checks (tests and packaging on four platforms, lint, `Branch Naming`) are present and successful;
+   - every package whose version differs in `uv.lock`, direct or indirect, is a minor or patch step, worked out from the old and new versions (for `0.x` too, a minor step is minor, per the maintainer on 2026-12-27; a version that cannot be parsed, or an added or removed package, is held). The commit metadata is not used: past security updates carry no `update-type`;
+   - the expected checks (tests and packaging on four platforms, lint, the locked ruff, `Branch Naming`) are present and successful;
    - no owner, member, or collaborator has requested changes;
    - for a version update, every changed version was uploaded at least 7 days ago.
      `cooldown` covers only the package being updated, not those `uv` moves with it. Security updates, whose branches do not name `develop`, are exempt.
@@ -97,7 +97,7 @@ The maintainer removes the requirement, before the first sweep. The next release
 
 ## Testing
 
-- pytest tests, written first: major held, `0.x` minor held, indirect major held, unparsable version held, missing check held, pending check held, human commit on the branch held, extra file held, feature commit on `develop` blocks promotion, shipped change releases, tooling change only promotes.
+- pytest tests, written first: major held, `0.x` minor merged, indirect major held, unparsable version held, missing check held, pending check held, human commit on the branch held, extra file held, feature commit on `develop` blocks promotion, shipped change releases, tooling change only promotes.
 - A `dry_run` dispatch lists every decision and writes nothing.
 - The pushes are confirmed against the real rulesets by the first live run.
 

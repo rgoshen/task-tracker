@@ -98,7 +98,8 @@ Dependabot proposes a new version only after it is 7 days old, on a weekly sched
 The **Dependabot Sweep** workflow runs daily:
 
 - It merges minor and patch `uv` updates whose checks all passed. It reads the old and new versions from
-  `uv.lock`; under `0.x`, a new minor version counts as major.
+  `uv.lock`. A new minor version is minor under `0.x` too, although it may break: the checks hold it if it does.
+  `Run locked ruff` is the one that runs the ruff in `uv.lock`; nothing in CI runs the locked `shellcheck-py`.
 - A version update also waits until every version it changes, indirect ones included, is 7 days old.
 - Major updates always need human review and merging. So does anything the sweep cannot read, and every
   GitHub Actions update.
