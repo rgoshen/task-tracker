@@ -6,6 +6,21 @@
 
 **Scope:** lint
 
+**Summary:** Excludes `.claude/`, `SUMMARY.md`, and `TODO.md` from `jscpd`.
+
+**Rationale:** `jscpd` 5.3.0 reads files that 5.0.10 skipped. The logs repeat one entry template by design, and `.claude/` is already excluded from super-linter. Raising the threshold would have hidden duplication in code.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
+## [2026-12-27 11:46] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
 **Summary:** Declares `target-version` in the CI Ruff config.
 
 **Rationale:** Ruff does not infer it from `pyproject.toml` when the config is passed with `--config`. Ruff 0.16.8 then sorts `tomllib` as third-party.
