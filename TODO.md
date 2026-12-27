@@ -1,5 +1,23 @@
 # TODO
 
+## [2026-12-27] Fix: Merge `0.x` minor updates without review
+
+**Objective:**
+Only major updates need the maintainer's review. The sweep also held every new minor of a `0.x` package (pull requests 87 and 88).
+
+**Approach:**
+`level` calls a minor step `minor` whatever the major number.
+No CI job runs the ruff version in `uv.lock`, so add a `Run locked ruff` job to `tests.yml` and list it in `EXPECTED_CHECKS`; a release that breaks the lint then holds itself.
+A separate job, not a step: a pull request opened before it has no such check and is held until it is rebased.
+The Dependabot groups stay as they are, so a failing ruff update cannot hold another package.
+
+**Tests:**
+`level` on `0.x` minor steps, three and four parts; the workflow runs the locked ruff and the sweep expects the check; `jscpd` on the repeated setup steps.
+
+**Risks & Trade-offs:**
+A `0.x` minor of anything but ruff now merges on the existing checks. `shellcheck-py` is not run from `uv.lock` in CI; 0.12 reports `SC2337` three times in `scripts/smoke-test.sh`.
+Ruff 0.17 cannot merge until the `DTZ` suppressions are settled.
+
 ## [2026-12-27] Fix: Make Lint pass on the setup-uv 10.4.2 update
 
 **Objective:**

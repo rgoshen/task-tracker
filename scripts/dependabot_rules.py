@@ -20,6 +20,7 @@ EXPECTED_CHECKS = (
     "Run pytest (macos-latest)",
     "Run pytest (windows-latest)",
     "Lint",
+    "Run locked ruff",
     "Validate package and contributor install",
     "Install the packages (linux-x64)",
     "Install the packages (linux-arm64)",
@@ -74,9 +75,10 @@ def level(old: str, new: str) -> str | None:
         return None
     if after[0] != before[0]:
         return "major"
+    # Only a major step waits for a human, so a 0.x minor is a minor one, although
+    # it may break. The checks are what hold a breaking one.
     if after[1] != before[1]:
-        # Under 0.x a new minor is where breaking changes go.
-        return "major" if before[0] == 0 else "minor"
+        return "minor"
     return "patch"
 
 
