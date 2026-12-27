@@ -1,6 +1,21 @@
 # Summary
 
-## [2026-12-27 11:46] Commit Summary
+## [2026-12-27 11:50] Commit Summary (docs)
+
+**Change Type:** Docs
+
+**Scope:** lint
+
+**Summary:** Records the new linter versions in `CLAUDE.md` and `AGENTS.md`, and gives the three entries below distinct headings.
+
+**Rationale:** The documented check commands named the old `ruff`. Entries written in the same minute had identical headings, which markdownlint rejects.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
+## [2026-12-27 11:46] Commit Summary (zizmor)
 
 **Change Type:** Fix
 
@@ -15,7 +30,7 @@
 - `TODO.md`: Make Lint pass on super-linter 9.0.0
 - Issue: GH-92
 
-## [2026-12-27 11:46] Commit Summary
+## [2026-12-27 11:46] Commit Summary (jscpd)
 
 **Change Type:** Fix
 
@@ -30,7 +45,7 @@
 - `TODO.md`: Make Lint pass on super-linter 9.0.0
 - Issue: GH-92
 
-## [2026-12-27 11:46] Commit Summary
+## [2026-12-27 11:46] Commit Summary (ruff)
 
 **Change Type:** Fix
 
