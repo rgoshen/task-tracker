@@ -29,8 +29,8 @@ updates:
           - shellcheck-py
           - uv_build
         update-types: [minor, patch]
-      # Under 0.x a new minor waits for a human, and one held package holds its
-      # whole group, so only their patches are grouped.
+      # A new minor under 0.x can break, and one held package holds its whole
+      # group, so only their patches are grouped.
       zero-x:
         patterns:
           - ruff

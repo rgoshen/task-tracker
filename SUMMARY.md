@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-27 13:50] Commit Summary (0.x minor updates)
+
+**Change Type:** Fix
+
+**Scope:** release
+
+**Summary:** The Dependabot sweep treats a new minor of a `0.x` package as minor, and requires a new `Run locked ruff` check.
+
+**Rationale:** The maintainer asked that only major updates wait for review. No CI job ran the ruff in `uv.lock`, so the old rule was the only thing between a breaking ruff and `develop`; the new job replaces it. A step in the pytest job was rejected: pull requests opened before it would have merged on their old green checks.
+
+**Bugfix Context:** `level` returned `major` for any minor step under `0.x`, a definition the maintainer had not knowingly approved.
+
+**References:**
+
+- `TODO.md`: Merge `0.x` minor updates without review
+- Pull requests 87 and 88
+
 ## [2026-12-27 12:15] Commit Summary (setup-uv jscpd)
 
 **Change Type:** Fix
