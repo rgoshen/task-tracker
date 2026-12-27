@@ -75,7 +75,7 @@ jobs:
     permissions:
       contents: read # to clone the repository
 
-    uses: ./.github/workflows/tests.yml
+    uses: ./.github/workflows/tests.yml # zizmor: ignore[self-repository] actionlint rejects `$/`
     with:
       ref: ${{ needs.merge.outputs.sha || needs.merge.outputs.merged }}
 
@@ -88,7 +88,7 @@ jobs:
     permissions:
       contents: read # to clone the repository
 
-    uses: ./.github/workflows/package.yml
+    uses: ./.github/workflows/package.yml # zizmor: ignore[self-repository] actionlint rejects `$/`
     with:
       ref: ${{ needs.merge.outputs.sha || needs.merge.outputs.merged }}
 
@@ -138,6 +138,6 @@ jobs:
     permissions:
       contents: write # the called workflow publishes the release
 
-    uses: ./.github/workflows/release.yml
+    uses: ./.github/workflows/release.yml # zizmor: ignore[self-repository] actionlint rejects `$/`
     with:
       tag: ${{ needs.land.outputs.tag }}

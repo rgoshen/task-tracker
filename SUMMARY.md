@@ -6,6 +6,21 @@
 
 **Scope:** lint
 
+**Summary:** Suppresses `zizmor`'s `self-repository` audit on the four local reusable workflow calls.
+
+**Rationale:** The suggested `$/` syntax is rejected by `actionlint` 1.7.12, which the same super-linter release runs. `./` still resolves to the caller's commit, so behavior is unchanged.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
+## [2026-12-27 11:46] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
 **Summary:** Excludes `.claude/`, `SUMMARY.md`, and `TODO.md` from `jscpd`.
 
 **Rationale:** `jscpd` 5.3.0 reads files that 5.0.10 skipped. The logs repeat one entry template by design, and `.claude/` is already excluded from super-linter. Raising the threshold would have hidden duplication in code.
