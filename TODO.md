@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-27] Fix: Keep the `DTZ` rules under ruff 0.17
+
+**Objective:**
+Ruff 0.17 drops the `DTZ` rules from its defaults, so 40 `noqa` comments become unused and pull request 87 fails `Run locked ruff`.
+
+**Approach:**
+Select `DTZ` in `pyproject.toml` and `.github/linters/.ruff.toml`, and move the pre-commit hook to `v0.17.8`.
+
+**Tests:**
+`ruff check` and `ruff format --check` with both configs on 0.16.6, 0.16.8, and 0.17.8.
+
+**Risks & Trade-offs:**
+Other rules that 0.17 adds to or drops from its defaults still take effect unannounced.
+
 ## [2026-12-27] Fix: Merge `0.x` minor updates without review
 
 **Objective:**
