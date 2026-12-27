@@ -11,3 +11,5 @@ target-version = "py314"
 
 [lint]
 ignore = ["E203"]
+# Keep in step with `[tool.ruff.lint]` in pyproject.toml.
+extend-select = ["DTZ"]

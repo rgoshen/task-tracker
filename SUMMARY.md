@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-27 14:20] Commit Summary (ruff DTZ rules)
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Selects the `DTZ` rules in both ruff configs and moves the pre-commit hook to ruff 0.17.8.
+
+**Rationale:** Ruff 0.17 no longer enables them by default. Selecting them keeps the existing suppressions meaningful; deleting the comments would fail ruff 0.16, which CI still runs.
+
+**Bugfix Context:** The project took its date rules from ruff's defaults, so an upgrade changed the lint policy.
+
+**References:**
+
+- `TODO.md`: Keep the `DTZ` rules under ruff 0.17
+- Pull request 87
+
 ## [2026-12-27 13:50] Commit Summary (0.x minor updates)
 
 **Change Type:** Fix

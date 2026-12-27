@@ -51,6 +51,11 @@ native = [
 # in every import mode, making the dependency stated rather than accidental.
 pythonpath = ["tests", "scripts"]
 
+[tool.ruff.lint]
+# Named so a ruff release cannot drop them from its defaults: D6 chose naive local
+# time, and each use says why on its own line.
+extend-select = ["DTZ"]
+
 [tool.pyright]
 # The release scripts are not a package; their tests import them from here.
 extraPaths = ["scripts"]

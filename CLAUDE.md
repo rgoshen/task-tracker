@@ -41,7 +41,7 @@ uv run pytest                         # Python tests (see Testing)
 uv build                              # wheel + sdist into dist/
 ```
 
-Ruff and pyright have no config in `pyproject.toml`, so both run on defaults. Ruff 0.16's defaults include `DTZ005`, which flags `datetime.now()`. D6 chose naive local time, so suppress it per line with a comment saying why, not project-wide.
+Pyright runs on defaults, and ruff on its defaults plus `DTZ` (`[tool.ruff.lint]` in `pyproject.toml` and `.github/linters/.ruff.toml`), so a ruff release cannot drop those rules. `DTZ005` flags `datetime.now()`. D6 chose naive local time, so suppress it per line with a comment saying why, not project-wide.
 
 Run the full lint workflow locally with [act](https://github.com/nektos/act) (from `README.md`):
 
