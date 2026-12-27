@@ -1,5 +1,19 @@
 # TODO
 
+## [2026-12-27] Fix: Make Lint pass on super-linter 9.0.0
+
+**Objective:**
+Pull request 82 fails `Lint` on `ruff`, `jscpd`, and `zizmor`. Fix each cause without loosening a rule project-wide (issue #92).
+
+**Approach:**
+Declare the Python version in the CI Ruff config, keep `jscpd` off the append-only logs and `.claude/`, and suppress `self-repository` on the four local workflow calls, whose new syntax `actionlint` rejects.
+
+**Tests:**
+Run `ruff`, `jscpd`, `zizmor`, and `actionlint` at the CI versions before and after, then pytest and the `Lint` run on the pull request.
+
+**Risks & Trade-offs:**
+Duplication inside `SUMMARY.md` and `TODO.md` is not reported. The old `jscpd` did not report it either, because it skipped files of that size.
+
 ## [2026-12-25] Feature: Dependabot automation
 
 **Objective:**

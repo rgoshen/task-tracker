@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-27 11:46] Commit Summary
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Declares `target-version` in the CI Ruff config.
+
+**Rationale:** Ruff does not infer it from `pyproject.toml` when the config is passed with `--config`. Ruff 0.16.8 then sorts `tomllib` as third-party.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
 ## [2026-12-26 00:18] Commit Summary
 
 **Change Type:** Fix
