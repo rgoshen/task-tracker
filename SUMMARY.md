@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-27 12:15] Commit Summary (setup-uv jscpd)
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Excludes the setup steps of the `package.yml` install job from `jscpd`.
+
+**Rationale:** The steps repeat `tests.yml` at 49 tokens, one under the minimum. The `setup-uv` 10.4.2 SHA lexes as one token more, so the bump reported a duplicate it did not add. The other two jobs already exclude the same steps; raising the threshold would hide duplication in code.
+
+**Bugfix Context:** `jscpd` counts tokens, and the number of tokens in a commit SHA depends on its characters.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on the setup-uv 10.4.2 update
+- Issue: GH-92
+
 ## [2026-12-27 11:50] Commit Summary (docs)
 
 **Change Type:** Docs
