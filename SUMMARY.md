@@ -1,5 +1,65 @@
 # Summary
 
+## [2026-12-27 11:50] Commit Summary (docs)
+
+**Change Type:** Docs
+
+**Scope:** lint
+
+**Summary:** Records the new linter versions in `CLAUDE.md` and `AGENTS.md`, and gives the three entries below distinct headings.
+
+**Rationale:** The documented check commands named the old `ruff`. Entries written in the same minute had identical headings, which markdownlint rejects.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
+## [2026-12-27 11:46] Commit Summary (zizmor)
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Suppresses `zizmor`'s `self-repository` audit on the four local reusable workflow calls.
+
+**Rationale:** The suggested `$/` syntax is rejected by `actionlint` 1.7.12, which the same super-linter release runs. `./` still resolves to the caller's commit, so behavior is unchanged.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
+## [2026-12-27 11:46] Commit Summary (jscpd)
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Excludes `.claude/`, `SUMMARY.md`, and `TODO.md` from `jscpd`.
+
+**Rationale:** `jscpd` 5.3.0 reads files that 5.0.10 skipped. The logs repeat one entry template by design, and `.claude/` is already excluded from super-linter. Raising the threshold would have hidden duplication in code.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
+## [2026-12-27 11:46] Commit Summary (ruff)
+
+**Change Type:** Fix
+
+**Scope:** lint
+
+**Summary:** Declares `target-version` in the CI Ruff config.
+
+**Rationale:** Ruff does not infer it from `pyproject.toml` when the config is passed with `--config`. Ruff 0.16.8 then sorts `tomllib` as third-party.
+
+**References:**
+
+- `TODO.md`: Make Lint pass on super-linter 9.0.0
+- Issue: GH-92
+
 ## [2026-12-26 00:18] Commit Summary
 
 **Change Type:** Fix
