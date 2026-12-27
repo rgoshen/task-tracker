@@ -44,8 +44,8 @@ uv run pre-commit run --all-files
   and defaults, separate from ruff/pyright. Python that passes `ruff check` can still fail those — check the
   versions in the CI log and run them locally before pushing (recursive file set:
   `git ls-files -co --exclude-standard '*.py'`).
-- `.github/linters/.ruff.toml` sets `line-length = 88`; CI runs ruff 0.15.17 (older than the lockfile), so
-  verify with `uvx ruff==0.15.17 format --config .github/linters/.ruff.toml --check`.
+- `.github/linters/.ruff.toml` sets `line-length = 88`; CI runs its own ruff (0.16.8), not the lockfile's, so
+  verify with `uvx ruff==0.16.8 format --config .github/linters/.ruff.toml --check`.
 - Shell scripts are tab-indented (shfmt default). Third-party GitHub Actions are pinned to full commit SHAs
   with a version comment — keep that when bumping.
 - `# ponytail:` comments mark deliberate shortcuts with a stated ceiling; read the note before "fixing" one.
