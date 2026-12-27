@@ -4,7 +4,10 @@
   "ignore": [
     "**/__snapshots__/**",
     "**/node_modules/**",
-    "**/docs/superpowers/**"
+    "**/docs/superpowers/**",
+    "**/.claude/**",
+    "**/SUMMARY.md",
+    "**/TODO.md"
   ],
   "absolute": true
 }
