@@ -108,6 +108,9 @@ jobs:
             platform: macos-arm64
 
     steps:
+      # The same setup as tests.yml. jscpd counts tokens, and a new SHA pin can
+      # change the count, so these steps are excluded rather than left near its limit.
+      # jscpd:ignore-start
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -116,6 +119,7 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # jscpd:ignore-end
 
       - name: Build, package, and install
         id: package
