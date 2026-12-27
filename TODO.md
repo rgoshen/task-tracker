@@ -1,5 +1,34 @@
 # TODO
 
+## [2026-12-27] Fix: Make Lint pass on the setup-uv 10.4.2 update
+
+**Objective:**
+Pull request 83 fails `Lint` on `jscpd`. Fix the cause without loosening a rule project-wide (issue #92).
+
+**Approach:**
+The install job in `package.yml` repeats the setup steps of `tests.yml` at 49 tokens, one under the `jscpd` minimum; the new SHA pin lexes as one token more.
+Exclude those steps with the `jscpd:ignore` markers the other two `package.yml` jobs already use.
+
+**Tests:**
+Run `jscpd` 5.3.0 before and after, on the real pin and with every pin replaced by a token-heavy SHA; then pytest and the pull request checks.
+
+**Risks & Trade-offs:**
+Duplication inside the excluded steps is not reported. A composite action would remove the repetition, but the checkout step cannot move into a local action.
+
+## [2026-12-27] Fix: Make Lint pass on super-linter 9.0.0
+
+**Objective:**
+Pull request 82 fails `Lint` on `ruff`, `jscpd`, and `zizmor`. Fix each cause without loosening a rule project-wide (issue #92).
+
+**Approach:**
+Declare the Python version in the CI Ruff config, keep `jscpd` off the append-only logs and `.claude/`, and suppress `self-repository` on the four local workflow calls, whose new syntax `actionlint` rejects.
+
+**Tests:**
+Run `ruff`, `jscpd`, `zizmor`, and `actionlint` at the CI versions before and after, then pytest and the `Lint` run on the pull request.
+
+**Risks & Trade-offs:**
+Duplication inside `SUMMARY.md` and `TODO.md` is not reported. The old `jscpd` did not report it either, because it skipped files of that size.
+
 ## [2026-12-25] Feature: Dependabot automation
 
 **Objective:**

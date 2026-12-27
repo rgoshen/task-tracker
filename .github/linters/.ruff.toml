@@ -5,5 +5,9 @@ cache-dir = "/tmp/.ruff_cache"
 # failed the other. One width everywhere.
 line-length = 88
 
+# Ruff does not read `requires-python` when a config is passed with `--config`,
+# as super-linter does, so without this it treats `tomllib` as third-party.
+target-version = "py314"
+
 [lint]
 ignore = ["E203"]
